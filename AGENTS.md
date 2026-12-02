@@ -1,6 +1,6 @@
 # AGENTS.md: Task Tracker frontend
 
-This repository is the frontend of Task Tracker. It is cloned into `task-tracker/frontend/`, next to the root repository (docs and infra) and the backend repository (`task-tracker/backend/`).
+This repository is the frontend of Task Tracker. It is cloned into `task-tracker/task-tracker-frontend/`, next to the root repository (docs and infra) and the backend repository (`task-tracker/task-tracker-backend/`).
 
 Before any work, read:
 
