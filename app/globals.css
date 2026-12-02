@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Design tokens from docs/DESIGN.md Sections 3, 4, and 7. Components use these through Tailwind utilities only. */
+/* Noto Sans Devanagari follows each primary face so Hindi glyphs render; Latin text and numerals keep the primary face. */
+:root {
+  color-scheme: light;
+
+  --paper: #e9edf2;
+  --surface: #f7f9fb;
+  --ink: #131b2b;
+  --ink-muted: #5b6578;
+  --rule: #c9d1dd;
+  --signal: #ffb020;
+
+  --in-field: #1f7a5c;
+  --late: #b5530f;
+  --flagged: #b3261e;
+
+  --duration-hover: 150ms;
+  --duration-state: 300ms;
+  --duration-max: 400ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0e1420;
+  --surface: #161e2d;
+  --ink: #e8edf5;
+  --ink-muted: #8d98ac;
+  --rule: #2a3547;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-signal: var(--signal);
+  --color-in-field: var(--in-field);
+  --color-late: var(--late);
+  --color-flagged: var(--flagged);
+
+  --font-*: initial;
+  --font-display: var(--font-schibsted), var(--font-devanagari), sans-serif;
+  --font-body: var(--font-instrument), var(--font-devanagari), sans-serif;
+
+  --text-*: initial;
+  --text-meta: 0.75rem;
+  --text-secondary: 0.875rem;
+  --text-body: 1rem;
+  --text-section: 1.25rem;
+  --text-title: 1.75rem;
+  --text-readout: 3.5rem;
+
+  --tracking-display: -0.02em;
+
+  --radius-panel: 2px;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

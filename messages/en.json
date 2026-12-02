@@ -1,0 +1,10 @@
+{
+  "App": {
+    "name": "Task Tracker",
+    "description": "Attendance and task management"
+  },
+  "Scaffold": {
+    "heading": "Task Tracker",
+    "body": "The app scaffold is ready. Screens are built in Phase 1."
+  }
+}
