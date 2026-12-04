@@ -14,4 +14,4 @@ next-env.d.ts
 !.env.example
 Dockerfile
 .dockerignore
-lefthook.yml
+.githooks

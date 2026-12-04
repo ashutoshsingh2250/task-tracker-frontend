@@ -3,8 +3,7 @@ FROM node:22.23.5-alpine3.24 AS build
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
-# CI=true stops lefthook's postinstall from trying to install git hooks.
-RUN CI=true npm ci
+RUN npm ci
 COPY . .
 # public/ may be empty, and git does not keep empty folders.
 RUN mkdir -p public && npm run build

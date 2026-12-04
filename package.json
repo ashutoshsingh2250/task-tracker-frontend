@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "api:pull": "node scripts/openapi.mjs pull",
     "api:verify": "node scripts/openapi.mjs verify",
-    "api:generate": "openapi-ts"
+    "api:generate": "openapi-ts",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -35,7 +36,6 @@
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
-    "lefthook": "2.2.4",
     "serwist": "9.6.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",

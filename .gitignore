@@ -38,9 +38,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local lefthook overrides
-lefthook-local.yml
-
 # vercel
 .vercel
 
