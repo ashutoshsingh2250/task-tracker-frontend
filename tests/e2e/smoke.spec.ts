@@ -42,6 +42,32 @@ test("tenant login rejects external return destinations after sign-in", async ({
   await expect(page).toHaveURL("http://localhost:3000/");
 });
 
+test("roles admin loads system roles as read-only", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) });
+  });
+  await page.route("**/api/v1/auth/me", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["roles:manage"], grants: [] }) });
+  });
+  await page.route("**/api/v1/admin/roles", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
+      { id: "admin", name: "Tenant Admin", description: "Full access", isSystem: true, systemKey: "TENANT_ADMIN", permissions: ["roles:manage"] },
+    ]) });
+  });
+  await page.route("**/api/v1/admin/permissions", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ permissions: ["roles:manage"] }) });
+  });
+  await page.route("**/api/v1/users/directory**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
+  await page.goto("/admin/roles");
+  await expect(page.getByRole("heading", { name: "Roles and permissions" })).toBeVisible();
+  await page.getByRole("button", { name: /Tenant Admin/ }).click();
+  await expect(page.getByText("System roles are supplied by the workspace and cannot be edited.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit role" })).toHaveCount(0);
+});
+
 test("MFA stays public while consent and account security routes are protected", async ({ page }) => {
   await page.goto("/t/acme/login/mfa");
   await expect(page.getByRole("heading", { name: "Verify it’s you" })).toBeVisible();
