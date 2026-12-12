@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Noto_Sans_Devanagari, Schibsted_Grotesk } from "next/font/google";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { AppProviders } from "../components/app-providers";
 import "./globals.css";
 
 const displayFont = Schibsted_Grotesk({
@@ -32,13 +33,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
+  const messages = await getMessages();
 
   return (
     <html
       lang={locale}
       className={`${displayFont.variable} ${bodyFont.variable} ${devanagariFont.variable}`}
     >
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased"><AppProviders locale={locale} messages={messages}>{children}</AppProviders></body>
     </html>
   );
 }

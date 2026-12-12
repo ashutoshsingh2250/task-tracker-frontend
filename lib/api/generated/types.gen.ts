@@ -3,3 +3,6418 @@
 export type ClientOptions = {
     baseUrl: string;
 };
+
+export type LoginDto = {
+    /**
+     * Tenant slug from the sign-in URL (/t/<slug>/login).
+     */
+    tenantSlug: string;
+    /**
+     * Email address or phone number.
+     */
+    identifier: string;
+    password: string;
+};
+
+export type LoginResponse = {
+    /**
+     * When true, the session can call only POST /auth/mfa/verify until verified.
+     */
+    mfaRequired: boolean;
+};
+
+export type SessionResponse = {
+    userId: string;
+    tenantId: string;
+    sessionId: string;
+};
+
+export type PasswordResetRequestDto = {
+    tenantSlug: string;
+    identifier: string;
+};
+
+export type PasswordResetConfirmDto = {
+    tenantSlug: string;
+    identifier: string;
+    code: string;
+    newPassword: string;
+};
+
+export type ConsentDto = {
+    /**
+     * Version of the consent text the user accepted.
+     */
+    consentVersion: string;
+};
+
+export type MfaEnrollmentResponse = {
+    /**
+     * Base32 TOTP secret, for manual entry. Shown once.
+     */
+    secret: string;
+    /**
+     * otpauth:// URI for a QR code.
+     */
+    otpauthUri: string;
+};
+
+export type MfaCodeDto = {
+    code: string;
+};
+
+export type RecoveryCodesResponse = {
+    /**
+     * Single-use recovery codes. Shown once.
+     */
+    recoveryCodes: Array<string>;
+};
+
+export type MfaVerifyDto = {
+    /**
+     * Code from the authenticator app. Send this or recoveryCode.
+     */
+    code?: string;
+    /**
+     * Single-use recovery code.
+     */
+    recoveryCode?: string;
+};
+
+export type PermissionCatalogResponse = {
+    permissions: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+};
+
+export type RoleResponse = {
+    id: string;
+    name: string;
+    description: string | null;
+    /**
+     * System roles are seeded per tenant and cannot be changed.
+     */
+    isSystem: boolean;
+    systemKey: string | null;
+    permissions: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+};
+
+export type CreateRoleDto = {
+    name: string;
+    description?: {
+        [key: string]: unknown;
+    } | null;
+    permissions: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+};
+
+export type UpdateRoleDto = {
+    name?: string;
+    description?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Replaces the role’s permissions.
+     */
+    permissions?: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+};
+
+export type RoleScope = 'TENANT' | 'LEGAL_ENTITY' | 'SITE' | 'DEPARTMENT' | 'TEAM' | 'SELF' | 'REPORTS';
+
+export type RoleAssignmentResponse = {
+    id: string;
+    userId: string;
+    role: RoleResponse;
+    scope: RoleScope;
+    scopeId: string | null;
+};
+
+export type CreateRoleAssignmentDto = {
+    userId: string;
+    roleId: string;
+    scope: RoleScope;
+    /**
+     * Legal entity, site, department, or team id. Empty for TENANT, SELF, and REPORTS.
+     */
+    scopeId?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type AccountActionResponse = {
+    result: 'unlocked' | 'not-locked' | 'reset' | 'not-enrolled';
+};
+
+export type EffectiveGrantResponse = {
+    roleId: string;
+    roleName: string;
+    systemKey: string | null;
+    scope: RoleScope;
+    scopeId: string | null;
+    permissions: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+};
+
+export type MeResponse = {
+    userId: string;
+    tenantId: string;
+    name: string;
+    email: string;
+    /**
+     * Whether the signed-in user has enrolled in TOTP multi-factor authentication.
+     */
+    mfaEnabled: boolean;
+    /**
+     * Every permission the user holds at some scope. For UI hints only; the server checks each request.
+     */
+    permissions: Array<'users:read' | 'users:write' | 'attendance:read' | 'attendance:write' | 'attendance:approve' | 'attendance:export' | 'attendance:configure' | 'geofences:write' | 'tasks:read' | 'tasks:write' | 'tasks:assign' | 'leave:read' | 'leave:approve' | 'timesheets:read' | 'timesheets:approve' | 'reports:read' | 'reports:export' | 'roles:manage' | 'audit:read' | 'settings:write' | 'billing:manage' | 'org:read' | 'org:write'>;
+    grants: Array<EffectiveGrantResponse>;
+};
+
+export type LegalEntityResponse = {
+    id: string;
+    name: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type LegalEntityPage = {
+    items: Array<LegalEntityResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateLegalEntityDto = {
+    name: string;
+};
+
+export type UpdateLegalEntityDto = {
+    name?: string;
+};
+
+export type SiteResponse = {
+    id: string;
+    name: string;
+    legalEntityId: string | null;
+    address: string | null;
+    timezone: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type SitePage = {
+    items: Array<SiteResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateSiteDto = {
+    name: string;
+    /**
+     * IANA timezone. Work dates at the site are computed in it.
+     */
+    timezone: string;
+    address?: string | null;
+    legalEntityId?: string | null;
+};
+
+export type UpdateSiteDto = {
+    name?: string;
+    timezone?: string;
+    address?: string | null;
+    /**
+     * Moving a site needs org:write at tenant scope.
+     */
+    legalEntityId?: string | null;
+};
+
+export type DepartmentResponse = {
+    id: string;
+    name: string;
+    parentId: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type DepartmentPage = {
+    items: Array<DepartmentResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateDepartmentDto = {
+    name: string;
+    /**
+     * Parent department; empty for a top-level one.
+     */
+    parentId?: string | null;
+};
+
+export type UpdateDepartmentDto = {
+    name?: string;
+    /**
+     * Moving a department needs org:write at tenant scope.
+     */
+    parentId?: string | null;
+};
+
+export type TeamResponse = {
+    id: string;
+    name: string;
+    departmentId: string | null;
+    managerId: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type TeamPage = {
+    items: Array<TeamResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateTeamDto = {
+    name: string;
+    departmentId?: string | null;
+    /**
+     * An active user in the tenant.
+     */
+    managerId?: string | null;
+};
+
+export type UpdateTeamDto = {
+    name?: string;
+    /**
+     * Moving a team needs org:write at tenant scope.
+     */
+    departmentId?: string | null;
+    /**
+     * An active user in the tenant.
+     */
+    managerId?: string | null;
+};
+
+export type OrgTreeSite = {
+    id: string;
+    name: string;
+    timezone: string;
+};
+
+export type OrgTreeLegalEntity = {
+    id: string;
+    name: string;
+    sites: Array<OrgTreeSite>;
+};
+
+export type OrgTreeTeam = {
+    id: string;
+    name: string;
+    managerId: string | null;
+};
+
+export type OrgTreeDepartment = {
+    id: string;
+    name: string;
+    /**
+     * Subdepartments.
+     */
+    departments: Array<OrgTreeDepartment>;
+    teams: Array<OrgTreeTeam>;
+};
+
+export type OrgTreeResponse = {
+    legalEntities: Array<OrgTreeLegalEntity>;
+    /**
+     * Visible sites whose legal entity is not visible, or that have none.
+     */
+    sites: Array<OrgTreeSite>;
+    /**
+     * Visible departments whose parent is not visible, or that have none.
+     */
+    departments: Array<OrgTreeDepartment>;
+    /**
+     * Visible teams whose department is not visible, or that have none.
+     */
+    teams: Array<OrgTreeTeam>;
+};
+
+export type CreateAuditExportDto = {
+    [key: string]: unknown;
+};
+
+export type ReportView = {
+    type: string;
+    title: string;
+    /**
+     * The window, a person, or a year, shown under the title.
+     */
+    context: {
+        [key: string]: unknown;
+    } | null;
+    headers: Array<string>;
+    rows: Array<string>;
+};
+
+export type ExportListItem = {
+    id: string;
+    reportType: string;
+    format: string;
+    status: 'QUEUED' | 'RUNNING' | 'READY' | 'FAILED';
+    createdAt: string;
+};
+
+export type RequestExportDto = {
+    [key: string]: unknown;
+};
+
+export type ExportStatusResponse = {
+    id: string;
+    status: 'QUEUED' | 'RUNNING' | 'READY' | 'FAILED';
+    /**
+     * A signed GET URL valid for 15 minutes, when the export is READY.
+     */
+    url: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * A safe error class when the export FAILED.
+     */
+    error: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type ScheduleView = {
+    id: string;
+    type: string;
+    format: string;
+    params: {
+        [key: string]: unknown;
+    };
+    intervalDays: number;
+    nextRunAt: string;
+    /**
+     * The local date the last run was sent for.
+     */
+    lastRunLocalDate: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type CreateScheduleDto = {
+    /**
+     * The report type, one of the catalog keys.
+     */
+    type: string;
+    /**
+     * The file format: CSV, XLSX, or PDF.
+     */
+    format: 'CSV' | 'XLSX' | 'PDF';
+    /**
+     * The report params, ids, dates, and enums only.
+     */
+    params?: {
+        [key: string]: unknown;
+    };
+    /**
+     * The interval in days: 1 is daily, up to yearly.
+     */
+    intervalDays: number;
+};
+
+export type TodayPunchState = {
+    status: string;
+    workedMinutes: number;
+    firstIn: {
+        [key: string]: unknown;
+    } | null;
+    lastOut: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type TodayTask = {
+    id: string;
+    title: string;
+    dueAt: string;
+    priority: string;
+};
+
+export type TodayLeave = {
+    type: string;
+    balance: number;
+    used: number;
+    remaining: number;
+};
+
+export type TodayResponse = {
+    asOf: string;
+    date: string;
+    punchState: TodayPunchState | null;
+    flaggedCount: number;
+    dueTasks: Array<TodayTask>;
+    leave: Array<TodayLeave>;
+};
+
+export type DirectoryEntryResponse = {
+    id: string;
+    name: string;
+};
+
+export type DirectoryPageResponse = {
+    items: Array<DirectoryEntryResponse>;
+    nextCursor: string | null;
+};
+
+export type MySiteResponse = {
+    id: string;
+    name: string;
+    address: string | null;
+    timezone: string;
+};
+
+export type UnitRefResponse = {
+    id: string;
+    name: string;
+};
+
+export type GeoPointResponse = {
+    lat: number;
+    lng: number;
+};
+
+export type MyGeofenceResponse = {
+    id: string;
+    name: string;
+    center: GeoPointResponse;
+    /**
+     * Meters.
+     */
+    radiusM: number;
+};
+
+export type MyContextResponse = {
+    /**
+     * Absent without a site, or when the site is deactivated.
+     */
+    site: MySiteResponse | null;
+    /**
+     * Absent without a team, or when the team is deactivated.
+     */
+    team: UnitRefResponse | null;
+    /**
+     * The reporting manager’s display name.
+     */
+    managerName: string | null;
+    /**
+     * The active geofences of the caller’s site.
+     */
+    geofences: Array<MyGeofenceResponse>;
+};
+
+export type UpdateMeDto = {
+    name?: string;
+    phone?: {
+        [key: string]: unknown;
+    } | null;
+    locale?: 'en' | 'hi';
+    timezone?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type MyProfileResponse = {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    locale: 'en' | 'hi';
+    timezone: string | null;
+};
+
+export type ImportRowErrorResponse = {
+    /**
+     * Line in the file where the row starts. The header is line 1.
+     */
+    row: number;
+    column: string;
+    message: string;
+};
+
+export type ImportPlanRowResponse = {
+    row: number;
+    email: string;
+    name: string;
+    site: UnitRefResponse | null;
+    department: UnitRefResponse | null;
+    team: UnitRefResponse | null;
+    manager: UnitRefResponse | null;
+};
+
+export type ImportDryRunResponse = {
+    /**
+     * Set only when every row is valid. Send it to apply.
+     */
+    planId: string | null;
+    planExpiresAt: string | null;
+    /**
+     * SHA-256 of the uploaded bytes, hex.
+     */
+    fileSha256: string;
+    rowCount: number;
+    errors: Array<ImportRowErrorResponse>;
+    /**
+     * The users the import would create, when there are no errors.
+     */
+    plan: Array<ImportPlanRowResponse>;
+};
+
+export type ImportApplyResponse = {
+    planId: string;
+    createdCount: number;
+    userIds: Array<string>;
+};
+
+export type UserStatus = 'INVITED' | 'ACTIVE' | 'DEACTIVATED';
+
+export type UserResponse = {
+    view: 'full' | 'limited';
+    id: string;
+    name: string;
+    employeeCode: string | null;
+    status: UserStatus;
+    /**
+     * Absent when deactivated.
+     */
+    site: UnitRefResponse | null;
+    /**
+     * Absent when deactivated.
+     */
+    team: UnitRefResponse | null;
+    /**
+     * full
+     */
+    email?: string;
+    /**
+     * full
+     */
+    phone?: string | null;
+    /**
+     * full
+     */
+    locale?: string;
+    /**
+     * full
+     */
+    timezone?: string | null;
+    /**
+     * full
+     */
+    department?: UnitRefResponse | null;
+    /**
+     * full
+     */
+    manager?: UnitRefResponse | null;
+    /**
+     * full. False until an invited user sets a password.
+     */
+    hasPassword?: boolean;
+    /**
+     * full
+     */
+    locked?: boolean;
+    /**
+     * full
+     */
+    mfaEnabled?: boolean;
+    /**
+     * full
+     */
+    consentVersion?: string | null;
+    /**
+     * full
+     */
+    consentAt?: string | null;
+    /**
+     * full. Invited users only.
+     */
+    invitationExpiresAt?: string | null;
+    /**
+     * full
+     */
+    createdAt?: string;
+    /**
+     * full
+     */
+    updatedAt?: string;
+};
+
+export type UserPageResponse = {
+    items: Array<UserResponse>;
+    nextCursor: string | null;
+};
+
+export type CreateUserDto = {
+    /**
+     * Stored lowercased; unique in the tenant.
+     */
+    email: string;
+    /**
+     * 1 to 200 characters.
+     */
+    name: string;
+    /**
+     * Unique in the tenant.
+     */
+    employeeCode?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * E.164. Unique in the tenant.
+     */
+    phone?: {
+        [key: string]: unknown;
+    } | null;
+    locale?: 'en' | 'hi';
+    /**
+     * IANA. Empty: the site timezone applies.
+     */
+    timezone?: {
+        [key: string]: unknown;
+    } | null;
+    siteId?: {
+        [key: string]: unknown;
+    } | null;
+    departmentId?: {
+        [key: string]: unknown;
+    } | null;
+    teamId?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * An active user. Not the user themselves; no loops.
+     */
+    managerId?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type UpdateUserDto = {
+    email?: string;
+    name?: string;
+    employeeCode?: {
+        [key: string]: unknown;
+    } | null;
+    phone?: {
+        [key: string]: unknown;
+    } | null;
+    locale?: 'en' | 'hi';
+    timezone?: {
+        [key: string]: unknown;
+    } | null;
+    siteId?: {
+        [key: string]: unknown;
+    } | null;
+    departmentId?: {
+        [key: string]: unknown;
+    } | null;
+    teamId?: {
+        [key: string]: unknown;
+    } | null;
+    managerId?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type DeactivateUserDto = {
+    /**
+     * An active user who takes over the direct reports. Required while the user has active or invited reports.
+     */
+    reassignReportsTo?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * An active user who becomes the manager of the teams the user manages. Required while the user manages a live team.
+     */
+    reassignTeamsTo?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type InvitationResponse = {
+    invitationExpiresAt: string;
+};
+
+export type SessionPolicyDto = {
+    idleMinutes?: number;
+    absoluteHours?: number;
+    maxConcurrent?: number;
+};
+
+export type TenantSettingsResponse = {
+    id: string;
+    name: string;
+    slug: string;
+    timezone: string;
+    locale: 'en' | 'hi';
+    branding: {
+        [key: string]: unknown;
+    };
+    passwordPolicy: {
+        [key: string]: unknown;
+    };
+    sessionPolicy: SessionPolicyDto;
+};
+
+export type UpdateTenantSettingsDto = {
+    timezone?: string;
+    locale?: 'en' | 'hi';
+    accent?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * A logo key returned by POST /admin/tenant-settings/logo-upload.
+     */
+    logoKey?: {
+        [key: string]: unknown;
+    } | null;
+    session?: SessionPolicyDto;
+};
+
+export type TenantLogoUploadDto = {
+    contentType: 'image/png' | 'image/jpeg' | 'image/webp';
+    sizeBytes: number;
+};
+
+export type TenantLogoUploadResponse = {
+    key: string;
+    uploadUrl: string;
+    method: 'PUT';
+    headers: {
+        [key: string]: unknown;
+    };
+    maxBytes: number;
+    expiresAt: string;
+};
+
+export type AttendancePolicyValues = {
+    outsideFencePolicy: 'BLOCK' | 'FLAG' | 'ALLOW';
+    /**
+     * Meters.
+     */
+    accuracyThresholdM: number;
+    /**
+     * Seconds.
+     */
+    duplicatePunchWindowSeconds: number;
+    /**
+     * Minutes.
+     */
+    clockSkewLimitMinutes: number;
+    /**
+     * km/h.
+     */
+    impossibleTravelKmh: number;
+    /**
+     * Days.
+     */
+    regularizationWindowDays: number;
+    /**
+     * Minutes.
+     */
+    dayCloseBufferMinutes: number;
+    selfieRequired: boolean;
+};
+
+export type AttendancePolicyOverrideValues = {
+    outsideFencePolicy?: 'BLOCK' | 'FLAG' | 'ALLOW';
+    accuracyThresholdM?: number;
+    duplicatePunchWindowSeconds?: number;
+    clockSkewLimitMinutes?: number;
+    impossibleTravelKmh?: number;
+    regularizationWindowDays?: number;
+    dayCloseBufferMinutes?: number;
+    selfieRequired?: boolean;
+};
+
+export type TenantAttendancePolicyResponse = {
+    /**
+     * Deployment defaults (Section 8.3 and the environment).
+     */
+    defaults: AttendancePolicyValues;
+    /**
+     * Values the tenant set. Absent keys use the default.
+     */
+    overrides: AttendancePolicyOverrideValues;
+    /**
+     * What applies at a site with no overrides of its own.
+     */
+    effective: AttendancePolicyValues;
+};
+
+export type UpdateAttendancePolicyDto = {
+    /**
+     * Punches outside every active geofence.
+     */
+    outsideFencePolicy?: 'BLOCK' | 'FLAG' | 'ALLOW';
+    /**
+     * Meters.
+     */
+    accuracyThresholdM?: number | null;
+    /**
+     * Seconds.
+     */
+    duplicatePunchWindowSeconds?: number | null;
+    /**
+     * Minutes.
+     */
+    clockSkewLimitMinutes?: number | null;
+    /**
+     * km/h.
+     */
+    impossibleTravelKmh?: number | null;
+    /**
+     * Days.
+     */
+    regularizationWindowDays?: number | null;
+    /**
+     * Minutes after the shift end before a day closes; the day never closes before local midnight.
+     */
+    dayCloseBufferMinutes?: number | null;
+    selfieRequired?: boolean | null;
+};
+
+export type SiteAttendancePolicyResponse = {
+    siteId: string;
+    /**
+     * The tenant-level policy the site starts from.
+     */
+    tenant: AttendancePolicyValues;
+    /**
+     * Values set for this site. Absent keys use the tenant policy.
+     */
+    overrides: AttendancePolicyOverrideValues;
+    /**
+     * What applies to punches at this site.
+     */
+    effective: AttendancePolicyValues;
+};
+
+export type GeofenceResponse = {
+    id: string;
+    siteId: string;
+    name: string;
+    center: GeoPointResponse;
+    /**
+     * Meters.
+     */
+    radiusM: number;
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type GeofencePage = {
+    items: Array<GeofenceResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type GeoPointDto = {
+    lat: number;
+    lng: number;
+};
+
+export type CreateGeofenceDto = {
+    name: string;
+    /**
+     * Stored to 6 decimal places (about 11 cm).
+     */
+    center: GeoPointDto;
+    radiusM?: number;
+};
+
+export type UpdateGeofenceDto = {
+    name?: string;
+    center?: GeoPointDto;
+    radiusM?: number;
+};
+
+export type ShiftResponse = {
+    id: string;
+    name: string;
+    startTime: string;
+    endTime: string;
+    /**
+     * The shift ends the next day.
+     */
+    overnight: boolean;
+    /**
+     * From start to end, break included.
+     */
+    durationMinutes: number;
+    breakMinutes: number;
+    graceMinutes: number;
+    workingDays: Array<'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'>;
+    overtimeThresholdMinutes: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ShiftPage = {
+    items: Array<ShiftResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateShiftDto = {
+    name: string;
+    /**
+     * Local time at the site, 24-hour.
+     */
+    startTime: string;
+    /**
+     * At or before startTime means the shift ends the next day (overnight).
+     */
+    endTime: string;
+    /**
+     * Unpaid break, minutes. Shorter than the shift.
+     */
+    breakMinutes?: number;
+    /**
+     * Minutes after the start before a punch is late.
+     */
+    graceMinutes?: number;
+    workingDays: Array<'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'>;
+    /**
+     * Minutes worked beyond the shift before overtime counts. 0 counts any extra minute.
+     */
+    overtimeThresholdMinutes?: number;
+};
+
+export type UpdateShiftDto = {
+    name?: string;
+    startTime?: string;
+    endTime?: string;
+    breakMinutes?: number;
+    graceMinutes?: number;
+    workingDays?: Array<'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'>;
+    overtimeThresholdMinutes?: number;
+};
+
+export type ShiftAssignmentResponse = {
+    id: string;
+    userId: string;
+    shiftId: string;
+    effectiveFrom: string;
+    effectiveTo: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ShiftAssignmentPage = {
+    items: Array<ShiftAssignmentResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateShiftAssignmentDto = {
+    userId: string;
+    shiftId: string;
+    /**
+     * First working date, local to the site.
+     */
+    effectiveFrom: string;
+    /**
+     * Last date, inclusive. Empty for open-ended.
+     */
+    effectiveTo?: string | null;
+};
+
+export type BulkShiftAssignmentDto = {
+    /**
+     * All are assigned, or none.
+     */
+    userIds: Array<Array<unknown>>;
+    shiftId: string;
+    effectiveFrom: string;
+    effectiveTo?: string | null;
+};
+
+export type BulkShiftAssignmentResponse = {
+    createdCount: number;
+    assignments: Array<ShiftAssignmentResponse>;
+};
+
+export type UpdateShiftAssignmentDto = {
+    effectiveFrom?: string;
+    /**
+     * null makes it open-ended.
+     */
+    effectiveTo?: string | null;
+};
+
+export type HolidayResponse = {
+    id: string;
+    /**
+     * null: every site.
+     */
+    siteId: string | null;
+    name: string;
+    date: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type HolidayPage = {
+    items: Array<HolidayResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type CreateHolidayDto = {
+    name: string;
+    /**
+     * A calendar date, with no time or timezone.
+     */
+    date: string;
+    /**
+     * Empty for a tenant-wide holiday.
+     */
+    siteId?: string | null;
+};
+
+export type UpdateHolidayDto = {
+    name?: string;
+    date?: string;
+};
+
+export type PunchDto = {
+    type: 'IN' | 'OUT';
+    lat: number;
+    lng: number;
+    /**
+     * The fix accuracy the device reported, metres.
+     */
+    accuracyM: number;
+    /**
+     * The device time, ISO 8601 with an offset. Only compared; the server time is authoritative.
+     */
+    clientTime: string;
+    /**
+     * Client-generated. Same as the Idempotency-Key header; send either.
+     */
+    idempotencyKey?: string;
+    /**
+     * A stable id the client keeps for this device.
+     */
+    deviceId?: string;
+    /**
+     * The key from POST /attendance/selfie-uploads, after the upload.
+     */
+    selfieKey?: string;
+};
+
+export type PunchRecordResponse = {
+    id: string;
+    type: 'IN' | 'OUT';
+    /**
+     * Authoritative.
+     */
+    serverTime: string;
+    clientTime: string | null;
+    position: GeoPointResponse;
+    accuracyM: number | null;
+    status: 'ACCEPTED' | 'FLAGGED' | 'REJECTED';
+    flags: Array<'LOW_ACCURACY' | 'OUTSIDE_GEOFENCE' | 'CLOCK_SKEW' | 'IMPOSSIBLE_TRAVEL' | 'STATIC_LOCATION' | 'MOCK_SUSPECTED' | 'OFFLINE_SYNC'>;
+    rejectionReason: 'OUTSIDE_GEOFENCE' | 'NO_ACTIVE_GEOFENCE';
+    /**
+     * The nearest active geofence of the site.
+     */
+    geofenceId: string | null;
+    withinGeofence: boolean;
+    /**
+     * Metres to the nearest active geofence’s center.
+     */
+    distanceM: number | null;
+    siteId: string | null;
+    /**
+     * The attendance day it counts toward.
+     */
+    workDate: string | null;
+    selfieKey: string | null;
+    source: 'WEB' | 'IOS' | 'ANDROID' | 'API' | 'REGULARIZATION';
+};
+
+export type ShiftTimingResponse = {
+    shiftId: string;
+    startTime: string;
+    endTime: string;
+    breakMinutes: number;
+    graceMinutes: number;
+    overtimeThresholdMinutes: number;
+    workingDays: Array<'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'>;
+};
+
+export type AttendanceDayResponse = {
+    workDate: string;
+    status: 'PRESENT' | 'ABSENT' | 'LEAVE' | 'HOLIDAY' | 'WEEKOFF' | 'INCOMPLETE' | 'HALF_DAY' | 'REGULARIZATION_PENDING';
+    firstIn: string | null;
+    lastOut: string | null;
+    workedMinutes: number;
+    lateMinutes: number;
+    earlyOutMinutes: number;
+    overtimeMinutes: number;
+    /**
+     * Time between a check-out and the next check-in.
+     */
+    breakMinutes: number;
+    /**
+     * Set when the user punched on approved full-day leave, a holiday, or a week-off day; the punches decide the status.
+     */
+    reviewFlags: Array<'WORKED_ON_LEAVE' | 'WORKED_ON_HOLIDAY' | 'WORKED_ON_WEEKOFF' | 'PUNCH_REJECTED_ON_REVIEW'>;
+    /**
+     * The shift timing the day is computed with.
+     */
+    shift: ShiftTimingResponse | null;
+};
+
+export type PunchResultResponse = {
+    punch: PunchRecordResponse;
+    /**
+     * The day as computed now. The worker stores it.
+     */
+    day: AttendanceDayResponse;
+    /**
+     * True when an earlier punch was returned (same idempotency key, or a repeat within the duplicate window).
+     */
+    replayed: boolean;
+};
+
+export type SelfieUploadResponse = {
+    /**
+     * Send it as selfieKey with the punch.
+     */
+    key: string;
+    /**
+     * A presigned URL. PUT the JPEG here before it expires.
+     */
+    uploadUrl: string;
+    method: 'PUT';
+    headers: {
+        [key: string]: unknown;
+    };
+    maxBytes: number;
+    expiresAt: string;
+};
+
+export type OfflinePunchDto = {
+    type: 'IN' | 'OUT';
+    lat: number;
+    lng: number;
+    /**
+     * The fix accuracy the device reported, in metres.
+     */
+    accuracyM: number;
+    /**
+     * The key from POST /attendance/selfie-uploads, when the policy requires one.
+     */
+    selfieKey?: string;
+};
+
+export type OfflineDeviceDto = {
+    deviceId: string;
+    /**
+     * Increases by one per punch captured on this device, so gaps and reordering are visible.
+     */
+    sequence: number;
+    /**
+     * A base64url signature over the canonical item. Recorded, never trusted.
+     */
+    signature: string;
+};
+
+export type OfflineSyncItemDto = {
+    /**
+     * Generated when the punch was captured and never changed, so a retry or replay resolves to one punch.
+     */
+    idempotencyKey: string;
+    punch: OfflinePunchDto;
+    /**
+     * The device clock at capture, with its offset. Recorded as the punch clientTime.
+     */
+    capturedAt: string;
+    device?: OfflineDeviceDto;
+};
+
+export type OfflineSyncDto = {
+    /**
+     * Synced oldest first; one refused item does not block the rest.
+     */
+    items: Array<OfflineSyncItemDto>;
+};
+
+export type OfflineSyncItemResult = {
+    idempotencyKey: string;
+    /**
+     * True when a punch with this idempotency key was already stored, so this is a replay.
+     */
+    replayed: boolean;
+    /**
+     * The synced punch; absent when the item was refused.
+     */
+    punch?: PunchRecordResponse;
+    /**
+     * The day as computed now; absent when the item was refused.
+     */
+    day?: AttendanceDayResponse | null;
+    /**
+     * Set when this item was refused; absent on success. Carries the RFC 9457 Problem Details of the refusal.
+     */
+    error?: {
+        [key: string]: unknown;
+    };
+};
+
+export type OfflineSyncResponse = {
+    results: Array<OfflineSyncItemResult>;
+};
+
+export type CreateRegularizationDto = {
+    /**
+     * The work date to correct, in the site timezone.
+     */
+    workDate: string;
+    correctionType: 'MISSED_IN' | 'MISSED_OUT' | 'WRONG_TIMES' | 'MISSED_BOTH';
+    /**
+     * The check-in time to record, ISO 8601 with an offset.
+     */
+    proposedIn: string;
+    /**
+     * The check-out time to record, after proposedIn and less than 24 hours later.
+     */
+    proposedOut: string;
+    /**
+     * Plain text, stored as given. Clients must not render it as HTML.
+     */
+    reason: string;
+};
+
+export type RegularizationResponse = {
+    id: string;
+    /**
+     * The requester.
+     */
+    userId: string;
+    workDate: string;
+    correctionType: 'MISSED_IN' | 'MISSED_OUT' | 'WRONG_TIMES' | 'MISSED_BOTH';
+    proposedIn: string;
+    proposedOut: string;
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    reason: string;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+    /**
+     * Who approved or rejected it.
+     */
+    reviewerId: string | null;
+    reviewedAt: string | null;
+    /**
+     * The decision comment. Plain text.
+     */
+    reviewComment: string | null;
+    /**
+     * Set on an approved request once a later approved request for the same date replaced it; its punches no longer count.
+     */
+    supersededByRequestId: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type RegularizationPage = {
+    items: Array<RegularizationResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type StoredDayResponse = {
+    workDate: string;
+    status: 'PRESENT' | 'ABSENT' | 'LEAVE' | 'HOLIDAY' | 'WEEKOFF' | 'INCOMPLETE' | 'HALF_DAY' | 'REGULARIZATION_PENDING';
+    firstIn: string | null;
+    lastOut: string | null;
+    workedMinutes: number;
+    lateMinutes: number;
+    earlyOutMinutes: number;
+    overtimeMinutes: number;
+    breakMinutes: number;
+    /**
+     * WORKED_ON_LEAVE, WORKED_ON_HOLIDAY, WORKED_ON_WEEKOFF, PUNCH_REJECTED_ON_REVIEW.
+     */
+    reviewFlags: Array<string>;
+    /**
+     * Set once the day is final.
+     */
+    finalizedAt: string | null;
+};
+
+export type RegularizationDecisionResponse = {
+    request: RegularizationResponse;
+    /**
+     * The stored day. After approval it is recomputed (and finalized again if it was final); after rejection the worker recomputes it shortly.
+     */
+    day: StoredDayResponse | null;
+};
+
+export type RequesterResponse = {
+    id: string;
+    name: string;
+    employeeCode: string | null;
+};
+
+export type ReviewPunchResponse = {
+    id: string;
+    type: 'IN' | 'OUT';
+    /**
+     * When the person checked in or out (the approved time for a regularization).
+     */
+    occurredAt: string;
+    /**
+     * When the server recorded it.
+     */
+    serverTime: string;
+    status: 'ACCEPTED' | 'FLAGGED' | 'REJECTED';
+    flags: Array<string>;
+    rejectionReason: string | null;
+    source: 'WEB' | 'IOS' | 'ANDROID' | 'API' | 'REGULARIZATION';
+    regularizationRequestId: string | null;
+};
+
+export type PendingRegularizationResponse = {
+    id: string;
+    /**
+     * The requester.
+     */
+    userId: string;
+    workDate: string;
+    correctionType: 'MISSED_IN' | 'MISSED_OUT' | 'WRONG_TIMES' | 'MISSED_BOTH';
+    proposedIn: string;
+    proposedOut: string;
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    reason: string;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+    /**
+     * Who approved or rejected it.
+     */
+    reviewerId: string | null;
+    reviewedAt: string | null;
+    /**
+     * The decision comment. Plain text.
+     */
+    reviewComment: string | null;
+    /**
+     * Set on an approved request once a later approved request for the same date replaced it; its punches no longer count.
+     */
+    supersededByRequestId: string | null;
+    createdAt: string;
+    updatedAt: string;
+    requester: RequesterResponse;
+    /**
+     * The approved request for the date that approving this one would replace, or null.
+     */
+    supersedesRequestId: string | null;
+    /**
+     * The date's punches, any status or source. No position, device, or selfie.
+     */
+    punches: Array<ReviewPunchResponse>;
+    /**
+     * The stored day, or null if none is stored yet.
+     */
+    day: StoredDayResponse | null;
+};
+
+export type PendingRegularizationPage = {
+    items: Array<PendingRegularizationResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type ApproveRegularizationDto = {
+    /**
+     * Plain text, shown to the requester.
+     */
+    comment?: string;
+};
+
+export type RejectRegularizationDto = {
+    /**
+     * Why the request was rejected. Plain text, shown to the requester.
+     */
+    comment: string;
+};
+
+export type LiveBoardEntryResponse = {
+    userId: string;
+    name: string;
+    employeeCode: string | null;
+    /**
+     * Where the person checked in.
+     */
+    siteId: string | null;
+    siteName: string | null;
+    /**
+     * The check-in.
+     */
+    lastPunchAt: string;
+    /**
+     * Whether the check-in was flagged.
+     */
+    flagged: boolean;
+};
+
+export type LiveBoardPage = {
+    /**
+     * By site name, then name.
+     */
+    items: Array<LiveBoardEntryResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+    /**
+     * The server time the board was read at.
+     */
+    asOf: string;
+};
+
+export type RegularizationSummaryResponse = {
+    /**
+     * An approved correction is in force: the day is computed from its punches.
+     */
+    applied: boolean;
+    /**
+     * Approved corrections of the date that a later one superseded.
+     */
+    supersededCount: number;
+};
+
+export type RegisterEntryResponse = {
+    workDate: string;
+    status: 'PRESENT' | 'ABSENT' | 'LEAVE' | 'HOLIDAY' | 'WEEKOFF' | 'INCOMPLETE' | 'HALF_DAY' | 'REGULARIZATION_PENDING';
+    firstIn: string | null;
+    lastOut: string | null;
+    workedMinutes: number;
+    lateMinutes: number;
+    earlyOutMinutes: number;
+    overtimeMinutes: number;
+    breakMinutes: number;
+    /**
+     * WORKED_ON_LEAVE, WORKED_ON_HOLIDAY, WORKED_ON_WEEKOFF, PUNCH_REJECTED_ON_REVIEW.
+     */
+    reviewFlags: Array<string>;
+    /**
+     * Set once the day is final.
+     */
+    finalizedAt: string | null;
+    id: string;
+    user: RequesterResponse;
+    regularization: RegularizationSummaryResponse;
+};
+
+export type RegisterPage = {
+    /**
+     * By work date, then name.
+     */
+    items: Array<RegisterEntryResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type SiteRefResponse = {
+    id: string;
+    name: string;
+};
+
+export type FlaggedPunchResponse = {
+    id: string;
+    user: RequesterResponse;
+    type: 'IN' | 'OUT';
+    serverTime: string;
+    workDate: string | null;
+    flags: Array<string>;
+    /**
+     * Reported accuracy, in metres.
+     */
+    accuracyM: number | null;
+    /**
+     * Distance to the nearest active geofence of the site, in metres.
+     */
+    distanceM: number | null;
+    withinGeofence: boolean | null;
+    hasSelfie: boolean;
+    site: SiteRefResponse | null;
+};
+
+export type FlaggedPunchPage = {
+    /**
+     * Oldest first. No position, device, or selfie key.
+     */
+    items: Array<FlaggedPunchResponse>;
+    /**
+     * Pass as cursor for the next page; null on the last page.
+     */
+    nextCursor: string | null;
+};
+
+export type ReviewPunchDto = {
+    /**
+     * REJECTED takes the punch out of attendance; the day is recomputed.
+     */
+    decision: 'ACKNOWLEDGED' | 'REJECTED';
+    /**
+     * Plain text, stored as given. Do not render as HTML.
+     */
+    comment: string;
+};
+
+export type PunchReviewResponse = {
+    id: string;
+    punchId: string;
+    /**
+     * The punch's owner.
+     */
+    userId: string;
+    reviewerId: string;
+    decision: 'ACKNOWLEDGED' | 'REJECTED';
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    comment: string;
+    createdAt: string;
+};
+
+export type PunchReviewResultResponse = {
+    review: PunchReviewResponse;
+    /**
+     * The stored day; after a rejection, as recomputed in the same transaction.
+     */
+    day: StoredDayResponse | null;
+};
+
+export type SelfieViewResponse = {
+    /**
+     * A presigned GET URL. Do not store or share it.
+     */
+    url: string;
+    /**
+     * When the URL stops working: 60 seconds after it was issued.
+     */
+    expiresAt: string;
+};
+
+export type MapReviewResponse = {
+    decision: 'ACKNOWLEDGED' | 'REJECTED';
+    reviewerId: string;
+    reviewedAt: string;
+};
+
+export type MapPunchResponse = {
+    id: string;
+    type: 'IN' | 'OUT';
+    occurredAt: string;
+    serverTime: string;
+    status: 'ACCEPTED' | 'FLAGGED' | 'REJECTED';
+    flags: Array<string>;
+    rejectionReason: string | null;
+    source: 'WEB' | 'IOS' | 'ANDROID' | 'API' | 'REGULARIZATION';
+    /**
+     * null for a regularization punch.
+     */
+    position: GeoPointResponse | null;
+    accuracyM: number | null;
+    distanceM: number | null;
+    withinGeofence: boolean | null;
+    /**
+     * The geofence the punch was inside, if any.
+     */
+    geofenceId: string | null;
+    hasSelfie: boolean;
+    review: MapReviewResponse | null;
+};
+
+export type MapGeofenceResponse = {
+    id: string;
+    name: string;
+    center: GeoPointResponse;
+    radiusM: number;
+    active: boolean;
+};
+
+export type DayMapResponse = {
+    userId: string;
+    workDate: string;
+    /**
+     * The day's site.
+     */
+    siteId: string | null;
+    timezone: string;
+    /**
+     * Every punch toward the date, any status or source, in the order they happened.
+     */
+    punches: Array<MapPunchResponse>;
+    /**
+     * The site's active geofences, and any geofence a punch was inside.
+     */
+    geofences: Array<MapGeofenceResponse>;
+};
+
+export type TaskStatusResponse = {
+    id: string;
+    /**
+     * Plain text.
+     */
+    name: string;
+    category: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+    /**
+     * Board position from 0 among live statuses.
+     */
+    position: number;
+    /**
+     * False once deactivated.
+     */
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CreateTaskStatusDto = {
+    /**
+     * Plain text, unique among live statuses (ignoring case).
+     */
+    name: string;
+    category: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+    /**
+     * Board position from 0. Defaults to the end; later statuses move along.
+     */
+    position?: number;
+};
+
+export type UpdateTaskStatusDto = {
+    name?: string;
+    /**
+     * Only while no task, archived ones included, uses the status.
+     */
+    category?: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+    /**
+     * Board position from 0; the other statuses move along.
+     */
+    position?: number;
+};
+
+export type CreateTaskDto = {
+    /**
+     * Plain text on one line. Clients must not render it as HTML.
+     */
+    title: string;
+    /**
+     * Plain text, stored as given. Never render as HTML.
+     */
+    description?: string | null;
+    priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    /**
+     * A live status. Defaults to the first TODO status.
+     */
+    statusId?: string;
+    /**
+     * Someone other than yourself needs tasks:assign covering them. Must be active.
+     */
+    assigneeId?: string | null;
+    startAt?: string | null;
+    /**
+     * Not before startAt.
+     */
+    dueAt?: string | null;
+    /**
+     * Makes this a subtask of a live, top-level task you can see. Set only on create.
+     */
+    parentId?: string;
+    /**
+     * An RFC 5545 RRULE. Supported: DAILY, WEEKLY, MONTHLY; optional INTERVAL; weekly BYDAY; monthly BYMONTHDAY 1-28; COUNT or UNTIL.
+     */
+    recurrenceRule?: {
+        [key: string]: unknown;
+    };
+};
+
+export type TaskStatusRefResponse = {
+    id: string;
+    name: string;
+    category: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+};
+
+export type TaskWarningResponse = {
+    code: 'open-subtasks';
+    /**
+     * Subtasks still open when the parent was completed.
+     */
+    openSubtaskCount: number;
+};
+
+export type TaskChangeResponse = {
+    id: string;
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    title: string;
+    status: TaskStatusRefResponse;
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    assigneeId: string | null;
+    creatorId: string;
+    parentId: string | null;
+    startAt: string | null;
+    dueAt: string | null;
+    /**
+     * Set while the task is in a DONE status.
+     */
+    completedAt: string | null;
+    /**
+     * RRULE on a series master.
+     */
+    recurrenceRule: string | null;
+    /**
+     * Series timezone for local wall time.
+     */
+    recurrenceTimeZone: string | null;
+    /**
+     * Series master for a generated occurrence.
+     */
+    recurrenceSourceId: string | null;
+    /**
+     * Occurrence date in the series timezone.
+     */
+    recurrenceDate: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Due in the past and not in a DONE status.
+     */
+    overdue: boolean;
+    /**
+     * Send it back with the next change.
+     */
+    version: number;
+    archivedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    /**
+     * Plain text. Never render as HTML.
+     */
+    description: string | null;
+    /**
+     * Live subtasks.
+     */
+    subtaskCount: number;
+    /**
+     * Live subtasks not in a DONE status.
+     */
+    openSubtaskCount: number;
+    /**
+     * Whether you watch the task.
+     */
+    watching: boolean;
+    /**
+     * The change was made; these are for the user to see.
+     */
+    warnings: Array<TaskWarningResponse>;
+};
+
+export type TaskSummaryResponse = {
+    id: string;
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    title: string;
+    status: TaskStatusRefResponse;
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    assigneeId: string | null;
+    creatorId: string;
+    parentId: string | null;
+    startAt: string | null;
+    dueAt: string | null;
+    /**
+     * Set while the task is in a DONE status.
+     */
+    completedAt: string | null;
+    /**
+     * RRULE on a series master.
+     */
+    recurrenceRule: string | null;
+    /**
+     * Series timezone for local wall time.
+     */
+    recurrenceTimeZone: string | null;
+    /**
+     * Series master for a generated occurrence.
+     */
+    recurrenceSourceId: string | null;
+    /**
+     * Occurrence date in the series timezone.
+     */
+    recurrenceDate: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Due in the past and not in a DONE status.
+     */
+    overdue: boolean;
+    /**
+     * Send it back with the next change.
+     */
+    version: number;
+    archivedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type TaskPageResponse = {
+    items: Array<TaskSummaryResponse>;
+    nextCursor: string | null;
+};
+
+export type BoardColumnResponse = {
+    status: TaskStatusResponse;
+    /**
+     * In board order.
+     */
+    items: Array<TaskSummaryResponse>;
+    /**
+     * For GET /tasks/board/{statusId}.
+     */
+    nextCursor: string | null;
+};
+
+export type BoardResponse = {
+    /**
+     * One per live status, in position order.
+     */
+    columns: Array<BoardColumnResponse>;
+};
+
+export type TaskResponse = {
+    id: string;
+    /**
+     * Plain text. Do not render as HTML.
+     */
+    title: string;
+    status: TaskStatusRefResponse;
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    assigneeId: string | null;
+    creatorId: string;
+    parentId: string | null;
+    startAt: string | null;
+    dueAt: string | null;
+    /**
+     * Set while the task is in a DONE status.
+     */
+    completedAt: string | null;
+    /**
+     * RRULE on a series master.
+     */
+    recurrenceRule: string | null;
+    /**
+     * Series timezone for local wall time.
+     */
+    recurrenceTimeZone: string | null;
+    /**
+     * Series master for a generated occurrence.
+     */
+    recurrenceSourceId: string | null;
+    /**
+     * Occurrence date in the series timezone.
+     */
+    recurrenceDate: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Due in the past and not in a DONE status.
+     */
+    overdue: boolean;
+    /**
+     * Send it back with the next change.
+     */
+    version: number;
+    archivedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    /**
+     * Plain text. Never render as HTML.
+     */
+    description: string | null;
+    /**
+     * Live subtasks.
+     */
+    subtaskCount: number;
+    /**
+     * Live subtasks not in a DONE status.
+     */
+    openSubtaskCount: number;
+    /**
+     * Whether you watch the task.
+     */
+    watching: boolean;
+};
+
+export type UpdateTaskDto = {
+    /**
+     * The version you read. A stale one returns 409 with the current version.
+     */
+    version: number;
+    title?: string;
+    description?: string | null;
+    priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    /**
+     * A live status. The task goes to the end of its column.
+     */
+    statusId?: string;
+    /**
+     * Any change needs tasks:assign covering the new assignee.
+     */
+    assigneeId?: string | null;
+    startAt?: string | null;
+    dueAt?: string | null;
+    /**
+     * An RFC 5545 RRULE. Null removes recurrence from the series.
+     */
+    recurrenceRule?: string | null;
+};
+
+export type MoveTaskDto = {
+    /**
+     * The version you read.
+     */
+    version: number;
+    /**
+     * The target status (column). May be the current one.
+     */
+    statusId: string;
+    /**
+     * The live task in the target column to place it after. Null or absent: the top.
+     */
+    afterTaskId?: string | null;
+};
+
+export type TaskVersionDto = {
+    /**
+     * The version you read.
+     */
+    version: number;
+};
+
+export type FieldChangeResponse = {
+    field: string;
+    /**
+     * Absent for text fields and the board key, which are named only.
+     */
+    from?: string | null;
+    to?: string | null;
+};
+
+export type TaskActivityResponse = {
+    id: string;
+    type: 'CREATED' | 'UPDATED' | 'STATUS_CHANGED' | 'ASSIGNED' | 'MOVED' | 'ARCHIVED' | 'RESTORED' | 'WATCHER_CHANGED' | 'COMMENTED';
+    actorId: string | null;
+    changes: Array<FieldChangeResponse>;
+    /**
+     * WATCHER_CHANGED: whose watch changed.
+     */
+    userId?: string;
+    /**
+     * WATCHER_CHANGED only.
+     */
+    watcher?: 'added' | 'removed';
+    createdAt: string;
+};
+
+export type TaskActivityPageResponse = {
+    items: Array<TaskActivityResponse>;
+    nextCursor: string | null;
+};
+
+export type TaskWatcherResponse = {
+    userId: string;
+    name: string;
+    createdAt: string;
+};
+
+export type TaskWatcherPageResponse = {
+    items: Array<TaskWatcherResponse>;
+    nextCursor: string | null;
+};
+
+export type AddWatcherDto = {
+    /**
+     * Yourself, or (with tasks:assign covering them) another active user who can see the task.
+     */
+    userId: string;
+};
+
+export type CreateCommentDto = {
+    [key: string]: unknown;
+};
+
+export type UpdateCommentDto = {
+    [key: string]: unknown;
+};
+
+export type CreateAttachmentDto = {
+    [key: string]: unknown;
+};
+
+export type CreateTimeEntryDto = {
+    /**
+     * The day, YYYY-MM-DD. Today or earlier.
+     */
+    workDate: string;
+    /**
+     * The task the time is logged against. Omit for time not tied to a task.
+     */
+    taskId?: string;
+    /**
+     * Whole minutes, 1 to 1440 (a full day).
+     */
+    minutes: number;
+    /**
+     * At most 500 characters. Not stored in audit logs.
+     */
+    note?: string;
+};
+
+export type TimeEntryTaskResponse = {
+    id: string;
+    title: string;
+};
+
+export type TimeEntryResponse = {
+    id: string;
+    workDate: string;
+    /**
+     * The task the time is logged against, or null.
+     */
+    taskId: {
+        [key: string]: unknown;
+    } | null;
+    task: TimeEntryTaskResponse | null;
+    minutes: number;
+    /**
+     * Plain text. Shown to the owner and approvers; never stored in the audit log.
+     */
+    note: string | null;
+    status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+    submittedAt: string | null;
+    /**
+     * The approver, when APPROVED.
+     */
+    approvedById: string | null;
+    approvedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type UpdateTimeEntryDto = {
+    /**
+     * The task, or null to unassign.
+     */
+    taskId?: {
+        [key: string]: unknown;
+    } | null;
+    minutes?: number;
+    note?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type WeekDayResponse = {
+    date: string;
+    loggedMinutes: number;
+    workedMinutes: number;
+    toleranceMinutes: number;
+    /**
+     * True when the day's logged time exceeds the worked time by more than the tolerance.
+     */
+    exceeds: boolean;
+};
+
+export type WeekResponse = {
+    /**
+     * The week, named by its Monday.
+     */
+    week: string;
+    entries: Array<TimeEntryResponse>;
+    /**
+     * One row per day of the week that has a logged entry or a worked time, with the overrun flag.
+     */
+    days: Array<WeekDayResponse>;
+    totalMinutes: number;
+    /**
+     * The days of the week whose logged time exceeds the worked time by more than the tolerance.
+     */
+    overruns: Array<string>;
+};
+
+export type WeekSubmitResponse = {
+    week: string;
+    status: 'SUBMITTED';
+    entryCount: number;
+    minutesTotal: number;
+};
+
+export type TimesheetSettingsResponse = {
+    /**
+     * How far logged time may exceed worked time before the week view warns.
+     */
+    workLogToleranceMinutes: number;
+};
+
+export type UpdateTimesheetSettingsDto = {
+    /**
+     * Whole minutes, 0 to 480: how far logged time may exceed worked time before the week view warns.
+     */
+    workLogToleranceMinutes?: number;
+};
+
+export type PendingEntryRequesterResponse = {
+    id: string;
+    name: string;
+    employeeCode: string | null;
+    managerId: string | null;
+};
+
+export type PendingEntryResponse = {
+    entry: TimeEntryResponse;
+    requester: PendingEntryRequesterResponse;
+};
+
+export type PendingPageResponse = {
+    items: Array<PendingEntryResponse>;
+    nextCursor: string | null;
+};
+
+export type UtilizationTaskRowResponse = {
+    /**
+     * The task, or null for time not tied to a task.
+     */
+    taskId: {
+        [key: string]: unknown;
+    } | null;
+    task: TimeEntryTaskResponse | null;
+    minutes: number;
+};
+
+export type UtilizationUserRowResponse = {
+    userId: string;
+    name: string;
+    totalMinutes: number;
+    byTask: Array<UtilizationTaskRowResponse>;
+};
+
+export type UtilizationResponse = {
+    from: string;
+    to: string;
+    /**
+     * The approved minutes per user and task, for the people timesheets:read reaches, largest first.
+     */
+    users: Array<UtilizationUserRowResponse>;
+};
+
+export type WeekDecisionDto = {
+    /**
+     * The week, named by its Monday, YYYY-MM-DD. Default: the current week.
+     */
+    week?: string;
+};
+
+export type WeekDecisionResponse = {
+    week: string;
+    status: 'APPROVED' | 'REJECTED';
+    entryCount: number;
+    minutesTotal: number;
+};
+
+export type LeaveTypeResponse = {
+    id: string;
+    name: string;
+    code: string;
+    accrual: 'MONTHLY' | 'YEARLY' | 'ON_JOIN';
+    accrualDays: number;
+    allowHalfDay: boolean;
+    requiresHrApproval: boolean;
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CreateLeaveTypeDto = {
+    name: string;
+    /**
+     * A short, stable code used in reports.
+     */
+    code: string;
+    /**
+     * How days accrue.
+     */
+    accrual: 'MONTHLY' | 'YEARLY' | 'ON_JOIN';
+    /**
+     * Days credited per accrual period.
+     */
+    accrualDays: number;
+    /**
+     * Half days are allowed for this type.
+     */
+    allowHalfDay?: boolean;
+    /**
+     * The manager approves first, then HR.
+     */
+    requiresHrApproval?: boolean;
+};
+
+export type UpdateLeaveTypeDto = {
+    name?: string;
+    code?: string;
+    accrual?: 'MONTHLY' | 'YEARLY' | 'ON_JOIN';
+    accrualDays?: number;
+    allowHalfDay?: boolean;
+    requiresHrApproval?: boolean;
+};
+
+export type CreateLeaveRequestDto = {
+    /**
+     * The leave type to request.
+     */
+    leaveTypeId: string;
+    /**
+     * The first day, YYYY-MM-DD.
+     */
+    startDate: string;
+    /**
+     * The last day, inclusive. Defaults to startDate.
+     */
+    endDate?: string;
+    /**
+     * The day part on the first day.
+     */
+    startDayPart?: 'FULL' | 'FIRST_HALF' | 'SECOND_HALF';
+    /**
+     * The day part on the last day.
+     */
+    endDayPart?: 'FULL' | 'FIRST_HALF' | 'SECOND_HALF';
+    /**
+     * At most 500 characters. Not stored in audit logs.
+     */
+    reason?: string;
+};
+
+export type LeaveRequestResponse = {
+    id: string;
+    /**
+     * The requester.
+     */
+    userId: string;
+    /**
+     * The leave type, or null if it was removed.
+     */
+    leaveType: {
+        [key: string]: unknown;
+    } | null;
+    startDate: string;
+    endDate: string;
+    startDayPart: 'FULL' | 'FIRST_HALF' | 'SECOND_HALF';
+    endDayPart: 'FULL' | 'FIRST_HALF' | 'SECOND_HALF';
+    days: number;
+    /**
+     * Plain text. Shown to the owner and to the deciders; never stored in the audit log.
+     */
+    reason: string | null;
+    status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+    /**
+     * The stage of the approval chain the request is at.
+     */
+    stage: 'MANAGER' | 'HR';
+    /**
+     * The decider: an approver, or the requester on a cancel.
+     */
+    decidedById: string | null;
+    decidedAt: string | null;
+    /**
+     * The decision note. Plain text.
+     */
+    decisionNote: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type LeaveRequestPage = {
+    items: Array<LeaveRequestResponse>;
+    nextCursor: string | null;
+};
+
+export type LeaveRequesterResponse = {
+    id: string;
+    name: string;
+    employeeCode: string | null;
+    /**
+     * The requesters manager, when one is set.
+     */
+    managerId: string | null;
+};
+
+export type PendingLeaveRequestResponse = {
+    request: LeaveRequestResponse;
+    requester: LeaveRequesterResponse;
+};
+
+export type PendingLeaveRequestPage = {
+    items: Array<PendingLeaveRequestResponse>;
+    nextCursor: string | null;
+};
+
+export type LeaveDecisionDto = {
+    /**
+     * At most 500 characters. Not stored in audit logs.
+     */
+    note?: string;
+};
+
+export type LeaveDecisionResponse = {
+    request: LeaveRequestResponse;
+};
+
+export type BalanceResponse = {
+    userId: string;
+    leaveTypeId: string;
+    year: number;
+    balanceDays: number;
+    usedDays: number;
+    /**
+     * balanceDays minus usedDays.
+     */
+    availableDays: number;
+    /**
+     * Days credited by accrual.
+     */
+    creditedDays: number;
+    /**
+     * Net of manual adjustments.
+     */
+    manualDays: number;
+    /**
+     * The leave type, or null if it was removed.
+     */
+    leaveType: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type BalancePage = {
+    items: Array<BalanceResponse>;
+    nextCursor: string | null;
+};
+
+export type AdjustBalanceDto = {
+    /**
+     * The leave type to adjust.
+     */
+    leaveTypeId: string;
+    /**
+     * The balance year to adjust.
+     */
+    year: number;
+    /**
+     * Days added (positive) or removed (negative) from the credit.
+     */
+    days: number;
+    /**
+     * Why the balance was adjusted. Not stored in the audit log.
+     */
+    note?: string;
+};
+
+export type TeamCalendarUserLeaves = {
+    userId: string;
+    /**
+     * Approved leave periods in the window: dates and half-day parts only, never the type or the reason.
+     */
+    leaves: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type TeamCalendarResponse = {
+    from: string;
+    to: string;
+    users: Array<TeamCalendarUserLeaves>;
+};
+
+export type NotificationPreferencesDto = {
+    [key: string]: unknown;
+};
+
+export type PushSubscriptionDto = {
+    [key: string]: unknown;
+};
+
+export type DeletePushSubscriptionDto = {
+    [key: string]: unknown;
+};
+
+export type AuthControllerLoginData = {
+    body: LoginDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/login';
+};
+
+export type AuthControllerLoginResponses = {
+    /**
+     * Sets the session cookie.
+     */
+    200: LoginResponse;
+};
+
+export type AuthControllerLoginResponse = AuthControllerLoginResponses[keyof AuthControllerLoginResponses];
+
+export type AuthControllerLogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/logout';
+};
+
+export type AuthControllerLogoutResponses = {
+    /**
+     * Revokes the session and clears the cookie.
+     */
+    204: void;
+};
+
+export type AuthControllerLogoutResponse = AuthControllerLogoutResponses[keyof AuthControllerLogoutResponses];
+
+export type AuthControllerSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/session';
+};
+
+export type AuthControllerSessionResponses = {
+    200: SessionResponse;
+};
+
+export type AuthControllerSessionResponse = AuthControllerSessionResponses[keyof AuthControllerSessionResponses];
+
+export type AuthControllerRequestPasswordResetData = {
+    body: PasswordResetRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/password-reset/request';
+};
+
+export type AuthControllerRequestPasswordResetResponses = {
+    /**
+     * Always the same response, whether or not the account exists.
+     */
+    202: unknown;
+};
+
+export type AuthControllerConfirmPasswordResetData = {
+    body: PasswordResetConfirmDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/password-reset/confirm';
+};
+
+export type AuthControllerConfirmPasswordResetResponses = {
+    /**
+     * Sets the new password and revokes every session of the user.
+     */
+    204: void;
+};
+
+export type AuthControllerConfirmPasswordResetResponse = AuthControllerConfirmPasswordResetResponses[keyof AuthControllerConfirmPasswordResetResponses];
+
+export type AuthControllerRecordConsentData = {
+    body: ConsentDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/consent';
+};
+
+export type AuthControllerRecordConsentResponses = {
+    /**
+     * Records consentVersion and consentAt for the signed-in user.
+     */
+    204: void;
+};
+
+export type AuthControllerRecordConsentResponse = AuthControllerRecordConsentResponses[keyof AuthControllerRecordConsentResponses];
+
+export type MfaControllerEnrollData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/mfa/enroll';
+};
+
+export type MfaControllerEnrollResponses = {
+    200: MfaEnrollmentResponse;
+};
+
+export type MfaControllerEnrollResponse = MfaControllerEnrollResponses[keyof MfaControllerEnrollResponses];
+
+export type MfaControllerConfirmData = {
+    body: MfaCodeDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/mfa/confirm';
+};
+
+export type MfaControllerConfirmResponses = {
+    200: RecoveryCodesResponse;
+};
+
+export type MfaControllerConfirmResponse = MfaControllerConfirmResponses[keyof MfaControllerConfirmResponses];
+
+export type MfaControllerVerifyData = {
+    body: MfaVerifyDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/mfa/verify';
+};
+
+export type MfaControllerVerifyResponses = {
+    /**
+     * Marks the session as MFA-verified.
+     */
+    204: void;
+};
+
+export type MfaControllerVerifyResponse = MfaControllerVerifyResponses[keyof MfaControllerVerifyResponses];
+
+export type AdminControllerPermissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/permissions';
+};
+
+export type AdminControllerPermissionsResponses = {
+    200: PermissionCatalogResponse;
+};
+
+export type AdminControllerPermissionsResponse = AdminControllerPermissionsResponses[keyof AdminControllerPermissionsResponses];
+
+export type AdminControllerListRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/roles';
+};
+
+export type AdminControllerListRolesResponses = {
+    200: Array<RoleResponse>;
+};
+
+export type AdminControllerListRolesResponse = AdminControllerListRolesResponses[keyof AdminControllerListRolesResponses];
+
+export type AdminControllerCreateRoleData = {
+    body: CreateRoleDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/roles';
+};
+
+export type AdminControllerCreateRoleResponses = {
+    201: RoleResponse;
+};
+
+export type AdminControllerCreateRoleResponse = AdminControllerCreateRoleResponses[keyof AdminControllerCreateRoleResponses];
+
+export type AdminControllerUpdateRoleData = {
+    body: UpdateRoleDto;
+    path: {
+        roleId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/roles/{roleId}';
+};
+
+export type AdminControllerUpdateRoleResponses = {
+    /**
+     * System roles cannot be changed (409).
+     */
+    200: RoleResponse;
+};
+
+export type AdminControllerUpdateRoleResponse = AdminControllerUpdateRoleResponses[keyof AdminControllerUpdateRoleResponses];
+
+export type AdminControllerListAssignmentsData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/role-assignments';
+};
+
+export type AdminControllerListAssignmentsResponses = {
+    200: Array<RoleAssignmentResponse>;
+};
+
+export type AdminControllerListAssignmentsResponse = AdminControllerListAssignmentsResponses[keyof AdminControllerListAssignmentsResponses];
+
+export type AdminControllerAssignData = {
+    body: CreateRoleAssignmentDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/role-assignments';
+};
+
+export type AdminControllerAssignResponses = {
+    201: RoleAssignmentResponse;
+};
+
+export type AdminControllerAssignResponse = AdminControllerAssignResponses[keyof AdminControllerAssignResponses];
+
+export type AdminControllerRemoveAssignmentData = {
+    body?: never;
+    path: {
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/role-assignments/{assignmentId}';
+};
+
+export type AdminControllerRemoveAssignmentResponses = {
+    /**
+     * The last active Tenant Admin cannot be removed (409).
+     */
+    204: void;
+};
+
+export type AdminControllerRemoveAssignmentResponse = AdminControllerRemoveAssignmentResponses[keyof AdminControllerRemoveAssignmentResponses];
+
+export type AdminControllerUnlockData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/unlock';
+};
+
+export type AdminControllerUnlockResponses = {
+    200: AccountActionResponse;
+};
+
+export type AdminControllerUnlockResponse = AdminControllerUnlockResponses[keyof AdminControllerUnlockResponses];
+
+export type AdminControllerResetMfaData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/mfa-reset';
+};
+
+export type AdminControllerResetMfaResponses = {
+    /**
+     * Turns MFA off and signs the user out everywhere.
+     */
+    200: AccountActionResponse;
+};
+
+export type AdminControllerResetMfaResponse = AdminControllerResetMfaResponses[keyof AdminControllerResetMfaResponses];
+
+export type MeControllerMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/me';
+};
+
+export type MeControllerMeResponses = {
+    /**
+     * For UI hints only. The server checks permission and scope on every request.
+     */
+    200: MeResponse;
+};
+
+export type MeControllerMeResponse = MeControllerMeResponses[keyof MeControllerMeResponses];
+
+export type LegalEntitiesControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/legal-entities';
+};
+
+export type LegalEntitiesControllerListResponses = {
+    200: LegalEntityPage;
+};
+
+export type LegalEntitiesControllerListResponse = LegalEntitiesControllerListResponses[keyof LegalEntitiesControllerListResponses];
+
+export type LegalEntitiesControllerCreateData = {
+    body: CreateLegalEntityDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/legal-entities';
+};
+
+export type LegalEntitiesControllerCreateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type LegalEntitiesControllerCreateResponses = {
+    /**
+     * Needs org:write at tenant scope.
+     */
+    201: LegalEntityResponse;
+};
+
+export type LegalEntitiesControllerCreateResponse = LegalEntitiesControllerCreateResponses[keyof LegalEntitiesControllerCreateResponses];
+
+export type LegalEntitiesControllerDeactivateData = {
+    body?: never;
+    path: {
+        legalEntityId: string;
+    };
+    query?: never;
+    url: '/api/v1/legal-entities/{legalEntityId}';
+};
+
+export type LegalEntitiesControllerDeactivateErrors = {
+    /**
+     * Something still depends on it (org-unit-in-use); blockers lists what.
+     */
+    409: unknown;
+};
+
+export type LegalEntitiesControllerDeactivateResponses = {
+    /**
+     * Deactivates the legal entity. Needs org:write at tenant scope.
+     */
+    204: void;
+};
+
+export type LegalEntitiesControllerDeactivateResponse = LegalEntitiesControllerDeactivateResponses[keyof LegalEntitiesControllerDeactivateResponses];
+
+export type LegalEntitiesControllerGetData = {
+    body?: never;
+    path: {
+        legalEntityId: string;
+    };
+    query?: never;
+    url: '/api/v1/legal-entities/{legalEntityId}';
+};
+
+export type LegalEntitiesControllerGetResponses = {
+    200: LegalEntityResponse;
+};
+
+export type LegalEntitiesControllerGetResponse = LegalEntitiesControllerGetResponses[keyof LegalEntitiesControllerGetResponses];
+
+export type LegalEntitiesControllerUpdateData = {
+    body: UpdateLegalEntityDto;
+    path: {
+        legalEntityId: string;
+    };
+    query?: never;
+    url: '/api/v1/legal-entities/{legalEntityId}';
+};
+
+export type LegalEntitiesControllerUpdateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type LegalEntitiesControllerUpdateResponses = {
+    200: LegalEntityResponse;
+};
+
+export type LegalEntitiesControllerUpdateResponse = LegalEntitiesControllerUpdateResponses[keyof LegalEntitiesControllerUpdateResponses];
+
+export type SitesControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Only sites of this legal entity.
+         */
+        legalEntityId?: string;
+    };
+    url: '/api/v1/sites';
+};
+
+export type SitesControllerListResponses = {
+    200: SitePage;
+};
+
+export type SitesControllerListResponse = SitesControllerListResponses[keyof SitesControllerListResponses];
+
+export type SitesControllerCreateData = {
+    body: CreateSiteDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sites';
+};
+
+export type SitesControllerCreateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type SitesControllerCreateResponses = {
+    /**
+     * Needs org:write at tenant scope.
+     */
+    201: SiteResponse;
+};
+
+export type SitesControllerCreateResponse = SitesControllerCreateResponses[keyof SitesControllerCreateResponses];
+
+export type SitesControllerDeactivateData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}';
+};
+
+export type SitesControllerDeactivateErrors = {
+    /**
+     * Something still depends on it (org-unit-in-use); blockers lists what.
+     */
+    409: unknown;
+};
+
+export type SitesControllerDeactivateResponses = {
+    /**
+     * Deactivates the site. Needs org:write at tenant scope.
+     */
+    204: void;
+};
+
+export type SitesControllerDeactivateResponse = SitesControllerDeactivateResponses[keyof SitesControllerDeactivateResponses];
+
+export type SitesControllerGetData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}';
+};
+
+export type SitesControllerGetResponses = {
+    200: SiteResponse;
+};
+
+export type SitesControllerGetResponse = SitesControllerGetResponses[keyof SitesControllerGetResponses];
+
+export type SitesControllerUpdateData = {
+    body: UpdateSiteDto;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}';
+};
+
+export type SitesControllerUpdateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken). Or the timezone changes after punches were recorded at the site (site-timezone-locked).
+     */
+    409: unknown;
+};
+
+export type SitesControllerUpdateResponses = {
+    200: SiteResponse;
+};
+
+export type SitesControllerUpdateResponse = SitesControllerUpdateResponses[keyof SitesControllerUpdateResponses];
+
+export type DepartmentsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Only direct subdepartments of this department.
+         */
+        parentId?: string;
+    };
+    url: '/api/v1/departments';
+};
+
+export type DepartmentsControllerListResponses = {
+    200: DepartmentPage;
+};
+
+export type DepartmentsControllerListResponse = DepartmentsControllerListResponses[keyof DepartmentsControllerListResponses];
+
+export type DepartmentsControllerCreateData = {
+    body: CreateDepartmentDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/departments';
+};
+
+export type DepartmentsControllerCreateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type DepartmentsControllerCreateResponses = {
+    /**
+     * Needs org:write at tenant scope.
+     */
+    201: DepartmentResponse;
+};
+
+export type DepartmentsControllerCreateResponse = DepartmentsControllerCreateResponses[keyof DepartmentsControllerCreateResponses];
+
+export type DepartmentsControllerDeactivateData = {
+    body?: never;
+    path: {
+        departmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/departments/{departmentId}';
+};
+
+export type DepartmentsControllerDeactivateErrors = {
+    /**
+     * Something still depends on it (org-unit-in-use); blockers lists what.
+     */
+    409: unknown;
+};
+
+export type DepartmentsControllerDeactivateResponses = {
+    /**
+     * Deactivates the department. Needs org:write at tenant scope.
+     */
+    204: void;
+};
+
+export type DepartmentsControllerDeactivateResponse = DepartmentsControllerDeactivateResponses[keyof DepartmentsControllerDeactivateResponses];
+
+export type DepartmentsControllerGetData = {
+    body?: never;
+    path: {
+        departmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/departments/{departmentId}';
+};
+
+export type DepartmentsControllerGetResponses = {
+    200: DepartmentResponse;
+};
+
+export type DepartmentsControllerGetResponse = DepartmentsControllerGetResponses[keyof DepartmentsControllerGetResponses];
+
+export type DepartmentsControllerUpdateData = {
+    body: UpdateDepartmentDto;
+    path: {
+        departmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/departments/{departmentId}';
+};
+
+export type DepartmentsControllerUpdateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type DepartmentsControllerUpdateResponses = {
+    /**
+     * A move that would create a cycle or nest too deep is rejected (400).
+     */
+    200: DepartmentResponse;
+};
+
+export type DepartmentsControllerUpdateResponse = DepartmentsControllerUpdateResponses[keyof DepartmentsControllerUpdateResponses];
+
+export type TeamsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Only teams of this department.
+         */
+        departmentId?: string;
+    };
+    url: '/api/v1/teams';
+};
+
+export type TeamsControllerListResponses = {
+    200: TeamPage;
+};
+
+export type TeamsControllerListResponse = TeamsControllerListResponses[keyof TeamsControllerListResponses];
+
+export type TeamsControllerCreateData = {
+    body: CreateTeamDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/teams';
+};
+
+export type TeamsControllerCreateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type TeamsControllerCreateResponses = {
+    /**
+     * Needs org:write at tenant scope.
+     */
+    201: TeamResponse;
+};
+
+export type TeamsControllerCreateResponse = TeamsControllerCreateResponses[keyof TeamsControllerCreateResponses];
+
+export type TeamsControllerDeactivateData = {
+    body?: never;
+    path: {
+        teamId: string;
+    };
+    query?: never;
+    url: '/api/v1/teams/{teamId}';
+};
+
+export type TeamsControllerDeactivateErrors = {
+    /**
+     * Something still depends on it (org-unit-in-use); blockers lists what.
+     */
+    409: unknown;
+};
+
+export type TeamsControllerDeactivateResponses = {
+    /**
+     * Deactivates the team. Needs org:write at tenant scope.
+     */
+    204: void;
+};
+
+export type TeamsControllerDeactivateResponse = TeamsControllerDeactivateResponses[keyof TeamsControllerDeactivateResponses];
+
+export type TeamsControllerGetData = {
+    body?: never;
+    path: {
+        teamId: string;
+    };
+    query?: never;
+    url: '/api/v1/teams/{teamId}';
+};
+
+export type TeamsControllerGetResponses = {
+    200: TeamResponse;
+};
+
+export type TeamsControllerGetResponse = TeamsControllerGetResponses[keyof TeamsControllerGetResponses];
+
+export type TeamsControllerUpdateData = {
+    body: UpdateTeamDto;
+    path: {
+        teamId: string;
+    };
+    query?: never;
+    url: '/api/v1/teams/{teamId}';
+};
+
+export type TeamsControllerUpdateErrors = {
+    /**
+     * Another live unit with the same parent has this name (org-name-taken).
+     */
+    409: unknown;
+};
+
+export type TeamsControllerUpdateResponses = {
+    200: TeamResponse;
+};
+
+export type TeamsControllerUpdateResponse = TeamsControllerUpdateResponses[keyof TeamsControllerUpdateResponses];
+
+export type OrgTreeControllerTreeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/org-tree';
+};
+
+export type OrgTreeControllerTreeResponses = {
+    /**
+     * The org structure within the caller’s org:read scope.
+     */
+    200: OrgTreeResponse;
+};
+
+export type OrgTreeControllerTreeResponse = OrgTreeControllerTreeResponses[keyof OrgTreeControllerTreeResponses];
+
+export type AuditControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/audit-logs';
+};
+
+export type AuditControllerListResponses = {
+    /**
+     * Newest-first audit page; audit:read requires tenant-wide scope.
+     */
+    200: unknown;
+};
+
+export type AuditControllerListExportsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/audit-logs/exports';
+};
+
+export type AuditControllerListExportsResponses = {
+    /**
+     * The caller’s audit export jobs, newest first.
+     */
+    200: unknown;
+};
+
+export type AuditControllerRequestExportData = {
+    body: CreateAuditExportDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/audit-logs/exports';
+};
+
+export type AuditControllerRequestExportResponses = {
+    /**
+     * Queues a tenant-wide CSV export.
+     */
+    201: unknown;
+};
+
+export type AuditControllerExportStatusData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/api/v1/audit-logs/exports/{exportId}';
+};
+
+export type AuditControllerExportStatusResponses = {
+    /**
+     * Export status; READY includes a signed URL valid for 15 minutes.
+     */
+    200: unknown;
+};
+
+export type ReportsControllerCatalogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/catalog';
+};
+
+export type ReportsControllerCatalogResponses = {
+    /**
+     * The catalog of standard report types and their parameters.
+     */
+    200: unknown;
+};
+
+export type ReportsControllerReadData = {
+    body?: never;
+    path: {
+        type: string;
+    };
+    query?: {
+        /**
+         * The window start, YYYY-MM-DD.
+         */
+        from?: string;
+        /**
+         * The window end, YYYY-MM-DD.
+         */
+        to?: string;
+        /**
+         * A person, for the attendance register.
+         */
+        userId?: string;
+        /**
+         * A site, for the attendance register.
+         */
+        siteId?: string;
+        /**
+         * The year, for leave balances, 2000 to 2100.
+         */
+        year?: number;
+    };
+    url: '/api/v1/reports/types/{type}';
+};
+
+export type ReportsControllerReadErrors = {
+    /**
+     * validation-failed for a reversed or too-long window, a bad year, or a param the report does not know.
+     */
+    400: unknown;
+    /**
+     * reports:read is missing.
+     */
+    403: unknown;
+    /**
+     * unknown-report-type when the type is not a catalog key.
+     */
+    404: unknown;
+};
+
+export type ReportsControllerReadResponses = {
+    /**
+     * One standard report, read inline, in the caller's reports:read scope.
+     */
+    200: ReportView;
+};
+
+export type ReportsControllerReadResponse = ReportsControllerReadResponses[keyof ReportsControllerReadResponses];
+
+export type ReportsControllerListExportsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/exports';
+};
+
+export type ReportsControllerListExportsResponses = {
+    /**
+     * The caller's exports, newest first.
+     */
+    200: Array<ExportListItem>;
+};
+
+export type ReportsControllerListExportsResponse = ReportsControllerListExportsResponses[keyof ReportsControllerListExportsResponses];
+
+export type ReportsControllerRequestExportData = {
+    body: RequestExportDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/exports';
+};
+
+export type ReportsControllerRequestExportErrors = {
+    /**
+     * validation-failed for a bad type, format, or params; unknown-report-type.
+     */
+    400: unknown;
+    /**
+     * export-storage-unavailable when object storage is not configured.
+     */
+    503: unknown;
+};
+
+export type ReportsControllerRequestExportResponses = {
+    /**
+     * Queued an export; the worker builds it and a signed URL appears when ready.
+     */
+    200: unknown;
+};
+
+export type ReportsControllerExportStatusData = {
+    body?: never;
+    path: {
+        exportId: string;
+    };
+    query?: never;
+    url: '/api/v1/reports/exports/{exportId}';
+};
+
+export type ReportsControllerExportStatusErrors = {
+    /**
+     * not-found for another requester's export.
+     */
+    404: unknown;
+};
+
+export type ReportsControllerExportStatusResponses = {
+    /**
+     * The export's status; when READY, a signed GET URL valid for 15 minutes.
+     */
+    200: ExportStatusResponse;
+};
+
+export type ReportsControllerExportStatusResponse = ReportsControllerExportStatusResponses[keyof ReportsControllerExportStatusResponses];
+
+export type ReportsControllerListSchedulesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/schedules';
+};
+
+export type ReportsControllerListSchedulesResponses = {
+    /**
+     * The caller's scheduled reports.
+     */
+    200: Array<ScheduleView>;
+};
+
+export type ReportsControllerListSchedulesResponse = ReportsControllerListSchedulesResponses[keyof ReportsControllerListSchedulesResponses];
+
+export type ReportsControllerCreateScheduleData = {
+    body: CreateScheduleDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/schedules';
+};
+
+export type ReportsControllerCreateScheduleErrors = {
+    /**
+     * validation-failed for a bad type, format, params, or interval.
+     */
+    400: unknown;
+};
+
+export type ReportsControllerCreateScheduleResponses = {
+    /**
+     * Scheduled a report to be generated and emailed on its interval.
+     */
+    200: unknown;
+};
+
+export type ReportsControllerDeleteScheduleData = {
+    body?: never;
+    path: {
+        scheduleId: string;
+    };
+    query?: never;
+    url: '/api/v1/reports/schedules/{scheduleId}';
+};
+
+export type ReportsControllerDeleteScheduleErrors = {
+    /**
+     * not-found for another caller's schedule.
+     */
+    404: unknown;
+};
+
+export type ReportsControllerDeleteScheduleResponses = {
+    /**
+     * Cancelled the schedule.
+     */
+    200: unknown;
+};
+
+export type ReportsControllerTodayData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/reports/today';
+};
+
+export type ReportsControllerTodayResponses = {
+    /**
+     * The role-based Today screen: the caller's punch state, due tasks, and leave, across their scope.
+     */
+    200: TodayResponse;
+};
+
+export type ReportsControllerTodayResponse = ReportsControllerTodayResponses[keyof ReportsControllerTodayResponses];
+
+export type UsersControllerDirectoryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Part of the display name.
+         */
+        q?: string;
+    };
+    url: '/api/v1/users/directory';
+};
+
+export type UsersControllerDirectoryResponses = {
+    /**
+     * Active people in your tenant: id and display name only.
+     */
+    200: DirectoryPageResponse;
+};
+
+export type UsersControllerDirectoryResponse = UsersControllerDirectoryResponses[keyof UsersControllerDirectoryResponses];
+
+export type UsersControllerMyContextData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/context';
+};
+
+export type UsersControllerMyContextResponses = {
+    /**
+     * Your own site, team, manager, and site geofences, for the Today screen.
+     */
+    200: MyContextResponse;
+};
+
+export type UsersControllerMyContextResponse = UsersControllerMyContextResponses[keyof UsersControllerMyContextResponses];
+
+export type UsersControllerUpdateMeData = {
+    body: UpdateMeDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me';
+};
+
+export type UsersControllerUpdateMeResponses = {
+    /**
+     * Only name, phone, locale, and timezone. Other fields are rejected (400).
+     */
+    200: MyProfileResponse;
+};
+
+export type UsersControllerUpdateMeResponse = UsersControllerUpdateMeResponses[keyof UsersControllerUpdateMeResponses];
+
+export type UsersControllerTemplateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import/template';
+};
+
+export type UsersControllerTemplateResponses = {
+    /**
+     * The CSV header row the import expects.
+     */
+    200: string;
+};
+
+export type UsersControllerTemplateResponse = UsersControllerTemplateResponses[keyof UsersControllerTemplateResponses];
+
+export type UsersControllerDryRunData = {
+    body: {
+        /**
+         * UTF-8 CSV, at most 2 MB and 1000 rows. Header: email,name,employeeCode,phone,site,department,team,manager,locale,timezone
+         */
+        file: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import/dry-run';
+};
+
+export type UsersControllerDryRunResponses = {
+    /**
+     * Errors per row, and a planId when every row is valid. Nothing is created.
+     */
+    200: ImportDryRunResponse;
+};
+
+export type UsersControllerDryRunResponse = UsersControllerDryRunResponses[keyof UsersControllerDryRunResponses];
+
+export type UsersControllerApplyData = {
+    body: {
+        /**
+         * UTF-8 CSV, at most 2 MB and 1000 rows. Header: email,name,employeeCode,phone,site,department,team,manager,locale,timezone
+         */
+        file: Blob | File;
+        planId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import/apply';
+};
+
+export type UsersControllerApplyResponses = {
+    /**
+     * Creates every user in the plan or none. The file must be the one the dry run checked (409 otherwise).
+     */
+    201: ImportApplyResponse;
+};
+
+export type UsersControllerApplyResponse = UsersControllerApplyResponses[keyof UsersControllerApplyResponses];
+
+export type UsersControllerErrorReportData = {
+    body: {
+        /**
+         * UTF-8 CSV, at most 2 MB and 1000 rows. Header: email,name,employeeCode,phone,site,department,team,manager,locale,timezone
+         */
+        file: Blob | File;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import/error-report';
+};
+
+export type UsersControllerErrorReportResponses = {
+    /**
+     * The rows with errors, with a row and an errors column. Formula-like cells are neutralized.
+     */
+    200: string;
+};
+
+export type UsersControllerErrorReportResponse = UsersControllerErrorReportResponses[keyof UsersControllerErrorReportResponses];
+
+export type UsersControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        status?: UserStatus;
+        siteId?: string;
+        /**
+         * Matches only users whose full profile you can see.
+         */
+        departmentId?: string;
+        teamId?: string;
+        /**
+         * Matches only users whose full profile you can see, or your own reports.
+         */
+        managerId?: string;
+        /**
+         * Part of the name or employee code, or of the email for full profiles.
+         */
+        q?: string;
+    };
+    url: '/api/v1/users';
+};
+
+export type UsersControllerListResponses = {
+    /**
+     * Full profiles where your users:write reaches; the limited projection elsewhere.
+     */
+    200: UserPageResponse;
+};
+
+export type UsersControllerListResponse = UsersControllerListResponses[keyof UsersControllerListResponses];
+
+export type UsersControllerCreateData = {
+    body: CreateUserDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type UsersControllerCreateResponses = {
+    /**
+     * Creates an INVITED user with the Employee role and emails an invitation.
+     */
+    201: UserResponse;
+};
+
+export type UsersControllerCreateResponse = UsersControllerCreateResponses[keyof UsersControllerCreateResponses];
+
+export type UsersControllerGetData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}';
+};
+
+export type UsersControllerGetResponses = {
+    200: UserResponse;
+};
+
+export type UsersControllerGetResponse = UsersControllerGetResponses[keyof UsersControllerGetResponses];
+
+export type UsersControllerUpdateData = {
+    body: UpdateUserDto;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}';
+};
+
+export type UsersControllerUpdateResponses = {
+    200: UserResponse;
+};
+
+export type UsersControllerUpdateResponse = UsersControllerUpdateResponses[keyof UsersControllerUpdateResponses];
+
+export type UsersControllerDeactivateData = {
+    body: DeactivateUserDto;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/deactivate';
+};
+
+export type UsersControllerDeactivateResponses = {
+    /**
+     * Revokes sessions and codes. 409 for the last active Tenant Admin, for yourself, and while direct reports or managed teams remain.
+     */
+    200: UserResponse;
+};
+
+export type UsersControllerDeactivateResponse = UsersControllerDeactivateResponses[keyof UsersControllerDeactivateResponses];
+
+export type UsersControllerReactivateData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/reactivate';
+};
+
+export type UsersControllerReactivateResponses = {
+    /**
+     * ACTIVE again, or INVITED with a new invitation if the user never set a password.
+     */
+    200: UserResponse;
+};
+
+export type UsersControllerReactivateResponse = UsersControllerReactivateResponses[keyof UsersControllerReactivateResponses];
+
+export type UsersControllerResendInvitationData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/invitation';
+};
+
+export type UsersControllerResendInvitationResponses = {
+    /**
+     * Queues a new invitation email. Limited per user (429).
+     */
+    202: InvitationResponse;
+};
+
+export type UsersControllerResendInvitationResponse = UsersControllerResendInvitationResponses[keyof UsersControllerResendInvitationResponses];
+
+export type TenantSettingsControllerGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/tenant-settings';
+};
+
+export type TenantSettingsControllerGetResponses = {
+    200: TenantSettingsResponse;
+};
+
+export type TenantSettingsControllerGetResponse = TenantSettingsControllerGetResponses[keyof TenantSettingsControllerGetResponses];
+
+export type TenantSettingsControllerUpdateData = {
+    body: UpdateTenantSettingsDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/tenant-settings';
+};
+
+export type TenantSettingsControllerUpdateResponses = {
+    200: TenantSettingsResponse;
+};
+
+export type TenantSettingsControllerUpdateResponse = TenantSettingsControllerUpdateResponses[keyof TenantSettingsControllerUpdateResponses];
+
+export type TenantSettingsControllerCreateLogoUploadData = {
+    body: TenantLogoUploadDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/tenant-settings/logo-upload';
+};
+
+export type TenantSettingsControllerCreateLogoUploadResponses = {
+    /**
+     * Presigned tenant-scoped logo upload, valid for five minutes.
+     */
+    201: TenantLogoUploadResponse;
+};
+
+export type TenantSettingsControllerCreateLogoUploadResponse = TenantSettingsControllerCreateLogoUploadResponses[keyof TenantSettingsControllerCreateLogoUploadResponses];
+
+export type AttendancePolicyControllerGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance-policy';
+};
+
+export type AttendancePolicyControllerGetResponses = {
+    200: TenantAttendancePolicyResponse;
+};
+
+export type AttendancePolicyControllerGetResponse = AttendancePolicyControllerGetResponses[keyof AttendancePolicyControllerGetResponses];
+
+export type AttendancePolicyControllerUpdateData = {
+    body: UpdateAttendancePolicyDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance-policy';
+};
+
+export type AttendancePolicyControllerUpdateResponses = {
+    /**
+     * Needs settings:write at tenant scope. null removes an override.
+     */
+    200: TenantAttendancePolicyResponse;
+};
+
+export type AttendancePolicyControllerUpdateResponse = AttendancePolicyControllerUpdateResponses[keyof AttendancePolicyControllerUpdateResponses];
+
+export type SiteAttendancePolicyControllerGetData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/attendance-policy';
+};
+
+export type SiteAttendancePolicyControllerGetResponses = {
+    200: SiteAttendancePolicyResponse;
+};
+
+export type SiteAttendancePolicyControllerGetResponse = SiteAttendancePolicyControllerGetResponses[keyof SiteAttendancePolicyControllerGetResponses];
+
+export type SiteAttendancePolicyControllerUpdateData = {
+    body: UpdateAttendancePolicyDto;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/attendance-policy';
+};
+
+export type SiteAttendancePolicyControllerUpdateResponses = {
+    /**
+     * Needs attendance:configure covering the site. null removes an override.
+     */
+    200: SiteAttendancePolicyResponse;
+};
+
+export type SiteAttendancePolicyControllerUpdateResponse = SiteAttendancePolicyControllerUpdateResponses[keyof SiteAttendancePolicyControllerUpdateResponses];
+
+export type GeofencesControllerListData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Only active, or only deactivated, geofences.
+         */
+        active?: 'true' | 'false';
+    };
+    url: '/api/v1/sites/{siteId}/geofences';
+};
+
+export type GeofencesControllerListResponses = {
+    200: GeofencePage;
+};
+
+export type GeofencesControllerListResponse = GeofencesControllerListResponses[keyof GeofencesControllerListResponses];
+
+export type GeofencesControllerCreateData = {
+    body: CreateGeofenceDto;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/geofences';
+};
+
+export type GeofencesControllerCreateErrors = {
+    /**
+     * The site has 20 active geofences (geofence-limit-reached).
+     */
+    409: unknown;
+};
+
+export type GeofencesControllerCreateResponses = {
+    /**
+     * Needs geofences:write covering the site.
+     */
+    201: GeofenceResponse;
+};
+
+export type GeofencesControllerCreateResponse = GeofencesControllerCreateResponses[keyof GeofencesControllerCreateResponses];
+
+export type GeofencesControllerDeactivateData = {
+    body?: never;
+    path: {
+        siteId: string;
+        geofenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/geofences/{geofenceId}';
+};
+
+export type GeofencesControllerDeactivateErrors = {
+    /**
+     * The site's last active geofence while its outside-fence policy is BLOCK (last-geofence-required). The geofence is already deactivated (geofence-inactive).
+     */
+    409: unknown;
+};
+
+export type GeofencesControllerDeactivateResponses = {
+    /**
+     * Deactivates the geofence. It is kept, because punches refer to it.
+     */
+    204: void;
+};
+
+export type GeofencesControllerDeactivateResponse = GeofencesControllerDeactivateResponses[keyof GeofencesControllerDeactivateResponses];
+
+export type GeofencesControllerGetData = {
+    body?: never;
+    path: {
+        siteId: string;
+        geofenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/geofences/{geofenceId}';
+};
+
+export type GeofencesControllerGetResponses = {
+    200: GeofenceResponse;
+};
+
+export type GeofencesControllerGetResponse = GeofencesControllerGetResponses[keyof GeofencesControllerGetResponses];
+
+export type GeofencesControllerUpdateData = {
+    body: UpdateGeofenceDto;
+    path: {
+        siteId: string;
+        geofenceId: string;
+    };
+    query?: never;
+    url: '/api/v1/sites/{siteId}/geofences/{geofenceId}';
+};
+
+export type GeofencesControllerUpdateErrors = {
+    /**
+     * The geofence is already deactivated (geofence-inactive).
+     */
+    409: unknown;
+};
+
+export type GeofencesControllerUpdateResponses = {
+    200: GeofenceResponse;
+};
+
+export type GeofencesControllerUpdateResponse = GeofencesControllerUpdateResponses[keyof GeofencesControllerUpdateResponses];
+
+export type ShiftsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/shifts';
+};
+
+export type ShiftsControllerListResponses = {
+    200: ShiftPage;
+};
+
+export type ShiftsControllerListResponse = ShiftsControllerListResponses[keyof ShiftsControllerListResponses];
+
+export type ShiftsControllerCreateData = {
+    body: CreateShiftDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shifts';
+};
+
+export type ShiftsControllerCreateErrors = {
+    /**
+     * A live shift has this name (shift-name-taken).
+     */
+    409: unknown;
+};
+
+export type ShiftsControllerCreateResponses = {
+    /**
+     * Needs attendance:configure at tenant scope.
+     */
+    201: ShiftResponse;
+};
+
+export type ShiftsControllerCreateResponse = ShiftsControllerCreateResponses[keyof ShiftsControllerCreateResponses];
+
+export type ShiftsControllerDeactivateData = {
+    body?: never;
+    path: {
+        shiftId: string;
+    };
+    query?: never;
+    url: '/api/v1/shifts/{shiftId}';
+};
+
+export type ShiftsControllerDeactivateErrors = {
+    /**
+     * Current or future assignments use the shift (shift-in-use).
+     */
+    409: unknown;
+};
+
+export type ShiftsControllerDeactivateResponses = {
+    /**
+     * Deactivates the shift. Needs attendance:configure at tenant scope.
+     */
+    204: void;
+};
+
+export type ShiftsControllerDeactivateResponse = ShiftsControllerDeactivateResponses[keyof ShiftsControllerDeactivateResponses];
+
+export type ShiftsControllerGetData = {
+    body?: never;
+    path: {
+        shiftId: string;
+    };
+    query?: never;
+    url: '/api/v1/shifts/{shiftId}';
+};
+
+export type ShiftsControllerGetResponses = {
+    200: ShiftResponse;
+};
+
+export type ShiftsControllerGetResponse = ShiftsControllerGetResponses[keyof ShiftsControllerGetResponses];
+
+export type ShiftsControllerUpdateData = {
+    body: UpdateShiftDto;
+    path: {
+        shiftId: string;
+    };
+    query?: never;
+    url: '/api/v1/shifts/{shiftId}';
+};
+
+export type ShiftsControllerUpdateErrors = {
+    /**
+     * A live shift has this name (shift-name-taken).
+     */
+    409: unknown;
+};
+
+export type ShiftsControllerUpdateResponses = {
+    /**
+     * Needs attendance:configure at tenant scope.
+     */
+    200: ShiftResponse;
+};
+
+export type ShiftsControllerUpdateResponse = ShiftsControllerUpdateResponses[keyof ShiftsControllerUpdateResponses];
+
+export type ShiftAssignmentsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        userId?: string;
+        shiftId?: string;
+        /**
+         * Only assignments in effect on this date.
+         */
+        activeOn?: string;
+    };
+    url: '/api/v1/shift-assignments';
+};
+
+export type ShiftAssignmentsControllerListResponses = {
+    /**
+     * Assignments of the people the caller reaches with attendance:read.
+     */
+    200: ShiftAssignmentPage;
+};
+
+export type ShiftAssignmentsControllerListResponse = ShiftAssignmentsControllerListResponses[keyof ShiftAssignmentsControllerListResponses];
+
+export type ShiftAssignmentsControllerCreateData = {
+    body: CreateShiftAssignmentDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shift-assignments';
+};
+
+export type ShiftAssignmentsControllerCreateErrors = {
+    /**
+     * The dates overlap another assignment of the same person (shift-assignment-overlap); conflicts lists them.
+     */
+    409: unknown;
+};
+
+export type ShiftAssignmentsControllerCreateResponses = {
+    /**
+     * Needs attendance:configure reaching the user.
+     */
+    201: ShiftAssignmentResponse;
+};
+
+export type ShiftAssignmentsControllerCreateResponse = ShiftAssignmentsControllerCreateResponses[keyof ShiftAssignmentsControllerCreateResponses];
+
+export type ShiftAssignmentsControllerBulkData = {
+    body: BulkShiftAssignmentDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shift-assignments/bulk';
+};
+
+export type ShiftAssignmentsControllerBulkErrors = {
+    /**
+     * Some users are outside the caller’s scope (out-of-scope); userIds lists them.
+     */
+    403: unknown;
+    /**
+     * The dates overlap another assignment of the same person (shift-assignment-overlap); conflicts lists them.
+     */
+    409: unknown;
+};
+
+export type ShiftAssignmentsControllerBulkResponses = {
+    /**
+     * All users are assigned, or none. Needs attendance:configure reaching every user.
+     */
+    201: BulkShiftAssignmentResponse;
+};
+
+export type ShiftAssignmentsControllerBulkResponse = ShiftAssignmentsControllerBulkResponses[keyof ShiftAssignmentsControllerBulkResponses];
+
+export type ShiftAssignmentsControllerRemoveData = {
+    body?: never;
+    path: {
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/shift-assignments/{assignmentId}';
+};
+
+export type ShiftAssignmentsControllerRemoveErrors = {
+    /**
+     * The assignment has started (shift-assignment-started); end it with effectiveTo instead.
+     */
+    409: unknown;
+};
+
+export type ShiftAssignmentsControllerRemoveResponses = {
+    /**
+     * Removes an assignment that has not started.
+     */
+    204: void;
+};
+
+export type ShiftAssignmentsControllerRemoveResponse = ShiftAssignmentsControllerRemoveResponses[keyof ShiftAssignmentsControllerRemoveResponses];
+
+export type ShiftAssignmentsControllerUpdateData = {
+    body: UpdateShiftAssignmentDto;
+    path: {
+        assignmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/shift-assignments/{assignmentId}';
+};
+
+export type ShiftAssignmentsControllerUpdateErrors = {
+    /**
+     * The dates overlap another assignment of the same person (shift-assignment-overlap); conflicts lists them.
+     */
+    409: unknown;
+};
+
+export type ShiftAssignmentsControllerUpdateResponses = {
+    /**
+     * Dates before today cannot change.
+     */
+    200: ShiftAssignmentResponse;
+};
+
+export type ShiftAssignmentsControllerUpdateResponse = ShiftAssignmentsControllerUpdateResponses[keyof ShiftAssignmentsControllerUpdateResponses];
+
+export type HolidaysControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        /**
+         * Only this site’s holidays. Tenant-wide holidays are listed too unless siteOnly.
+         */
+        siteId?: string;
+        /**
+         * With siteId: leave out tenant-wide holidays.
+         */
+        siteOnly?: 'true' | 'false';
+        from?: string;
+        to?: string;
+    };
+    url: '/api/v1/holidays';
+};
+
+export type HolidaysControllerListResponses = {
+    /**
+     * Tenant-wide holidays and those of the sites the caller can see, by date.
+     */
+    200: HolidayPage;
+};
+
+export type HolidaysControllerListResponse = HolidaysControllerListResponses[keyof HolidaysControllerListResponses];
+
+export type HolidaysControllerCreateData = {
+    body: CreateHolidayDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/holidays';
+};
+
+export type HolidaysControllerCreateErrors = {
+    /**
+     * A holiday exists for this scope and date (holiday-exists).
+     */
+    409: unknown;
+};
+
+export type HolidaysControllerCreateResponses = {
+    /**
+     * A tenant-wide holiday needs attendance:configure at tenant scope; a site holiday, covering the site.
+     */
+    201: HolidayResponse;
+};
+
+export type HolidaysControllerCreateResponse = HolidaysControllerCreateResponses[keyof HolidaysControllerCreateResponses];
+
+export type HolidaysControllerRemoveData = {
+    body?: never;
+    path: {
+        holidayId: string;
+    };
+    query?: never;
+    url: '/api/v1/holidays/{holidayId}';
+};
+
+export type HolidaysControllerRemoveResponses = {
+    /**
+     * Deletes the holiday.
+     */
+    204: void;
+};
+
+export type HolidaysControllerRemoveResponse = HolidaysControllerRemoveResponses[keyof HolidaysControllerRemoveResponses];
+
+export type HolidaysControllerGetData = {
+    body?: never;
+    path: {
+        holidayId: string;
+    };
+    query?: never;
+    url: '/api/v1/holidays/{holidayId}';
+};
+
+export type HolidaysControllerGetResponses = {
+    200: HolidayResponse;
+};
+
+export type HolidaysControllerGetResponse = HolidaysControllerGetResponses[keyof HolidaysControllerGetResponses];
+
+export type HolidaysControllerUpdateData = {
+    body: UpdateHolidayDto;
+    path: {
+        holidayId: string;
+    };
+    query?: never;
+    url: '/api/v1/holidays/{holidayId}';
+};
+
+export type HolidaysControllerUpdateErrors = {
+    /**
+     * A holiday exists for this scope and date (holiday-exists).
+     */
+    409: unknown;
+};
+
+export type HolidaysControllerUpdateResponses = {
+    200: HolidayResponse;
+};
+
+export type HolidaysControllerUpdateResponse = HolidaysControllerUpdateResponses[keyof HolidaysControllerUpdateResponses];
+
+export type PunchControllerPunchData = {
+    body: PunchDto;
+    headers?: {
+        /**
+         * A client-generated UUID. Required here or as idempotencyKey in the body.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance/punch';
+};
+
+export type PunchControllerPunchErrors = {
+    /**
+     * consent-required, or attendance:write does not cover you.
+     */
+    403: unknown;
+    /**
+     * already-checked-in or not-checked-in. Nothing was saved.
+     */
+    409: unknown;
+    /**
+     * selfie-required. Nothing was saved.
+     */
+    422: unknown;
+    /**
+     * selfie-storage-unavailable, when a selfie cannot be checked.
+     */
+    503: unknown;
+};
+
+export type PunchControllerPunchResponses = {
+    /**
+     * An earlier punch was returned (Idempotent-Replayed: true).
+     */
+    200: PunchResultResponse;
+    /**
+     * The punch was evaluated and saved; status REJECTED is saved too.
+     */
+    201: PunchResultResponse;
+};
+
+export type PunchControllerPunchResponse = PunchControllerPunchResponses[keyof PunchControllerPunchResponses];
+
+export type PunchControllerCreateSelfieUploadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance/selfie-uploads';
+};
+
+export type PunchControllerCreateSelfieUploadErrors = {
+    /**
+     * selfie-storage-unavailable, when storage is not configured.
+     */
+    503: unknown;
+};
+
+export type PunchControllerCreateSelfieUploadResponses = {
+    /**
+     * A presigned upload URL for one selfie, valid for 5 minutes.
+     */
+    201: SelfieUploadResponse;
+};
+
+export type PunchControllerCreateSelfieUploadResponse = PunchControllerCreateSelfieUploadResponses[keyof PunchControllerCreateSelfieUploadResponses];
+
+export type OfflineSyncControllerSyncData = {
+    body: OfflineSyncDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance/punches/sync';
+};
+
+export type OfflineSyncControllerSyncResponses = {
+    /**
+     * The queued punches, synced oldest first. Each result is a punch, a replay, or the Problem Details of a refusal (one bad item does not block the rest).
+     */
+    200: OfflineSyncResponse;
+};
+
+export type OfflineSyncControllerSyncResponse = OfflineSyncControllerSyncResponses[keyof OfflineSyncControllerSyncResponses];
+
+export type RegularizationControllerCreateData = {
+    body: CreateRegularizationDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance/regularization-requests';
+};
+
+export type RegularizationControllerCreateErrors = {
+    /**
+     * regularization-request-open for the date, or too-many-open-requests.
+     */
+    409: unknown;
+    /**
+     * regularization-date-in-future, regularization-window-closed, no-shift-assignment, not-active-on-date, regularization-times-invalid, or correction-type-mismatch.
+     */
+    422: unknown;
+    /**
+     * regularization-daily-limit: 5 requests already made today (site timezone), with Retry-After.
+     */
+    429: unknown;
+};
+
+export type RegularizationControllerCreateResponses = {
+    /**
+     * The request is PENDING, and the day shows REGULARIZATION_PENDING until it is decided.
+     */
+    201: RegularizationResponse;
+};
+
+export type RegularizationControllerCreateResponse = RegularizationControllerCreateResponses[keyof RegularizationControllerCreateResponses];
+
+export type RegularizationControllerListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+    };
+    url: '/api/v1/attendance/regularization-requests/mine';
+};
+
+export type RegularizationControllerListMineResponses = {
+    /**
+     * Your own requests, newest first.
+     */
+    200: RegularizationPage;
+};
+
+export type RegularizationControllerListMineResponse = RegularizationControllerListMineResponses[keyof RegularizationControllerListMineResponses];
+
+export type RegularizationControllerCancelData = {
+    body?: never;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/attendance/regularization-requests/{requestId}/cancel';
+};
+
+export type RegularizationControllerCancelErrors = {
+    /**
+     * Not one of your requests.
+     */
+    404: unknown;
+    /**
+     * regularization-request-closed: only a PENDING request can be cancelled.
+     */
+    409: unknown;
+};
+
+export type RegularizationControllerCancelResponses = {
+    /**
+     * Cancelled, with the day as recomputed in the same transaction.
+     */
+    200: RegularizationDecisionResponse;
+};
+
+export type RegularizationControllerCancelResponse = RegularizationControllerCancelResponses[keyof RegularizationControllerCancelResponses];
+
+export type RegularizationControllerListPendingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/attendance/regularization-requests/pending';
+};
+
+export type RegularizationControllerListPendingResponses = {
+    /**
+     * PENDING requests of the people in your scope, your own excluded, oldest first.
+     */
+    200: PendingRegularizationPage;
+};
+
+export type RegularizationControllerListPendingResponse = RegularizationControllerListPendingResponses[keyof RegularizationControllerListPendingResponses];
+
+export type RegularizationControllerApproveData = {
+    body: ApproveRegularizationDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/attendance/regularization-requests/{requestId}/approve';
+};
+
+export type RegularizationControllerApproveErrors = {
+    /**
+     * self-approval-forbidden for your own request, or out-of-scope when attendance:approve does not cover the requester.
+     */
+    403: unknown;
+    /**
+     * No such request.
+     */
+    404: unknown;
+    /**
+     * regularization-request-closed: it was already approved, rejected, or cancelled. Or requester-not-eligible: the requester is no longer active on the date or has no shift on it (reason); reject instead.
+     */
+    409: unknown;
+};
+
+export type RegularizationControllerApproveResponses = {
+    /**
+     * Approved: the IN and OUT punches are created and the day is recomputed.
+     */
+    200: RegularizationDecisionResponse;
+};
+
+export type RegularizationControllerApproveResponse = RegularizationControllerApproveResponses[keyof RegularizationControllerApproveResponses];
+
+export type RegularizationControllerRejectData = {
+    body: RejectRegularizationDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/attendance/regularization-requests/{requestId}/reject';
+};
+
+export type RegularizationControllerRejectErrors = {
+    /**
+     * self-approval-forbidden for your own request, or out-of-scope when attendance:approve does not cover the requester.
+     */
+    403: unknown;
+    /**
+     * No such request.
+     */
+    404: unknown;
+    /**
+     * regularization-request-closed: it was already approved, rejected, or cancelled.
+     */
+    409: unknown;
+};
+
+export type RegularizationControllerRejectResponses = {
+    /**
+     * Rejected, with the day as recomputed in the same transaction.
+     */
+    200: RegularizationDecisionResponse;
+};
+
+export type RegularizationControllerRejectResponse = RegularizationControllerRejectResponses[keyof RegularizationControllerRejectResponses];
+
+export type AttendanceViewsControllerLiveBoardData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        siteId?: string;
+        /**
+         * People in this team (their current placement).
+         */
+        teamId?: string;
+        /**
+         * People in this department (their current placement; sub-departments not included).
+         */
+        departmentId?: string;
+    };
+    url: '/api/v1/attendance/live-board';
+};
+
+export type AttendanceViewsControllerLiveBoardResponses = {
+    /**
+     * People in your scope whose last counted punch toward today (the punch site's timezone) is a check-in. No position or selfie.
+     */
+    200: LiveBoardPage;
+};
+
+export type AttendanceViewsControllerLiveBoardResponse = AttendanceViewsControllerLiveBoardResponses[keyof AttendanceViewsControllerLiveBoardResponses];
+
+export type AttendanceViewsControllerRegisterData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        siteId?: string;
+        /**
+         * People in this team (their current placement).
+         */
+        teamId?: string;
+        /**
+         * People in this department (their current placement; sub-departments not included).
+         */
+        departmentId?: string;
+        /**
+         * First work date, inclusive.
+         */
+        from: string;
+        /**
+         * Last work date, inclusive; at most 62 days from the first.
+         */
+        to: string;
+        /**
+         * One person. 403 out-of-scope if attendance:read does not cover them.
+         */
+        userId?: string;
+        status?: 'PRESENT' | 'ABSENT' | 'LEAVE' | 'HOLIDAY' | 'WEEKOFF' | 'INCOMPLETE' | 'HALF_DAY' | 'REGULARIZATION_PENDING';
+    };
+    url: '/api/v1/attendance/register';
+};
+
+export type AttendanceViewsControllerRegisterErrors = {
+    /**
+     * The range is reversed or covers more than 62 days.
+     */
+    400: unknown;
+    /**
+     * out-of-scope when userId is outside your attendance:read scope.
+     */
+    403: unknown;
+};
+
+export type AttendanceViewsControllerRegisterResponses = {
+    /**
+     * Stored attendance days of the people in your scope (yourself only, for an employee). No punches, position, or selfie.
+     */
+    200: RegisterPage;
+};
+
+export type AttendanceViewsControllerRegisterResponse = AttendanceViewsControllerRegisterResponses[keyof AttendanceViewsControllerRegisterResponses];
+
+export type AttendanceViewsControllerFlaggedPunchesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        siteId?: string;
+        /**
+         * People in this team (their current placement).
+         */
+        teamId?: string;
+        /**
+         * People in this department (their current placement; sub-departments not included).
+         */
+        departmentId?: string;
+    };
+    url: '/api/v1/attendance/flagged-punches';
+};
+
+export type AttendanceViewsControllerFlaggedPunchesResponses = {
+    /**
+     * Flagged punches without a review, of the people you approve for, your own excluded.
+     */
+    200: FlaggedPunchPage;
+};
+
+export type AttendanceViewsControllerFlaggedPunchesResponse = AttendanceViewsControllerFlaggedPunchesResponses[keyof AttendanceViewsControllerFlaggedPunchesResponses];
+
+export type AttendanceViewsControllerReviewData = {
+    body: ReviewPunchDto;
+    path: {
+        punchId: string;
+    };
+    query?: never;
+    url: '/api/v1/attendance/punches/{punchId}/review';
+};
+
+export type AttendanceViewsControllerReviewErrors = {
+    /**
+     * self-review-forbidden for your own punch, at any scope; out-of-scope when attendance:approve does not cover its owner.
+     */
+    403: unknown;
+    /**
+     * No such punch.
+     */
+    404: unknown;
+    /**
+     * punch-not-reviewable (not FLAGGED), or punch-already-reviewed (including a concurrent review that won).
+     */
+    409: unknown;
+};
+
+export type AttendanceViewsControllerReviewResponses = {
+    /**
+     * Reviewed. A rejected punch stops counting, and its day is recomputed (finalized again if it was final).
+     */
+    200: PunchReviewResultResponse;
+};
+
+export type AttendanceViewsControllerReviewResponse = AttendanceViewsControllerReviewResponses[keyof AttendanceViewsControllerReviewResponses];
+
+export type AttendanceViewsControllerSelfieData = {
+    body?: never;
+    path: {
+        punchId: string;
+    };
+    query?: never;
+    url: '/api/v1/attendance/punches/{punchId}/selfie';
+};
+
+export type AttendanceViewsControllerSelfieErrors = {
+    /**
+     * out-of-scope: only the person and approvers whose attendance:approve covers them can view it.
+     */
+    403: unknown;
+    /**
+     * No such punch, or it has no selfie.
+     */
+    404: unknown;
+    /**
+     * view-limit-reached: 30 selfie views in 10 minutes, with Retry-After.
+     */
+    429: unknown;
+    /**
+     * selfie-storage-unavailable.
+     */
+    503: unknown;
+};
+
+export type AttendanceViewsControllerSelfieResponses = {
+    /**
+     * A link to the selfie, valid for 60 seconds. Every view is audited.
+     */
+    200: SelfieViewResponse;
+};
+
+export type AttendanceViewsControllerSelfieResponse = AttendanceViewsControllerSelfieResponses[keyof AttendanceViewsControllerSelfieResponses];
+
+export type AttendanceViewsControllerDayMapData = {
+    body?: never;
+    path?: never;
+    query: {
+        userId: string;
+        workDate: string;
+    };
+    url: '/api/v1/attendance/day-map';
+};
+
+export type AttendanceViewsControllerDayMapErrors = {
+    /**
+     * out-of-scope when attendance:approve does not cover the person.
+     */
+    403: unknown;
+    /**
+     * view-limit-reached: 60 map views in 10 minutes, with Retry-After.
+     */
+    429: unknown;
+};
+
+export type AttendanceViewsControllerDayMapResponses = {
+    /**
+     * One person's punches on one date with positions, and the site's geofences. Audited when it is not your own.
+     */
+    200: DayMapResponse;
+};
+
+export type AttendanceViewsControllerDayMapResponse = AttendanceViewsControllerDayMapResponses[keyof AttendanceViewsControllerDayMapResponses];
+
+export type TaskStatusesControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Also list deactivated statuses, after the live ones.
+         */
+        includeInactive?: 'true' | 'false';
+    };
+    url: '/api/v1/task-statuses';
+};
+
+export type TaskStatusesControllerListResponses = {
+    /**
+     * Live statuses in position order; deactivated ones after them when asked.
+     */
+    200: Array<TaskStatusResponse>;
+};
+
+export type TaskStatusesControllerListResponse = TaskStatusesControllerListResponses[keyof TaskStatusesControllerListResponses];
+
+export type TaskStatusesControllerCreateData = {
+    body: CreateTaskStatusDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/task-statuses';
+};
+
+export type TaskStatusesControllerCreateErrors = {
+    /**
+     * out-of-scope: needs settings:write at tenant scope.
+     */
+    403: unknown;
+    /**
+     * task-status-name-taken or task-status-limit-reached.
+     */
+    409: unknown;
+};
+
+export type TaskStatusesControllerCreateResponses = {
+    201: TaskStatusResponse;
+};
+
+export type TaskStatusesControllerCreateResponse = TaskStatusesControllerCreateResponses[keyof TaskStatusesControllerCreateResponses];
+
+export type TaskStatusesControllerDeactivateData = {
+    body?: never;
+    path: {
+        statusId: string;
+    };
+    query?: never;
+    url: '/api/v1/task-statuses/{statusId}';
+};
+
+export type TaskStatusesControllerDeactivateErrors = {
+    /**
+     * No such status in your tenant.
+     */
+    404: unknown;
+    /**
+     * task-status-in-use with taskCount and archivedTaskCount (move the tasks first), task-status-inactive, or task-status-category-required.
+     */
+    409: unknown;
+};
+
+export type TaskStatusesControllerDeactivateResponses = {
+    /**
+     * Deactivated. Statuses are never deleted.
+     */
+    200: TaskStatusResponse;
+};
+
+export type TaskStatusesControllerDeactivateResponse = TaskStatusesControllerDeactivateResponses[keyof TaskStatusesControllerDeactivateResponses];
+
+export type TaskStatusesControllerUpdateData = {
+    body: UpdateTaskStatusDto;
+    path: {
+        statusId: string;
+    };
+    query?: never;
+    url: '/api/v1/task-statuses/{statusId}';
+};
+
+export type TaskStatusesControllerUpdateErrors = {
+    /**
+     * No such status in your tenant.
+     */
+    404: unknown;
+    /**
+     * task-status-name-taken, task-status-inactive, task-status-in-use (category change with tasks), or task-status-category-required.
+     */
+    409: unknown;
+};
+
+export type TaskStatusesControllerUpdateResponses = {
+    200: TaskStatusResponse;
+};
+
+export type TaskStatusesControllerUpdateResponse = TaskStatusesControllerUpdateResponses[keyof TaskStatusesControllerUpdateResponses];
+
+export type TasksControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        assigneeId?: string;
+        creatorId?: string;
+        priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+        /**
+         * true: subtasks only; false: top-level tasks only.
+         */
+        hasParent?: 'true' | 'false';
+        /**
+         * Tasks you watch (true) or do not (false).
+         */
+        watching?: 'true' | 'false';
+        /**
+         * Title contains this text, ignoring case. % and _ match themselves.
+         */
+        q?: string;
+        archived?: 'exclude' | 'include' | 'only';
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page, with the same filters and sort.
+         */
+        cursor?: string;
+        statusId?: string;
+        category?: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+        /**
+         * Due at or after.
+         */
+        dueFrom?: string;
+        /**
+         * Due at or before.
+         */
+        dueTo?: string;
+        /**
+         * Overdue: due in the past and not in a DONE status.
+         */
+        overdue?: 'true' | 'false';
+        /**
+         * Subtasks of this task.
+         */
+        parentId?: string;
+        /**
+         * A leading - sorts descending. Unset due dates come last. Ties break on id.
+         */
+        sort?: 'createdAt' | '-createdAt' | 'dueAt' | '-dueAt' | 'priority' | '-priority';
+    };
+    url: '/api/v1/tasks';
+};
+
+export type TasksControllerListResponses = {
+    /**
+     * Tasks you can see, without descriptions.
+     */
+    200: TaskPageResponse;
+};
+
+export type TasksControllerListResponse = TasksControllerListResponses[keyof TasksControllerListResponses];
+
+export type TasksControllerCreateData = {
+    body: CreateTaskDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/tasks';
+};
+
+export type TasksControllerCreateErrors = {
+    /**
+     * validation-failed, including an inactive assignee, an unknown status, or a parent that is archived, hidden, or a subtask.
+     */
+    400: unknown;
+    /**
+     * permission-denied or out-of-scope for an assignee other than yourself (tasks:assign covering them).
+     */
+    403: unknown;
+    /**
+     * subtask-limit-reached: 50 live subtasks per task.
+     */
+    409: unknown;
+    /**
+     * task-daily-limit: 100 tasks already created today (your timezone), with Retry-After.
+     */
+    429: unknown;
+};
+
+export type TasksControllerCreateResponses = {
+    /**
+     * The creator and the assignee watch it.
+     */
+    201: TaskChangeResponse;
+};
+
+export type TasksControllerCreateResponse = TasksControllerCreateResponses[keyof TasksControllerCreateResponses];
+
+export type TasksControllerListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        creatorId?: string;
+        priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+        /**
+         * true: subtasks only; false: top-level tasks only.
+         */
+        hasParent?: 'true' | 'false';
+        /**
+         * Tasks you watch (true) or do not (false).
+         */
+        watching?: 'true' | 'false';
+        /**
+         * Title contains this text, ignoring case. % and _ match themselves.
+         */
+        q?: string;
+        archived?: 'exclude' | 'include' | 'only';
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page, with the same filters and sort.
+         */
+        cursor?: string;
+        statusId?: string;
+        category?: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE';
+        /**
+         * Due at or after.
+         */
+        dueFrom?: string;
+        /**
+         * Due at or before.
+         */
+        dueTo?: string;
+        /**
+         * Overdue: due in the past and not in a DONE status.
+         */
+        overdue?: 'true' | 'false';
+        /**
+         * Subtasks of this task.
+         */
+        parentId?: string;
+        /**
+         * A leading - sorts descending. Unset due dates come last. Ties break on id.
+         */
+        sort?: 'createdAt' | '-createdAt' | 'dueAt' | '-dueAt' | 'priority' | '-priority';
+    };
+    url: '/api/v1/tasks/mine';
+};
+
+export type TasksControllerListMineResponses = {
+    /**
+     * Tasks assigned to you.
+     */
+    200: TaskPageResponse;
+};
+
+export type TasksControllerListMineResponse = TasksControllerListMineResponses[keyof TasksControllerListMineResponses];
+
+export type TasksControllerBoardData = {
+    body?: never;
+    path?: never;
+    query?: {
+        assigneeId?: string;
+        creatorId?: string;
+        priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+        /**
+         * true: subtasks only; false: top-level tasks only.
+         */
+        hasParent?: 'true' | 'false';
+        /**
+         * Tasks you watch (true) or do not (false).
+         */
+        watching?: 'true' | 'false';
+        /**
+         * Title contains this text, ignoring case. % and _ match themselves.
+         */
+        q?: string;
+        archived?: 'exclude' | 'include' | 'only';
+        /**
+         * Tasks per column, 1 to 100.
+         */
+        limit?: string;
+    };
+    url: '/api/v1/tasks/board';
+};
+
+export type TasksControllerBoardResponses = {
+    200: BoardResponse;
+};
+
+export type TasksControllerBoardResponse = TasksControllerBoardResponses[keyof TasksControllerBoardResponses];
+
+export type TasksControllerBoardColumnData = {
+    body?: never;
+    path: {
+        statusId: string;
+    };
+    query?: {
+        assigneeId?: string;
+        creatorId?: string;
+        priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+        /**
+         * true: subtasks only; false: top-level tasks only.
+         */
+        hasParent?: 'true' | 'false';
+        /**
+         * Tasks you watch (true) or do not (false).
+         */
+        watching?: 'true' | 'false';
+        /**
+         * Title contains this text, ignoring case. % and _ match themselves.
+         */
+        q?: string;
+        archived?: 'exclude' | 'include' | 'only';
+        /**
+         * Tasks per column, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The column's nextCursor, with the same filters.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/tasks/board/{statusId}';
+};
+
+export type TasksControllerBoardColumnErrors = {
+    /**
+     * No such status in your tenant.
+     */
+    404: unknown;
+};
+
+export type TasksControllerBoardColumnResponses = {
+    /**
+     * The next page of one column.
+     */
+    200: TaskPageResponse;
+};
+
+export type TasksControllerBoardColumnResponse = TasksControllerBoardColumnResponses[keyof TasksControllerBoardColumnResponses];
+
+export type TasksControllerArchiveData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query: {
+        /**
+         * The version you read.
+         */
+        version: string;
+    };
+    url: '/api/v1/tasks/{taskId}';
+};
+
+export type TasksControllerArchiveErrors = {
+    /**
+     * task-not-editable.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+    /**
+     * task-version-conflict, with currentVersion, when the version is stale. task-archived.
+     */
+    409: unknown;
+};
+
+export type TasksControllerArchiveResponses = {
+    /**
+     * Archived, with its live subtasks.
+     */
+    200: TaskChangeResponse;
+};
+
+export type TasksControllerArchiveResponse = TasksControllerArchiveResponses[keyof TasksControllerArchiveResponses];
+
+export type TasksControllerGetData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}';
+};
+
+export type TasksControllerGetErrors = {
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+};
+
+export type TasksControllerGetResponses = {
+    200: TaskResponse;
+};
+
+export type TasksControllerGetResponse = TasksControllerGetResponses[keyof TasksControllerGetResponses];
+
+export type TasksControllerUpdateData = {
+    body: UpdateTaskDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}';
+};
+
+export type TasksControllerUpdateErrors = {
+    /**
+     * task-not-editable (not the creator or assignee), or permission-denied or out-of-scope for an assignee change.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+    /**
+     * task-version-conflict, with currentVersion, when the version is stale. task-archived.
+     */
+    409: unknown;
+};
+
+export type TasksControllerUpdateResponses = {
+    /**
+     * warnings has open-subtasks when a parent was completed with subtasks still open.
+     */
+    200: TaskChangeResponse;
+};
+
+export type TasksControllerUpdateResponse = TasksControllerUpdateResponses[keyof TasksControllerUpdateResponses];
+
+export type TasksControllerMoveData = {
+    body: MoveTaskDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/move';
+};
+
+export type TasksControllerMoveErrors = {
+    /**
+     * task-not-editable.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+    /**
+     * task-version-conflict, with currentVersion, when the version is stale. task-archived.
+     */
+    409: unknown;
+};
+
+export type TasksControllerMoveResponses = {
+    200: TaskChangeResponse;
+};
+
+export type TasksControllerMoveResponse = TasksControllerMoveResponses[keyof TasksControllerMoveResponses];
+
+export type TasksControllerRestoreData = {
+    body: TaskVersionDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/restore';
+};
+
+export type TasksControllerRestoreErrors = {
+    /**
+     * task-not-editable.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+    /**
+     * task-version-conflict, with currentVersion, when the version is stale. task-not-archived, parent-task-archived, or subtask-limit-reached.
+     */
+    409: unknown;
+};
+
+export type TasksControllerRestoreResponses = {
+    /**
+     * Restored at the end of its column, with the subtasks archived with it.
+     */
+    200: TaskChangeResponse;
+};
+
+export type TasksControllerRestoreResponse = TasksControllerRestoreResponses[keyof TasksControllerRestoreResponses];
+
+export type TasksControllerActivityData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/tasks/{taskId}/activity';
+};
+
+export type TasksControllerActivityErrors = {
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+};
+
+export type TasksControllerActivityResponses = {
+    /**
+     * Newest first. Text fields are named, never stored.
+     */
+    200: TaskActivityPageResponse;
+};
+
+export type TasksControllerActivityResponse = TasksControllerActivityResponses[keyof TasksControllerActivityResponses];
+
+export type TasksControllerListWatchersData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/tasks/{taskId}/watchers';
+};
+
+export type TasksControllerListWatchersErrors = {
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+};
+
+export type TasksControllerListWatchersResponses = {
+    /**
+     * By name.
+     */
+    200: TaskWatcherPageResponse;
+};
+
+export type TasksControllerListWatchersResponse = TasksControllerListWatchersResponses[keyof TasksControllerListWatchersResponses];
+
+export type TasksControllerAddWatcherData = {
+    body: AddWatcherDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/watchers';
+};
+
+export type TasksControllerAddWatcherErrors = {
+    /**
+     * validation-failed: the user is not active.
+     */
+    400: unknown;
+    /**
+     * permission-denied or out-of-scope: someone else needs tasks:assign covering them.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+    /**
+     * watcher-cannot-see-task, or task-archived.
+     */
+    409: unknown;
+};
+
+export type TasksControllerAddWatcherResponses = {
+    /**
+     * Watching (also when already watching).
+     */
+    204: void;
+};
+
+export type TasksControllerAddWatcherResponse = TasksControllerAddWatcherResponses[keyof TasksControllerAddWatcherResponses];
+
+export type TasksControllerRemoveWatcherData = {
+    body?: never;
+    path: {
+        taskId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/watchers/{userId}';
+};
+
+export type TasksControllerRemoveWatcherErrors = {
+    /**
+     * permission-denied or out-of-scope: someone else needs tasks:assign covering them.
+     */
+    403: unknown;
+    /**
+     * No such task in your tenant, or you cannot see it.
+     */
+    404: unknown;
+};
+
+export type TasksControllerRemoveWatcherResponses = {
+    /**
+     * Not watching (also when not watching before).
+     */
+    204: void;
+};
+
+export type TasksControllerRemoveWatcherResponse = TasksControllerRemoveWatcherResponses[keyof TasksControllerRemoveWatcherResponses];
+
+export type TaskCommentsControllerListData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/tasks/{taskId}/comments';
+};
+
+export type TaskCommentsControllerListResponses = {
+    200: unknown;
+};
+
+export type TaskCommentsControllerCreateData = {
+    body: CreateCommentDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/comments';
+};
+
+export type TaskCommentsControllerCreateResponses = {
+    201: unknown;
+};
+
+export type TaskCommentsControllerRemoveData = {
+    body?: never;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/comments/{commentId}';
+};
+
+export type TaskCommentsControllerRemoveResponses = {
+    204: void;
+};
+
+export type TaskCommentsControllerRemoveResponse = TaskCommentsControllerRemoveResponses[keyof TaskCommentsControllerRemoveResponses];
+
+export type TaskCommentsControllerUpdateData = {
+    body: UpdateCommentDto;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/comments/{commentId}';
+};
+
+export type TaskCommentsControllerUpdateResponses = {
+    200: unknown;
+};
+
+export type TaskAttachmentsControllerCreateData = {
+    body: CreateAttachmentDto;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/attachments/url';
+};
+
+export type TaskAttachmentsControllerCreateResponses = {
+    201: unknown;
+};
+
+export type TaskAttachmentsControllerListData = {
+    body?: never;
+    path: {
+        taskId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{taskId}/attachments';
+};
+
+export type TaskAttachmentsControllerListResponses = {
+    200: unknown;
+};
+
+export type TaskAttachmentsControllerRemoveData = {
+    body?: never;
+    path: {
+        attachmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/attachments/{attachmentId}';
+};
+
+export type TaskAttachmentsControllerRemoveResponses = {
+    204: void;
+};
+
+export type TaskAttachmentsControllerRemoveResponse = TaskAttachmentsControllerRemoveResponses[keyof TaskAttachmentsControllerRemoveResponses];
+
+export type TimeEntriesControllerCreateData = {
+    body: CreateTimeEntryDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/time-entries';
+};
+
+export type TimeEntriesControllerCreateErrors = {
+    /**
+     * timesheet-date-invalid for a day after today, or timesheet-task-invalid for an unknown or archived task.
+     */
+    400: unknown;
+    /**
+     * timesheet-day-entry-exists: the day already has an entry; edit it instead.
+     */
+    409: unknown;
+};
+
+export type TimeEntriesControllerCreateResponses = {
+    /**
+     * The caller's new entry, DRAFT.
+     */
+    201: TimeEntryResponse;
+};
+
+export type TimeEntriesControllerCreateResponse = TimeEntriesControllerCreateResponses[keyof TimeEntriesControllerCreateResponses];
+
+export type TimeEntriesControllerDeleteData = {
+    body?: never;
+    path: {
+        entryId: string;
+    };
+    query?: never;
+    url: '/api/v1/time-entries/{entryId}';
+};
+
+export type TimeEntriesControllerDeleteErrors = {
+    /**
+     * timesheet-not-own: the entry is not the caller's.
+     */
+    403: unknown;
+    /**
+     * No such entry in your tenant.
+     */
+    404: unknown;
+    /**
+     * timesheet-entry-locked when it is already SUBMITTED or APPROVED.
+     */
+    409: unknown;
+};
+
+export type TimeEntriesControllerDeleteResponses = {
+    /**
+     * The owner's still-open entry is removed.
+     */
+    204: void;
+};
+
+export type TimeEntriesControllerDeleteResponse = TimeEntriesControllerDeleteResponses[keyof TimeEntriesControllerDeleteResponses];
+
+export type TimeEntriesControllerUpdateData = {
+    body: UpdateTimeEntryDto;
+    path: {
+        entryId: string;
+    };
+    query?: never;
+    url: '/api/v1/time-entries/{entryId}';
+};
+
+export type TimeEntriesControllerUpdateErrors = {
+    /**
+     * timesheet-task-invalid for an unknown or archived task.
+     */
+    400: unknown;
+    /**
+     * timesheet-not-own: the entry is not the caller's.
+     */
+    403: unknown;
+    /**
+     * No such entry in your tenant.
+     */
+    404: unknown;
+    /**
+     * timesheet-entry-locked when it is already SUBMITTED or APPROVED.
+     */
+    409: unknown;
+};
+
+export type TimeEntriesControllerUpdateResponses = {
+    /**
+     * The owner's still-open entry after the edit.
+     */
+    200: TimeEntryResponse;
+};
+
+export type TimeEntriesControllerUpdateResponse = TimeEntriesControllerUpdateResponses[keyof TimeEntriesControllerUpdateResponses];
+
+export type TimesheetsWeekControllerWeekData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The week, named by its Monday, YYYY-MM-DD. Default: the current week.
+         */
+        week?: string;
+    };
+    url: '/api/v1/timesheets/week';
+};
+
+export type TimesheetsWeekControllerWeekResponses = {
+    /**
+     * The caller's week, with per-day overrun warnings against the tenant tolerance.
+     */
+    200: WeekResponse;
+};
+
+export type TimesheetsWeekControllerWeekResponse = TimesheetsWeekControllerWeekResponses[keyof TimesheetsWeekControllerWeekResponses];
+
+export type TimesheetsWeekControllerSubmitData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The week, named by its Monday, YYYY-MM-DD. Default: the current week.
+         */
+        week?: string;
+    };
+    url: '/api/v1/timesheets/submit';
+};
+
+export type TimesheetsWeekControllerSubmitErrors = {
+    /**
+     * timesheet-week-empty: the week has no draft or rejected entry to submit.
+     */
+    409: unknown;
+};
+
+export type TimesheetsWeekControllerSubmitResponses = {
+    /**
+     * The week's open entries move to SUBMITTED.
+     */
+    200: WeekSubmitResponse;
+};
+
+export type TimesheetsWeekControllerSubmitResponse = TimesheetsWeekControllerSubmitResponses[keyof TimesheetsWeekControllerSubmitResponses];
+
+export type TimesheetsWeekControllerSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/timesheets/settings';
+};
+
+export type TimesheetsWeekControllerSettingsResponses = {
+    /**
+     * The tenant's effective timesheets settings.
+     */
+    200: TimesheetSettingsResponse;
+};
+
+export type TimesheetsWeekControllerSettingsResponse = TimesheetsWeekControllerSettingsResponses[keyof TimesheetsWeekControllerSettingsResponses];
+
+export type TimesheetsWeekControllerUpdateSettingsData = {
+    body: UpdateTimesheetSettingsDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/timesheets/settings';
+};
+
+export type TimesheetsWeekControllerUpdateSettingsErrors = {
+    /**
+     * out-of-scope: changing timesheet settings needs settings:write at tenant scope.
+     */
+    403: unknown;
+};
+
+export type TimesheetsWeekControllerUpdateSettingsResponses = {
+    /**
+     * The settings after the change. Needs settings:write at tenant scope; nothing to change is 400.
+     */
+    200: TimesheetSettingsResponse;
+};
+
+export type TimesheetsWeekControllerUpdateSettingsResponse = TimesheetsWeekControllerUpdateSettingsResponses[keyof TimesheetsWeekControllerUpdateSettingsResponses];
+
+export type TimesheetsApprovalsControllerPendingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/timesheets/pending';
+};
+
+export type TimesheetsApprovalsControllerPendingResponses = {
+    /**
+     * SUBMITTED entries of the people your timesheets:approve reaches, your own excluded, oldest first.
+     */
+    200: PendingPageResponse;
+};
+
+export type TimesheetsApprovalsControllerPendingResponse = TimesheetsApprovalsControllerPendingResponses[keyof TimesheetsApprovalsControllerPendingResponses];
+
+export type TimesheetsApprovalsControllerUtilizationData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The window start, YYYY-MM-DD. Default: the start of the current month.
+         */
+        from?: string;
+        /**
+         * The window end, YYYY-MM-DD. Default: today.
+         */
+        to?: string;
+    };
+    url: '/api/v1/timesheets/utilization';
+};
+
+export type TimesheetsApprovalsControllerUtilizationErrors = {
+    /**
+     * validation-failed when from is after to.
+     */
+    400: unknown;
+};
+
+export type TimesheetsApprovalsControllerUtilizationResponses = {
+    /**
+     * Approved minutes per user and task, for the people timesheets:read reaches, in a date window.
+     */
+    200: UtilizationResponse;
+};
+
+export type TimesheetsApprovalsControllerUtilizationResponse = TimesheetsApprovalsControllerUtilizationResponses[keyof TimesheetsApprovalsControllerUtilizationResponses];
+
+export type TimesheetsApprovalsControllerApproveData = {
+    body: WeekDecisionDto;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/timesheets/{userId}/approve';
+};
+
+export type TimesheetsApprovalsControllerApproveErrors = {
+    /**
+     * out-of-scope when someone else owns the entry, or timesheet-self-approval-forbidden when you decide your own week.
+     */
+    403: unknown;
+    /**
+     * timesheet-entry-not-submitted when the week is not SUBMITTED, or a concurrent decision already moved it.
+     */
+    409: unknown;
+};
+
+export type TimesheetsApprovalsControllerApproveResponses = {
+    /**
+     * The user's SUBMITTED week moves to APPROVED and counts for utilization.
+     */
+    200: WeekDecisionResponse;
+};
+
+export type TimesheetsApprovalsControllerApproveResponse = TimesheetsApprovalsControllerApproveResponses[keyof TimesheetsApprovalsControllerApproveResponses];
+
+export type TimesheetsApprovalsControllerRejectData = {
+    body: WeekDecisionDto;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/timesheets/{userId}/reject';
+};
+
+export type TimesheetsApprovalsControllerRejectErrors = {
+    /**
+     * out-of-scope when someone else owns the entry, or timesheet-self-approval-forbidden when you decide your own week.
+     */
+    403: unknown;
+    /**
+     * timesheet-entry-not-submitted when the week is not SUBMITTED, or a concurrent decision already moved it.
+     */
+    409: unknown;
+};
+
+export type TimesheetsApprovalsControllerRejectResponses = {
+    /**
+     * The user's SUBMITTED week is sent back to REJECTED for edits and resubmission.
+     */
+    200: WeekDecisionResponse;
+};
+
+export type TimesheetsApprovalsControllerRejectResponse = TimesheetsApprovalsControllerRejectResponses[keyof TimesheetsApprovalsControllerRejectResponses];
+
+export type LeaveTypesControllerListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Also include deactivated types.
+         */
+        includeInactive?: string;
+    };
+    url: '/api/v1/leave/types';
+};
+
+export type LeaveTypesControllerListResponses = {
+    /**
+     * Active types in name order; deactivated ones after them when asked.
+     */
+    200: Array<LeaveTypeResponse>;
+};
+
+export type LeaveTypesControllerListResponse = LeaveTypesControllerListResponses[keyof LeaveTypesControllerListResponses];
+
+export type LeaveTypesControllerCreateData = {
+    body: CreateLeaveTypeDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/leave/types';
+};
+
+export type LeaveTypesControllerCreateErrors = {
+    /**
+     * validation-failed, including a bad accrual or day count.
+     */
+    400: unknown;
+    /**
+     * out-of-scope: changing leave types needs settings:write at tenant scope.
+     */
+    403: unknown;
+    /**
+     * leave-type-name-taken or leave-type-code-taken.
+     */
+    409: unknown;
+};
+
+export type LeaveTypesControllerCreateResponses = {
+    201: LeaveTypeResponse;
+};
+
+export type LeaveTypesControllerCreateResponse = LeaveTypesControllerCreateResponses[keyof LeaveTypesControllerCreateResponses];
+
+export type LeaveTypesControllerDeactivateData = {
+    body?: never;
+    path: {
+        typeId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/types/{typeId}';
+};
+
+export type LeaveTypesControllerDeactivateErrors = {
+    /**
+     * out-of-scope: changing leave types needs settings:write at tenant scope.
+     */
+    403: unknown;
+    /**
+     * No such type in your tenant.
+     */
+    404: unknown;
+    /**
+     * leave-type-in-use, with requestCount, or leave-type-required when it is the last active type.
+     */
+    409: unknown;
+};
+
+export type LeaveTypesControllerDeactivateResponses = {
+    /**
+     * Deactivated. Types are changed, never deleted.
+     */
+    200: LeaveTypeResponse;
+};
+
+export type LeaveTypesControllerDeactivateResponse = LeaveTypesControllerDeactivateResponses[keyof LeaveTypesControllerDeactivateResponses];
+
+export type LeaveTypesControllerUpdateData = {
+    body: UpdateLeaveTypeDto;
+    path: {
+        typeId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/types/{typeId}';
+};
+
+export type LeaveTypesControllerUpdateErrors = {
+    /**
+     * validation-failed, including nothing to change.
+     */
+    400: unknown;
+    /**
+     * out-of-scope: changing leave types needs settings:write at tenant scope.
+     */
+    403: unknown;
+    /**
+     * No such type in your tenant.
+     */
+    404: unknown;
+    /**
+     * leave-type-code-taken, or leave-type-inactive when it is already deactivated.
+     */
+    409: unknown;
+};
+
+export type LeaveTypesControllerUpdateResponses = {
+    200: LeaveTypeResponse;
+};
+
+export type LeaveTypesControllerUpdateResponse = LeaveTypesControllerUpdateResponses[keyof LeaveTypesControllerUpdateResponses];
+
+export type LeaveRequestsControllerCreateData = {
+    body: CreateLeaveRequestDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/leave/requests';
+};
+
+export type LeaveRequestsControllerCreateErrors = {
+    /**
+     * validation-failed, leave-range-invalid, or leave-date-invalid for a start before today or outside your active period.
+     */
+    400: unknown;
+    /**
+     * leave-type-inactive, leave-open-overlap, or leave-balance-insufficient, with the available days.
+     */
+    409: unknown;
+};
+
+export type LeaveRequestsControllerCreateResponses = {
+    /**
+     * PENDING at the MANAGER stage.
+     */
+    201: LeaveRequestResponse;
+};
+
+export type LeaveRequestsControllerCreateResponse = LeaveRequestsControllerCreateResponses[keyof LeaveRequestsControllerCreateResponses];
+
+export type LeaveRequestsControllerListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+        status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+    };
+    url: '/api/v1/leave/requests/mine';
+};
+
+export type LeaveRequestsControllerListMineResponses = {
+    /**
+     * Your own requests, newest first.
+     */
+    200: LeaveRequestPage;
+};
+
+export type LeaveRequestsControllerListMineResponse = LeaveRequestsControllerListMineResponses[keyof LeaveRequestsControllerListMineResponses];
+
+export type LeaveRequestsControllerListPendingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/leave/requests/pending';
+};
+
+export type LeaveRequestsControllerListPendingResponses = {
+    /**
+     * PENDING requests of the people your leave:approve reaches, your own excluded, oldest first.
+     */
+    200: PendingLeaveRequestPage;
+};
+
+export type LeaveRequestsControllerListPendingResponse = LeaveRequestsControllerListPendingResponses[keyof LeaveRequestsControllerListPendingResponses];
+
+export type LeaveRequestsControllerGetData = {
+    body?: never;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/requests/{requestId}';
+};
+
+export type LeaveRequestsControllerGetErrors = {
+    /**
+     * out-of-scope: someone else's request needs leave:approve reaching the requester.
+     */
+    403: unknown;
+    /**
+     * No such request in your tenant.
+     */
+    404: unknown;
+};
+
+export type LeaveRequestsControllerGetResponses = {
+    200: LeaveRequestResponse;
+};
+
+export type LeaveRequestsControllerGetResponse = LeaveRequestsControllerGetResponses[keyof LeaveRequestsControllerGetResponses];
+
+export type LeaveRequestsControllerCancelData = {
+    body: LeaveDecisionDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/requests/{requestId}/cancel';
+};
+
+export type LeaveRequestsControllerCancelErrors = {
+    /**
+     * Not one of your requests.
+     */
+    404: unknown;
+    /**
+     * leave-request-closed: only a PENDING request can be cancelled.
+     */
+    409: unknown;
+};
+
+export type LeaveRequestsControllerCancelResponses = {
+    200: LeaveDecisionResponse;
+};
+
+export type LeaveRequestsControllerCancelResponse = LeaveRequestsControllerCancelResponses[keyof LeaveRequestsControllerCancelResponses];
+
+export type LeaveRequestsControllerApproveData = {
+    body: LeaveDecisionDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/requests/{requestId}/approve';
+};
+
+export type LeaveRequestsControllerApproveErrors = {
+    /**
+     * self-approval-forbidden for your own request, out-of-scope when leave:approve does not reach the requester, or leave-wrong-stage when the HR stage is waiting for HR.
+     */
+    403: unknown;
+    /**
+     * No such request in your tenant.
+     */
+    404: unknown;
+    /**
+     * leave-request-closed when it was already decided, or leave-overlap, leave-holiday-conflict, or leave-balance-insufficient on an approval that no longer holds.
+     */
+    409: unknown;
+};
+
+export type LeaveRequestsControllerApproveResponses = {
+    /**
+     * At the manager stage of a type that needs HR, this advances the request to the HR stage; otherwise it is APPROVED, the balance is reserved, and the covered attendance days recompute.
+     */
+    200: LeaveDecisionResponse;
+};
+
+export type LeaveRequestsControllerApproveResponse = LeaveRequestsControllerApproveResponses[keyof LeaveRequestsControllerApproveResponses];
+
+export type LeaveRequestsControllerRejectData = {
+    body: LeaveDecisionDto;
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/requests/{requestId}/reject';
+};
+
+export type LeaveRequestsControllerRejectErrors = {
+    /**
+     * self-approval-forbidden for your own request, out-of-scope when leave:approve does not reach the requester, or leave-wrong-stage when the HR stage is waiting for HR.
+     */
+    403: unknown;
+    /**
+     * No such request in your tenant.
+     */
+    404: unknown;
+    /**
+     * leave-request-closed when it was already decided, or leave-overlap, leave-holiday-conflict, or leave-balance-insufficient on an approval that no longer holds.
+     */
+    409: unknown;
+};
+
+export type LeaveRequestsControllerRejectResponses = {
+    /**
+     * REJECTED; the covered attendance days recompute.
+     */
+    200: LeaveDecisionResponse;
+};
+
+export type LeaveRequestsControllerRejectResponse = LeaveRequestsControllerRejectResponses[keyof LeaveRequestsControllerRejectResponses];
+
+export type LeaveBalancesControllerListMineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/leave/balances/mine';
+};
+
+export type LeaveBalancesControllerListMineResponses = {
+    /**
+     * Your own balances, newest year first.
+     */
+    200: BalancePage;
+};
+
+export type LeaveBalancesControllerListMineResponse = LeaveBalancesControllerListMineResponses[keyof LeaveBalancesControllerListMineResponses];
+
+export type LeaveBalancesControllerListForData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
+    };
+    url: '/api/v1/leave/balances/{userId}';
+};
+
+export type LeaveBalancesControllerListForErrors = {
+    /**
+     * out-of-scope: leave:read does not reach the user.
+     */
+    403: unknown;
+    /**
+     * No such user in your tenant.
+     */
+    404: unknown;
+};
+
+export type LeaveBalancesControllerListForResponses = {
+    /**
+     * The user's balances, when leave:read reaches them.
+     */
+    200: BalancePage;
+};
+
+export type LeaveBalancesControllerListForResponse = LeaveBalancesControllerListForResponses[keyof LeaveBalancesControllerListForResponses];
+
+export type LeaveBalancesControllerAdjustData = {
+    body: AdjustBalanceDto;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/leave/balances/{userId}/adjust';
+};
+
+export type LeaveBalancesControllerAdjustErrors = {
+    /**
+     * validation-failed, including a bad year or days.
+     */
+    400: unknown;
+    /**
+     * out-of-scope: adjusting a balance needs leave:approve at tenant scope and leave:read reaching the user.
+     */
+    403: unknown;
+    /**
+     * No such user or type in your tenant.
+     */
+    404: unknown;
+};
+
+export type LeaveBalancesControllerAdjustResponses = {
+    /**
+     * The balance after the manual adjustment, audited in the same transaction. The note is kept out of the audit log.
+     */
+    200: BalanceResponse;
+};
+
+export type LeaveBalancesControllerAdjustResponse = LeaveBalancesControllerAdjustResponses[keyof LeaveBalancesControllerAdjustResponses];
+
+export type LeaveCalendarControllerTeamData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The window start, YYYY-MM-DD. Default: 31 days ago.
+         */
+        from?: string;
+        /**
+         * The window end, YYYY-MM-DD. Default: 31 days ahead.
+         */
+        to?: string;
+    };
+    url: '/api/v1/leave/calendar';
+};
+
+export type LeaveCalendarControllerTeamResponses = {
+    /**
+     * Approved leave dates and half days of everyone leave:read reaches, in a window centered on today. No types, no reasons.
+     */
+    200: TeamCalendarResponse;
+};
+
+export type LeaveCalendarControllerTeamResponse = LeaveCalendarControllerTeamResponses[keyof LeaveCalendarControllerTeamResponses];
+
+export type NotificationsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications';
+};
+
+export type NotificationsControllerListResponses = {
+    200: unknown;
+};
+
+export type NotificationsControllerMarkReadData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/notifications/{id}/read';
+};
+
+export type NotificationsControllerMarkReadResponses = {
+    204: void;
+};
+
+export type NotificationsControllerMarkReadResponse = NotificationsControllerMarkReadResponses[keyof NotificationsControllerMarkReadResponses];
+
+export type NotificationsControllerGetPreferencesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/preferences';
+};
+
+export type NotificationsControllerGetPreferencesResponses = {
+    200: unknown;
+};
+
+export type NotificationsControllerUpdatePreferencesData = {
+    body: NotificationPreferencesDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/preferences';
+};
+
+export type NotificationsControllerUpdatePreferencesResponses = {
+    200: unknown;
+};
+
+export type NotificationsControllerPushConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/push/config';
+};
+
+export type NotificationsControllerPushConfigResponses = {
+    200: unknown;
+};
+
+export type NotificationsControllerRemovePushData = {
+    body: DeletePushSubscriptionDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/push-subscriptions';
+};
+
+export type NotificationsControllerRemovePushResponses = {
+    204: void;
+};
+
+export type NotificationsControllerRemovePushResponse = NotificationsControllerRemovePushResponses[keyof NotificationsControllerRemovePushResponses];
+
+export type NotificationsControllerRegisterPushData = {
+    body: PushSubscriptionDto;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/push-subscriptions';
+};
+
+export type NotificationsControllerRegisterPushResponses = {
+    204: void;
+};
+
+export type NotificationsControllerRegisterPushResponse = NotificationsControllerRegisterPushResponses[keyof NotificationsControllerRegisterPushResponses];
+
+export type NotificationsControllerFailuresData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/notifications/admin/failures';
+};
+
+export type NotificationsControllerFailuresResponses = {
+    200: unknown;
+};

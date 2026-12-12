@@ -1,6 +1,104 @@
 import { expect, test } from "@playwright/test";
 
-test("home page renders the scaffold heading", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Task Tracker" })).toBeVisible();
+test("tenant login keeps a generic failure message", async ({ page }) => {
+  await page.route("**/api/v1/auth/login", async (route) => {
+    await route.fulfill({ status: 401, contentType: "application/problem+json", body: JSON.stringify({ title: "Unauthorized" }) });
+  });
+  await page.goto("/t/acme/login");
+  await page.getByLabel("Email or phone").fill("staff@example.test");
+  await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator('p[role="alert"]')).toHaveText("Sign-in details were not accepted. Check them and try again.");
+});
+
+test("password reset request advances after the empty 202 success response", async ({ page }) => {
+  await page.route("**/api/v1/auth/password-reset/request", async (route) => {
+    await route.fulfill({ status: 202, body: "" });
+  });
+  await page.goto("/t/acme/login/reset");
+  await page.getByLabel("Email or phone").fill("staff@example.test");
+  await page.getByRole("button", { name: "Send reset code" }).click();
+  await expect(page.getByRole("status")).toContainText("If an account matches, a reset code will be sent.");
+  await expect(page.getByLabel("Reset code")).toBeVisible();
+});
+
+test("protected route redirects to a tenant login with a safe return path", async ({ page }) => {
+  await page.goto("/attendance?from=today");
+  await expect(page).toHaveURL(/\/t\/default\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/attendance?from=today");
+});
+
+test("tenant login rejects external return destinations after sign-in", async ({ page }) => {
+  await page.route("**/api/v1/auth/login", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=test-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: false }) });
+  });
+  await page.route("**/api/v1/auth/session", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) });
+  });
+  await page.goto("/t/acme/login?returnTo=https%3A%2F%2Fevil.example%2Fsteal");
+  await page.getByLabel("Email or phone").fill("staff@example.test");
+  await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+});
+
+test("MFA stays public while consent and account security routes are protected", async ({ page }) => {
+  await page.goto("/t/acme/login/mfa");
+  await expect(page.getByRole("heading", { name: "Verify it’s you" })).toBeVisible();
+  await page.goto("/t/acme/consent");
+  await expect(page).toHaveURL(/\/t\/acme\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/t/acme/consent");
+  await page.goto("/t/acme/security/mfa");
+  await expect(page).toHaveURL(/\/t\/acme\/login\?returnTo=/);
+});
+
+test("login, MFA, consent, and authenticated return work as one journey", async ({ page }) => {
+  let mfaVerified = false;
+  let consentRecorded = false;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/auth/login") {
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=pending-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: true }) });
+    }
+    if (path === "/api/v1/auth/mfa/verify") {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({ code: "123456" });
+      mfaVerified = true;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === "/api/v1/auth/consent") {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({ consentVersion: "phase1-attendance-1" });
+      consentRecorded = true;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === "/api/v1/auth/session") {
+      return route.fulfill({ status: mfaVerified ? 200 : 403, contentType: mfaVerified ? "application/json" : "application/problem+json", body: mfaVerified ? JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) : JSON.stringify({ title: "MFA required" }) });
+    }
+    if (path === "/api/v1/auth/me") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: [], grants: [] }) });
+    }
+    if (path === "/api/v1/auth/logout") return route.fulfill({ status: 204 });
+    return route.fulfill({ status: consentRecorded ? 200 : 403, contentType: "application/json", body: "{}" });
+  });
+
+  await page.goto("/t/default/consent");
+  await expect(page).toHaveURL(/\/t\/default\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/t/default/consent");
+  await page.getByLabel("Email or phone").fill("staff@example.test");
+  await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/t\/default\/login\/mfa\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/t/default/consent");
+  await page.getByLabel("Verification code").fill("123456");
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/t/default/consent");
+  await expect(page.getByRole("heading", { name: "How attendance data is used" })).toBeVisible();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Set up multi-factor authentication" })).toHaveCount(0);
+  expect(mfaVerified).toBe(true);
+  expect(consentRecorded).toBe(true);
 });

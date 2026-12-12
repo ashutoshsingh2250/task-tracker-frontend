@@ -16,6 +16,28 @@
   --late: #b5530f;
   --flagged: #b3261e;
 
+  /* Named work-tool palette: quiet paper surfaces, legible ink, and one action signal. */
+  --status-todo: #5b6578;
+  --status-progress: #155c9a;
+  --status-review: #6b4e00;
+  --status-done: #1f7a5c;
+  --priority-low: #5b6578;
+  --priority-medium: #155c9a;
+  --priority-high: #b5530f;
+  --priority-urgent: #b3261e;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-control: 2px;
+  --radius-track: 999px;
+  --elevation-panel: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+  --density-row-comfortable: 3.5rem;
+  --density-row-compact: 2.5rem;
+
   --duration-hover: 150ms;
   --duration-state: 300ms;
   --duration-max: 400ms;
@@ -29,6 +51,12 @@
   --ink: #e8edf5;
   --ink-muted: #8d98ac;
   --rule: #2a3547;
+  --status-progress: #83b9e8;
+  --status-review: #f0c75e;
+  --status-done: #74c7a8;
+  --priority-medium: #83b9e8;
+  --priority-high: #ffb078;
+  --priority-urgent: #ff8d87;
 }
 
 @theme inline {
@@ -58,6 +86,14 @@
   --tracking-display: -0.02em;
 
   --radius-panel: 2px;
+  --color-status-todo: var(--status-todo);
+  --color-status-progress: var(--status-progress);
+  --color-status-review: var(--status-review);
+  --color-status-done: var(--status-done);
+  --color-priority-low: var(--priority-low);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-high: var(--priority-high);
+  --color-priority-urgent: var(--priority-urgent);
 }
 
 body {

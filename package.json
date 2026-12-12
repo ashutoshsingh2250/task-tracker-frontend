@@ -20,22 +20,30 @@
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@hookform/resolvers": "5.2.2",
+    "@tanstack/react-query": "5.90.21",
     "next": "16.4.6",
     "next-intl": "4.16.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.71.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.65.2",
     "@serwist/turbopack": "9.6.0",
     "@tailwindcss/turbopack": "4.3.5",
+    "@testing-library/jest-dom": "6.8.0",
+    "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "14.6.1",
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "jsdom": "26.1.0",
     "serwist": "9.6.0",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",

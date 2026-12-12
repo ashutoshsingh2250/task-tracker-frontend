@@ -1,12 +1,22 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
+import { AuthenticatedSession } from '../components/authenticated-session';
+import { MfaManagementLink } from '../components/mfa-management-link';
+
+export const instant = false;
 
 export default async function HomePage() {
-  const t = await getTranslations("Scaffold");
+  const t = await getTranslations('Session');
 
   return (
-    <main className="px-6 py-8">
-      <h1 className="font-display text-title font-bold tracking-display">{t("heading")}</h1>
-      <p className="mt-2 max-w-[75ch] text-body text-ink-muted">{t("body")}</p>
-    </main>
+    <Suspense fallback={<main className="min-h-dvh bg-paper p-6 text-sm text-ink-muted">{t('checking')}</main>}>
+      <AuthenticatedSession>
+        <main className="min-h-dvh bg-paper p-6 text-ink">
+          <h1 className="font-display text-title font-bold">{t('homeTitle')}</h1>
+          <p className="mt-3 text-sm text-ink-muted">{t('homeBody')}</p>
+          <MfaManagementLink />
+        </main>
+      </AuthenticatedSession>
+    </Suspense>
   );
 }
