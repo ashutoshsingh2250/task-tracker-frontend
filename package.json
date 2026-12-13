@@ -43,6 +43,7 @@
     "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "fake-indexeddb": "6.2.4",
     "jsdom": "26.1.0",
     "serwist": "9.6.0",
     "tailwindcss": "4.3.5",

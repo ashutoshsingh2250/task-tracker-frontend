@@ -1,0 +1,189 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { SlideTrack } from '../../components/slide-track';
+import { ApiError, apiRequest } from '../../lib/api/http';
+import type { AttendanceDayResponse, MyContextResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, TodayResponse } from '../../lib/api/generated/types.gen';
+import { enqueuePunch, listQueuedPunches, readQueueDevice, removeQueuedPunches, saveQueueSequence, signQueuedPunch, type QueuedPunch } from '../../lib/offline-punch-queue';
+
+type TodayData = Omit<TodayResponse, 'punchState'> & {
+  punchState: (Pick<AttendanceDayResponse, 'status' | 'workedMinutes' | 'firstIn' | 'lastOut'> & { lastOut: string | null }) | null;
+};
+
+function getPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('location-unavailable'));
+    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+  });
+}
+
+function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Today'>>) {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return t('punchStateChanged');
+    if (error.status === 403) return t('punchNotAllowed');
+    return error.message;
+  }
+  if (error instanceof Error && error.message === 'location-unavailable') return t('locationUnavailable');
+  if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'number') return error.code === 1 ? t('locationDenied') : t('locationUnavailable');
+  if (error instanceof Error && error.message === 'offline-queue-full') return t('offlineQueueFull');
+  return t('connectionError');
+}
+
+function getDeviceId() {
+  try {
+    const current = window.localStorage.getItem('task-tracker-device-id');
+    if (current) return current;
+    const created = crypto.randomUUID();
+    window.localStorage.setItem('task-tracker-device-id', created);
+    return created;
+  } catch { return crypto.randomUUID(); }
+}
+
+export function TodayScreen() {
+  const t = useTranslations('Today');
+  const format = useFormatter();
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState('');
+  const [problem, setProblem] = useState('');
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [punchGeneration, setPunchGeneration] = useState(0);
+
+  const refreshQueue = useCallback(async () => {
+    try {
+      setPendingCount((await listQueuedPunches()).length);
+    } catch {
+      setProblem(t('offlineStorageUnavailable'));
+    }
+  }, [t]);
+
+  const queueReady = true;
+
+  const syncQueue = useCallback(async () => {
+    if (!navigator.onLine || syncing) return;
+    const items = await listQueuedPunches();
+    if (!items.length) { setPendingCount(0); return; }
+    setSyncing(true);
+    setProblem('');
+    try {
+      let synced = 0;
+      let refused = 0;
+      for (let index = 0; index < items.length; index += 20) {
+        const batch = items.slice(index, index + 20);
+        const body = { items: batch.map(({ idempotencyKey, type, lat, lng, accuracyM, selfieKey, capturedAt, deviceId, sequence, signature }) => ({
+          idempotencyKey,
+          punch: { type, lat, lng, accuracyM, ...(selfieKey ? { selfieKey } : {}) } satisfies OfflinePunchDto,
+          capturedAt,
+          device: { deviceId, sequence, signature },
+        })) };
+        const result = await apiRequest<OfflineSyncResponse>('/api/v1/attendance/punches/sync', { method: 'POST', body });
+        const accepted = result.results.filter((item) => !item.error).map((item) => item.idempotencyKey);
+        refused += result.results.length - accepted.length;
+        synced += accepted.length;
+        await removeQueuedPunches(accepted);
+        setPendingCount((count) => Math.max(0, count - accepted.length));
+      }
+      if (refused) setProblem(t('syncNeedsReview', { count: refused }));
+      else if (synced) setNotice(t('syncComplete', { count: synced }));
+      await refreshQueue();
+      if (synced) void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+    } catch (error) {
+      setProblem(t('syncFailed', { detail: error instanceof ApiError ? error.message : t('connectionError') }));
+      await refreshQueue();
+    } finally { setSyncing(false); }
+  }, [queryClient, refreshQueue, syncing, t]);
+
+  useEffect(() => {
+    const updateOnline = () => {
+      setIsOnline(navigator.onLine);
+      void refreshQueue();
+      if (navigator.onLine) void syncQueue();
+    };
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    window.addEventListener('focus', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+      window.removeEventListener('focus', updateOnline);
+    };
+  }, [refreshQueue, syncQueue]);
+
+  const todayQuery = useQuery({ queryKey: ['reports', 'today'], queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
+  const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
+  const punchMutation = useMutation({
+    mutationFn: async (type: 'IN' | 'OUT') => {
+      if (!isOnline) throw new Error('network-unavailable');
+      const position = await getPosition();
+      const capturedAt = new Date().toISOString();
+      const idempotencyKey = crypto.randomUUID();
+      const deviceId = getDeviceId();
+      const payload = { type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, clientTime: capturedAt, idempotencyKey, deviceId };
+      try {
+        if (!navigator.onLine) throw new Error('network-unavailable');
+        return await apiRequest<PunchResultResponse>('/api/v1/attendance/punch', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: payload });
+      } catch (error) {
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429) throw error;
+        if (!queueReady) throw new Error('offline-storage-unavailable');
+        const device = await readQueueDevice();
+        const sequence = device.sequence + 1;
+        const unsigned = { idempotencyKey, type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, capturedAt, deviceId: device.deviceId, sequence } as Omit<QueuedPunch, 'signature'>;
+        const signature = await signQueuedPunch(device, unsigned);
+        setPendingCount(await enqueuePunch({ ...unsigned, signature }));
+        await saveQueueSequence(sequence);
+        return { queued: true as const };
+      }
+    },
+    onSuccess: (result) => {
+      setProblem('');
+      if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
+      setNotice(result.punch.status === 'REJECTED'
+        ? t('punchRejected', { reason: result.punch.rejectionReason ?? t('unknownReason') })
+        : t('punchSaved', { type: result.punch.type === 'IN' ? t('checkIn') : t('checkOut'), time: format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone }) }));
+      void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+    },
+    onError: (error: unknown) => {
+      setNotice('');
+      setProblem(error instanceof Error && error.message === 'offline-storage-unavailable' ? t('offlineStorageUnavailable') : getPunchError(error, t));
+    },
+    onSettled: () => setPunchGeneration((generation) => generation + 1),
+  });
+
+  if (todayQuery.isPending || contextQuery.isPending) return <main className="mx-auto min-h-dvh max-w-6xl p-4 text-sm text-ink-muted">{t('loading')}</main>;
+  if (todayQuery.isError || contextQuery.isError || !todayQuery.data || !contextQuery.data) return <main className="mx-auto min-h-dvh max-w-6xl p-4"><p role="alert" className="border-s-2 border-flagged bg-surface p-4 text-sm">{t('loadError')}</p></main>;
+
+  const data = todayQuery.data;
+  const context = contextQuery.data;
+  const openSession = Boolean(data.punchState?.firstIn && !data.punchState.lastOut);
+  const nextAction = openSession ? 'OUT' : 'IN';
+  const timezone = context.site?.timezone;
+  const date = new Date(`${data.date}T12:00:00`);
+  const dateLabel = format.dateTime(date, { weekday: 'short', day: 'numeric', month: 'short', ...(timezone ? { timeZone: timezone } : {}) });
+  const time = (value: string) => format.dateTime(new Date(value), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(timezone ? { timeZone: timezone } : {}) });
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-6xl pb-24 text-ink">
+      <header className="border-b border-rule px-4 pb-4 pt-6 sm:px-6 lg:px-8"><p className="font-display text-title font-bold tracking-display">{t('title')}</p><p className="mt-1 text-sm text-ink-muted">{context.site?.name ? `${dateLabel}, ${context.site.name}` : dateLabel}</p></header>
+      <div className="grid gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)] lg:px-8">
+        <section aria-labelledby="attendance-heading" className="min-w-0">
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h1 id="attendance-heading" className="font-display text-section font-semibold">{t('attendance')}</h1><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
+          <div className="py-5">{data.punchState?.firstIn ? <p className="font-display text-2xl font-semibold">{openSession ? t('inSince', { time: time(data.punchState.firstIn) }) : t('lastIn', { time: time(data.punchState.firstIn) })}</p> : <p className="font-display text-2xl font-semibold">{t('notPunched')}</p>}{data.punchState?.lastOut && !openSession && <p className="mt-1 text-sm text-ink-muted">{t('lastOut', { time: time(data.punchState.lastOut) })}</p>}</div>
+          {context.geofences.length === 0 && <p className="mb-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
+          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); punchMutation.mutate(nextAction); }} />
+          {problem && <p role="alert" className="mt-3 border-s-2 border-flagged ps-3 text-sm text-flagged">{problem}</p>}
+          {notice && <p role="status" className="mt-3 border-s-2 border-in-field ps-3 text-sm">{notice}</p>}
+          {pendingCount > 0 && <p role="status" className="mt-3 text-sm text-ink-muted">{syncing ? t('syncingPunches', { count: pendingCount }) : t('pendingPunches', { count: pendingCount })}</p>}
+          {!isOnline && <p className="mt-3 text-sm text-ink-muted">{t('offlineReady')}</p>}
+          {pendingCount > 0 && isOnline && !syncing && <button type="button" onClick={() => void syncQueue()} className="mt-3 min-h-11 border border-rule px-3 text-sm font-semibold">{t('syncNow')}</button>}
+          {data.flaggedCount > 0 && <p className="mt-4 text-sm text-flagged">{t('flaggedCount', { count: data.flaggedCount })}</p>}
+        </section>
+        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 font-display text-section font-semibold">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><span className="min-w-0 truncate text-sm font-medium">{task.title}</span><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<h2 className="mt-8 border-b border-rule pb-3 font-display text-section font-semibold">{t('leave')}</h2>{data.leave.length ? <ul className="divide-y divide-rule">{data.leave.map((item, index) => <li key={`${item.type}-${index}`} className="flex min-h-14 items-center justify-between gap-4 py-3 text-sm"><span className="min-w-0 truncate font-medium">{item.type}</span><span className="shrink-0 tabular-nums text-ink-muted">{t('daysRemaining', { count: item.remaining })}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noLeave')}</p>}</section>
+      </div>
+      <nav aria-label={t('primaryNavigation')} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-rule bg-surface sm:hidden"><Link aria-current="page" href="/today" className="flex min-h-14 items-center justify-center border-b-2 border-signal px-2 text-xs font-semibold">{t('todayTab')}</Link><Link href="/tasks" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('tasksTab')}</Link><Link href="/leave" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('leaveTab')}</Link><Link href="/notifications" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('moreTab')}</Link></nav>
+    </main>
+  );
+}

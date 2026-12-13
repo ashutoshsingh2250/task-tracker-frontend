@@ -2,9 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const SESSION_COOKIE_NAMES = ['__Host-tt_session', 'tt_session'];
 const PUBLIC_TENANT_ROUTES = ['/login', '/login/reset', '/login/mfa'];
+const OFFLINE_FALLBACK_PATH = '/offline-today';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === OFFLINE_FALLBACK_PATH) return NextResponse.next();
   const tenantMatch = pathname.match(/^\/t\/([^/]+)(\/.*)?$/);
   const tenantSlug = tenantMatch?.[1];
   const tenantPath = tenantMatch?.[2] || '/';
@@ -22,5 +24,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icons/).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|sw.js|serwist(?:/|$)|manifest.webmanifest|icons/).*)'],
 };
