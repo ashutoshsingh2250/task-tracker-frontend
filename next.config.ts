@@ -6,6 +6,7 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {
