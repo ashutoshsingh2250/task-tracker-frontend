@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import type { CreateDepartmentDto, CreateLegalEntityDto, CreateSiteDto, CreateTeamDto, DepartmentResponse, DirectoryPageResponse, LegalEntityResponse, SiteResponse, TeamResponse, UpdateDepartmentDto, UpdateLegalEntityDto, UpdateSiteDto, UpdateTeamDto } from '../../lib/api/generated/types.gen';
+import Link from 'next/link';
+import type { CreateDepartmentDto, CreateLegalEntityDto, CreateSiteDto, CreateTeamDto, DepartmentResponse, DirectoryPageResponse, LegalEntityResponse, SiteResponse, TeamResponse, TenantSettingsResponse, UpdateDepartmentDto, UpdateLegalEntityDto, UpdateSiteDto, UpdateTeamDto } from '../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../lib/api/http';
 import { Button } from '../../components/button';
 import { OrgTreeView } from './org-tree';
@@ -35,6 +36,7 @@ export function OrgAdminScreen() {
   const t = useTranslations('OrgAdmin');
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Kind | 'tree'>('tree');
+  const workspaceQuery = useQuery({ queryKey: ['admin', 'tenant-settings', 'workspace-name'], queryFn: () => apiRequest<TenantSettingsResponse>('/api/v1/admin/tenant-settings'), retry: false });
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -101,7 +103,7 @@ export function OrgAdminScreen() {
 
   return (
     <section className="px-4 py-6 text-ink sm:px-7" aria-labelledby="org-admin-title">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5"><div><h1 id="org-admin-title" className="font-display text-title font-bold">{t('title')}</h1><p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('description')}</p></div>{tab !== 'tree' && <Button variant="primary" onClick={() => openForm(tab)}>{t('createAction', { kind: t(titleKeys[tab]) })}</Button>}</header>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5"><div><Link href="/" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{t('backToAdmin')}</Link><p className="text-sm text-ink-muted">{workspaceQuery.data?.name ?? t('workspaceFallback')}</p><h1 id="org-admin-title" className="mt-1 font-display text-title font-bold">{t('title')}</h1><p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('description')}</p></div>{tab !== 'tree' && <Button variant="primary" onClick={() => openForm(tab)}>{t('createAction', { kind: t(titleKeys[tab]) })}</Button>}</header>
       <nav aria-label={t('sections')} className="mt-4 flex gap-2 overflow-x-auto border-b border-rule pb-3">{tabLabels.map((kind) => <button key={kind} type="button" aria-current={tab === kind ? 'page' : undefined} onClick={() => { setTab(kind); setError(''); setNotice(''); }} className={`min-h-11 shrink-0 border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:outline-signal ${tab === kind ? 'border-signal font-semibold' : 'border-transparent text-ink-muted'}`}>{kind === 'tree' ? t('tree.title') : t(titleKeys[kind])}</button>)}</nav>
       {tab !== 'tree' && <p className="mt-3 text-xs text-ink-muted">{t('activeOnly')}</p>}
       {error && <p role="alert" className="mt-3 border-s-2 border-flagged bg-surface px-3 py-2 text-sm text-flagged">{error}</p>}{notice && <p role="status" className="mt-3 text-sm text-ink-muted">{notice}</p>}

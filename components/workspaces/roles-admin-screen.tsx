@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import type { CreateRoleDto, RoleResponse, RoleScope } from '../../lib/api/generated/types.gen';
 import type { Permission } from '../../features/admin/api/roles';
 import { ApiError } from '../../lib/api/http';
@@ -30,9 +30,8 @@ function displayError(cause: unknown, t: ReturnType<typeof useTranslations<'Role
   return t('requestError');
 }
 
-export function RolesAdminScreen({ onBack }: { onBack?: () => void }) {
+export function RolesAdminScreen() {
   const t = useTranslations('RolesAdmin');
-  const router = useRouter();
   const queryClient = useQueryClient();
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -152,9 +151,9 @@ export function RolesAdminScreen({ onBack }: { onBack?: () => void }) {
 
   return (
     <section className="px-4 py-6 sm:px-7" aria-labelledby="roles-admin-title">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
-        <div>
-          <button type="button" onClick={() => onBack ? onBack() : router.push('/')} className="mb-3 min-h-11 text-sm font-semibold underline underline-offset-4">{t('backToAdmin')}</button>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
+        <div className="min-w-0 flex-1">
+          <Link href="/" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{t('backToAdmin')}</Link>
           <h1 id="roles-admin-title" className="font-display text-title font-bold">{t('title')}</h1>
           <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('intro')}</p>
         </div>

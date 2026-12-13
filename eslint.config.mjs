@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "test-results/**",
     // Generated from openapi/openapi.json by `npm run api:generate`.
     "lib/api/generated/**",
+    // Claude Code worktrees contain separate generated project copies.
+    ".claude/**",
   ]),
 ]);
 

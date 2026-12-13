@@ -8,9 +8,11 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
   });
   await page.route('**/api/v1/org-tree', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ legalEntities: [{ id: 'entity-1', name: 'North Group', sites: [{ id: 'site-1', name: 'North Site', timezone: 'Asia/Kolkata' }] }], sites: [], departments: [], teams: [] }) }));
+  await page.route('**/api/v1/users/directory**', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/');
   await page.getByRole('button', { name: 'Invite person' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');
@@ -40,9 +42,11 @@ test('employee admin invites a person', async ({ page }) => {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
   });
   await page.route('**/api/v1/org-tree', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ legalEntities: [{ id: 'entity-1', name: 'North Group', sites: [{ id: 'site-1', name: 'North Site', timezone: 'Asia/Kolkata' }] }], sites: [], departments: [], teams: [] }) }));
+  await page.route('**/api/v1/users/directory**', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/');
   await page.getByRole('button', { name: 'Invite person' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');

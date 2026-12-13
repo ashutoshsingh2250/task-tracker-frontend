@@ -1,0 +1,274 @@
+import type { TaskResponse } from '../../lib/api/generated/types.gen';
+import { expect, test } from '@playwright/test';
+
+let detailTask: TaskResponse;
+const task = {
+  id: 'task-1', title: 'Inspect the packing line', status: { id: 'status-todo', name: 'To do', category: 'TODO' as const }, priority: 'HIGH' as const, assigneeId: null, creatorId: 'user-1', parentId: null,
+  startAt: null, dueAt: '2026-12-18T10:00:00.000Z', completedAt: null, recurrenceRule: null, recurrenceTimeZone: null, recurrenceSourceId: null, recurrenceDate: null,
+  overdue: false, version: 1, archivedAt: null, createdAt: '2026-12-14T10:00:00.000Z', updatedAt: '2026-12-14T10:00:00.000Z', description: 'Check the safety guard.', subtaskCount: 0, openSubtaskCount: 0, watching: false,
+};
+
+async function setupTaskApi(page: import('@playwright/test').Page) {
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
+  await page.route('**/api/v1/tasks/board**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ columns: [{ status: { id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [{ ...task }], nextCursor: null }] }) }));
+  await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ ...task }], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks/task-1/activity', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks/task-1/watchers', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks/task-1/comments', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks/task-1/attachments', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) }));
+  await page.route('**/api/v1/tasks/task-1', (route) => new URL(route.request().url()).pathname === '/api/v1/tasks/task-1' && route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task }) }) : route.continue());
+  await page.route('**/api/v1/task-statuses', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }]) }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'user-1' }) }));
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
+}
+
+test('Today links server-provided due tasks to task detail', async ({ page }) => {
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
+  await page.route('**/api/v1/reports/today', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [{ id: 'task-1', title: 'Inspect the packing line', dueAt: '2026-12-14T10:00:00.000Z', priority: 'HIGH' }], leave: [] }) }));
+  await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [] }) }));
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
+  await page.goto('/today');
+  const taskLink = page.getByRole('link', { name: 'Inspect the packing line' });
+  await expect(taskLink).toHaveAttribute('href', '/tasks/task-1');
+  await expect(taskLink).toBeVisible();
+});
+
+test('task collaboration suggests directory people and posts selected mentions', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/users/directory**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Sam') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'user-2', name: 'Sam Person' }] }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  let postedBody: unknown;
+  await page.route('**/api/v1/tasks/task-1/comments', async (route) => {
+    if (route.request().method() === 'POST') {
+      postedBody = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'comment-1', body: (postedBody as { body: string }).body, createdAt: '2026-12-14T08:00:00.000Z', deletedAt: null }) });
+    } else await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.route('**/api/v1/tasks/task-1', (route) => new URL(route.request().url()).pathname === '/api/v1/tasks/task-1' && route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task }) }) : route.continue());
+  await page.goto('/tasks/task-1');
+  const comment = page.getByLabel('Write a comment');
+  await comment.fill('Please review @Sam');
+  await page.getByRole('button', { name: 'Sam Person' }).click();
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect.poll(() => postedBody).toEqual({ body: 'Please review @[user-2] ' });
+});
+
+test('task list, board, and calendar load server tasks', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.goto('/tasks');
+  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+  await expect(page.getByText(task.title)).toBeVisible();
+  await page.getByRole('button', { name: 'Board' }).click();
+  await expect(page.getByRole('region', { name: /To do/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Calendar' }).click();
+  await expect(page.getByText(task.title)).toBeVisible();
+});
+
+test('archive and restore flows use versioned endpoints', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.goto('/tasks/task-1');
+  await page.evaluate(() => { window.confirm = () => true; });
+  let archived = false;
+  await page.route('**/api/v1/tasks/task-1?version=1', async (route) => {
+    if (route.request().method() === 'DELETE') {
+      archived = true;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, archivedAt: '2026-12-14T12:00:00Z', version: 2 }) });
+    } else await route.continue();
+  });
+  await page.getByRole('button', { name: 'Archive task' }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  expect(archived).toBe(true);
+
+  await page.route('**/api/v1/tasks/task-1', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, archivedAt: '2026-12-14T12:00:00Z', version: 2 }) }));
+  let restored = false;
+  await page.route('**/api/v1/tasks/task-1/restore', async (route) => {
+    restored = route.request().postDataJSON().version === 2;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, version: 3 }) });
+  });
+  await page.goto('/tasks/archived/task-1');
+  await page.getByRole('button', { name: 'Restore task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/task-1$/);
+  expect(restored).toBe(true);
+});
+
+test('task board supports keyboard moves and column pagination', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.unroute('**/api/v1/tasks/board**');
+  let boardReads = 0;
+  await page.route('**/api/v1/tasks/board**', async (route) => {
+    boardReads += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ columns: [
+      { status: { id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [task], nextCursor: 'next-column-page' },
+      { status: { id: 'status-progress', name: 'In progress', category: 'IN_PROGRESS', position: 1, active: true, createdAt: '', updatedAt: '' }, items: [], nextCursor: null },
+    ] }) });
+  });
+  await page.route('**/api/v1/tasks/board/status-todo?**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ ...task, id: 'task-2', title: 'Second task' }], nextCursor: null }) }));
+  let moveBody: unknown;
+  await page.route('**/api/v1/tasks/task-1/move', async (route) => {
+    moveBody = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, status: { id: 'status-progress', name: 'In progress', category: 'IN_PROGRESS' }, version: 2 }) });
+  });
+  await page.goto('/tasks/board');
+  await page.getByRole('button', { name: 'Load more tasks' }).click();
+  await expect(page.getByRole('link', { name: 'Second task' })).toBeAttached();
+  await page.getByLabel('Move task: Inspect the packing line').selectOption('status-progress|');
+  await expect.poll(() => moveBody).toMatchObject({ statusId: 'status-progress', afterTaskId: null, version: 1 });
+  expect(boardReads).toBeGreaterThanOrEqual(1);
+});
+
+
+test('task calendar navigates months and applies server date ranges', async ({ page }) => {
+  await setupTaskApi(page);
+  const requestedRanges: string[] = [];
+  await page.route('**/api/v1/tasks?**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('dueFrom')) requestedRanges.push(`${url.searchParams.get('dueFrom')}|${url.searchParams.get('dueTo')}`);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ ...task }], nextCursor: null }) });
+  });
+  await page.goto('/tasks/calendar');
+  await expect(page.getByRole('heading', { name: /December 2026/ })).toBeVisible();
+  const previousRange = requestedRanges.at(-1);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('heading', { name: /January 2027/ })).toBeVisible();
+  await expect.poll(() => requestedRanges.at(-1)).not.toBe(previousRange);
+  const rangeStart = new Date(requestedRanges.at(-1)!.split('|')[0]!);
+  const rangeEnd = new Date(requestedRanges.at(-1)!.split('|')[1]!);
+  expect(rangeStart.getFullYear()).toBe(2027);
+  expect(rangeStart.getMonth()).toBe(0);
+  expect(rangeStart.getDate()).toBe(1);
+  expect(rangeEnd.getFullYear()).toBe(2027);
+  expect(rangeEnd.getMonth()).toBe(0);
+  expect(rangeEnd.getDate()).toBe(31);
+});
+
+
+test('task detail submits priority, schedule, assignment and recurrence edits', async ({ page }) => {
+  await setupTaskApi(page);
+  detailTask = { ...task };
+  await page.route('**/api/v1/tasks/task-1', (route) => route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detailTask) }) : route.continue());
+  await page.goto('/tasks/task-1');
+  await page.getByLabel('Priority').selectOption('URGENT');
+  await page.route('**/api/v1/users/directory**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Sam') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'user-2', name: 'Sam Person' }] }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.getByLabel('Assignee').fill('Sam');
+  await page.getByRole('button', { name: 'Sam Person' }).click();
+  await page.getByLabel('Start date and time').fill('2026-12-15T09:30');
+  await page.getByLabel('Due date').fill('2026-12-16T17:00');
+  await page.getByLabel('Recurrence rule').fill('FREQ=DAILY;INTERVAL=2');
+  let updateBody: unknown;
+  await page.route('**/api/v1/tasks/task-1', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      updateBody = route.request().postDataJSON();
+      detailTask = { ...detailTask, priority: 'URGENT', recurrenceRule: 'FREQ=DAILY;INTERVAL=2', version: 2 };
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detailTask) });
+    } else await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detailTask) });
+  });
+  await page.getByRole('button', { name: 'Save recurrence' }).click();
+  await expect.poll(() => updateBody).toMatchObject({ version: 1, priority: 'URGENT', assigneeId: 'user-2', startAt: expect.any(String), dueAt: expect.any(String), recurrenceRule: 'FREQ=DAILY;INTERVAL=2' });
+  await expect(page.getByRole('status')).toContainText('Changes saved.');
+});
+
+
+test('task collaboration toggles watching and uploads attachments', async ({ page }) => {
+  await setupTaskApi(page);
+  let watching = false;
+  let attachmentUploaded = false;
+  await page.route('**/api/v1/tasks/task-1', async (route) => route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, watching }) }) : route.continue());
+  await page.route('**/api/v1/tasks/task-1/watchers', async (route) => {
+    if (route.request().method() === 'POST') {
+      watching = true;
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ userId: 'user-1', name: 'Staff' }) });
+    } else if (route.request().method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: watching ? [{ userId: 'user-1', name: 'Staff' }] : [], nextCursor: null }) });
+    } else await route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/v1/tasks/task-1/attachments/url', async (route) => {
+    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'attachment-1', fileName: 'inspection.txt', contentType: 'text/plain', sizeBytes: 5, uploadUrl: 'http://localhost:3000/upload', downloadUrl: 'http://localhost:3000/download' }) });
+  });
+  await page.route('http://localhost:3000/upload', async (route) => { attachmentUploaded = route.request().method() === 'PUT'; await route.fulfill({ status: 200 }); });
+  await page.route('**/api/v1/tasks/task-1/attachments', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(attachmentUploaded ? [{ id: 'attachment-1', fileName: 'inspection.txt', contentType: 'text/plain', sizeBytes: 5 }] : []) }));
+  await page.goto('/tasks/task-1');
+  await page.getByRole('button', { name: 'Watch task' }).click();
+  await expect(page.getByRole('button', { name: 'Stop watching' })).toBeVisible();
+  await page.getByLabel('Add attachment').setInputFiles({ name: 'inspection.txt', mimeType: 'text/plain', buffer: Buffer.from('check') });
+  await expect(page.getByText('inspection.txt')).toBeVisible();
+  expect(attachmentUploaded).toBe(true);
+});
+
+test('task collaboration shows attachment upload failures and activity', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/tasks/task-1/activity', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'activity-1', type: 'UPDATED', actorId: 'user-1', changes: [], createdAt: '2026-12-14T08:00:00.000Z' }], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks/task-1/attachments/url', async (route) => route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: 'attachment-1', fileName: 'inspection.txt', contentType: 'text/plain', sizeBytes: 5, uploadUrl: 'http://localhost:3000/upload-failed', downloadUrl: 'http://localhost:3000/download' }) }));
+  await page.route('http://localhost:3000/upload-failed', async (route) => route.fulfill({ status: 500 }));
+  await page.goto('/tasks/task-1');
+  await expect(page.getByText('Task updated')).toBeVisible();
+  await page.getByLabel('Add attachment').setInputFiles({ name: 'inspection.txt', mimeType: 'text/plain', buffer: Buffer.from('check') });
+  await expect(page.getByRole('alert').filter({ hasText: 'The attachment could not be uploaded.' })).toContainText('The attachment could not be uploaded.');
+});
+
+test('task board reports stale move failures and refreshes board data', async ({ page }) => {
+  await setupTaskApi(page);
+  let boardReads = 0;
+  await page.unroute('**/api/v1/tasks/board**');
+  await page.route('**/api/v1/tasks/board**', async (route) => {
+    boardReads += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ columns: [
+      { status: { id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [task], nextCursor: null },
+      { status: { id: 'status-progress', name: 'In progress', category: 'IN_PROGRESS', position: 1, active: true, createdAt: '', updatedAt: '' }, items: [], nextCursor: null },
+    ] }) });
+  });
+  await page.route('**/api/v1/tasks/task-1/move', async (route) => route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Conflict' }) }));
+  await page.goto('/tasks/board');
+  await page.getByLabel('Move task: Inspect the packing line').selectOption('status-progress|');
+  await expect(page.getByRole('alert').filter({ hasText: 'The task could not be moved.' }).first()).toContainText('The task could not be moved.');
+  await expect.poll(() => boardReads).toBeGreaterThan(1);
+});
+
+test('task detail creates and lists a one-level subtask', async ({ page }) => {
+  await setupTaskApi(page);
+  let createdBody: unknown;
+  await page.route('**/api/v1/tasks?parentId=task-1**', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ ...task, id: 'subtask-1', title: 'Check the guard latch', parentId: 'task-1' }], nextCursor: null }) }));
+  await page.route('**/api/v1/tasks', async (route) => {
+    if (route.request().method() === 'POST') {
+      createdBody = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...task, id: 'subtask-1', title: 'Check the guard latch', parentId: 'task-1' }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.goto('/tasks/task-1');
+  await page.getByLabel('Subtask title').fill('Check the guard latch');
+  await page.getByRole('button', { name: 'Add subtask' }).click();
+  await expect.poll(() => createdBody).toEqual({ title: 'Check the guard latch', parentId: 'task-1' });
+  await expect(page.getByRole('link', { name: 'Check the guard latch' })).toBeVisible();
+});
+
+
+test('task create submits the supported task payload', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/users/directory**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('q') === 'Sam') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'user-2', name: 'Sam Person' }] }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.route('**/api/v1/tasks', async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toMatchObject({ title: 'Replace the packing label', description: null, priority: 'MEDIUM', assigneeId: 'user-2' });
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ...task, id: 'task-2', title: 'Replace the packing label' }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+  });
+  await page.goto('/tasks/new');
+  await page.getByLabel('Task title').fill('Replace the packing label');
+  await page.getByLabel('Assignee').fill('Sam');
+  await page.getByRole('button', { name: 'Sam Person' }).click();
+  await page.getByRole('button', { name: 'Create task' }).click();
+  await expect(page).toHaveURL(/\/tasks\/task-2$/);
+});

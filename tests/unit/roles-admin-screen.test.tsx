@@ -32,7 +32,7 @@ function json(data: unknown, status = 200) {
 }
 
 function renderScreen() {
-  return render(<NextIntlClientProvider locale="en" messages={en}><AppQueryProvider><RolesAdminScreen onBack={vi.fn()} /></AppQueryProvider></NextIntlClientProvider>);
+  return render(<NextIntlClientProvider locale="en" messages={en}><AppQueryProvider><RolesAdminScreen /></AppQueryProvider></NextIntlClientProvider>);
 }
 
 function handlerFor({
@@ -87,6 +87,14 @@ function handlerFor({
 describe('RolesAdminScreen', () => {
   beforeEach(() => fetchMock.mockReset());
 
+  it('keeps the create action aligned beside the role intro', async () => {
+    fetchMock.mockImplementation(handlerFor());
+    renderScreen();
+    const intro = await screen.findByText('Define the permissions a role carries, then assign it to a person at the scope where that access applies.');
+    const header = screen.getByRole('heading', { name: 'Roles and permissions' }).parentElement?.parentElement;
+    expect(header).toContainElement(intro);
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Create a role' }));
+  });
   it('lists system and custom roles and keeps system roles immutable', async () => {
     fetchMock.mockImplementation(handlerFor());
     renderScreen();

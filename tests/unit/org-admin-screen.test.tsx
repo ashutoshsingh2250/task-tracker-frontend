@@ -17,6 +17,7 @@ function response(body: unknown, status = 200) { return Promise.resolve(new Resp
 function handler(input: RequestInfo | URL, init?: RequestInit) {
   const url = new URL(String(input), 'http://localhost');
   if (url.pathname === '/api/v1/org-tree') return response(orgTree);
+  if (url.pathname === '/api/v1/admin/tenant-settings') return response({ id: 'tenant-1', name: 'Acme Manufacturing', slug: 'acme', timezone: 'Asia/Kolkata', locale: 'en', branding: {}, passwordPolicy: {}, sessionPolicy: {} });
   if (url.pathname === '/api/v1/legal-entities' && init?.method === 'POST') return response({ id: 'ent-2', name: JSON.parse(String(init.body)).name, createdAt: '', updatedAt: '' }, 201);
   if (url.pathname === '/api/v1/legal-entities') return response({ items: [{ id: 'ent-1', name: 'North Group', createdAt: '', updatedAt: '' }], nextCursor: null });
   if (url.pathname === '/api/v1/sites') return response(page);
@@ -28,8 +29,13 @@ function handler(input: RequestInfo | URL, init?: RequestInit) {
 
 describe('OrgAdminScreen', () => {
   beforeEach(() => { fetchMock.mockReset(); fetchMock.mockImplementation(handler); });
+  it('shows the workspace settings link on the organization page', async () => {
+    renderScreen();
+    expect(await screen.findByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/');
+  });
   it('shows the org tree and management sections', async () => {
     renderScreen();
+    expect(await screen.findByText('Acme Manufacturing')).toBeVisible();
     expect(await screen.findByText('North Group')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Sites' }));
     expect(await screen.findByRole('heading', { name: 'Sites' })).toBeVisible();
