@@ -5,6 +5,7 @@ export type ProblemDetails = {
   detail?: string;
   instance?: string;
   errors?: Array<{ property?: string; constraints?: Record<string, string> }>;
+  blockers?: Array<{ kind: string; count: number }>;
 };
 
 export class ApiError extends Error {

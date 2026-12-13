@@ -12,9 +12,7 @@ test("tenant login keeps a generic failure message", async ({ page }) => {
 });
 
 test("password reset request advances after the empty 202 success response", async ({ page }) => {
-  await page.route("**/api/v1/auth/password-reset/request", async (route) => {
-    await route.fulfill({ status: 202, body: "" });
-  });
+  await page.route("**/api/v1/auth/password-reset/request", async (route) => route.fulfill({ status: 202, body: "" }));
   await page.goto("/t/acme/login/reset");
   await page.getByLabel("Email or phone").fill("staff@example.test");
   await page.getByRole("button", { name: "Send reset code" }).click();
@@ -29,12 +27,8 @@ test("protected route redirects to a tenant login with a safe return path", asyn
 });
 
 test("tenant login rejects external return destinations after sign-in", async ({ page }) => {
-  await page.route("**/api/v1/auth/login", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=test-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: false }) });
-  });
-  await page.route("**/api/v1/auth/session", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) });
-  });
+  await page.route("**/api/v1/auth/login", async (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=test-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: false }) }));
+  await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
   await page.goto("/t/acme/login?returnTo=https%3A%2F%2Fevil.example%2Fsteal");
   await page.getByLabel("Email or phone").fill("staff@example.test");
   await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
@@ -43,29 +37,45 @@ test("tenant login rejects external return destinations after sign-in", async ({
 });
 
 test("roles admin loads system roles as read-only", async ({ page }) => {
-  await page.route("**/api/v1/auth/session", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) });
-  });
-  await page.route("**/api/v1/auth/me", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["roles:manage"], grants: [] }) });
-  });
-  await page.route("**/api/v1/admin/roles", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([
-      { id: "admin", name: "Tenant Admin", description: "Full access", isSystem: true, systemKey: "TENANT_ADMIN", permissions: ["roles:manage"] },
-    ]) });
-  });
-  await page.route("**/api/v1/admin/permissions", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ permissions: ["roles:manage"] }) });
-  });
-  await page.route("**/api/v1/users/directory**", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) });
-  });
+  await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
+  await page.route("**/api/v1/auth/me", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["roles:manage"], grants: [] }) }));
+  await page.route("**/api/v1/admin/roles", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "admin", name: "Tenant Admin", description: "Full access", isSystem: true, systemKey: "TENANT_ADMIN", permissions: ["roles:manage"] }]) }));
+  await page.route("**/api/v1/admin/permissions", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ permissions: ["roles:manage"] }) }));
+  await page.route("**/api/v1/users/directory**", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) }));
   await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
   await page.goto("/admin/roles");
   await expect(page.getByRole("heading", { name: "Roles and permissions" })).toBeVisible();
   await page.getByRole("button", { name: /Tenant Admin/ }).click();
   await expect(page.getByText("System roles are supplied by the workspace and cannot be edited.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit role" })).toHaveCount(0);
+});
+
+test("organization admin loads the tree and creates legal entities", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
+  await page.route("**/api/v1/auth/me", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["org:read", "org:write"], grants: [] }) }));
+  let created = false;
+  await page.route("**/api/v1/org-tree", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ legalEntities: [{ id: "entity-1", name: "North Group", sites: [{ id: "site-1", name: "North Site", timezone: "Asia/Kolkata" }] }], sites: [], departments: [], teams: [] }) }));
+  await page.route("**/api/v1/legal-entities**", async (route) => {
+    if (route.request().method() === "POST") {
+      created = true;
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "entity-2", name: "South Group", createdAt: "", updatedAt: "" }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ id: "entity-1", name: "North Group", createdAt: "", updatedAt: "" }], nextCursor: null }) });
+  });
+  for (const unit of ["sites", "departments", "teams", "users/directory"]) {
+    await page.route(`**/api/v1/${unit}**`, async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) }));
+  }
+  await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
+  await page.goto("/admin/org");
+  await expect(page.getByRole("heading", { name: "Organization" })).toBeVisible();
+  await expect(page.getByText("North Group")).toBeVisible();
+  await page.getByRole("button", { name: "Legal entities" }).click();
+  await page.getByRole("button", { name: "Add Legal entities" }).click();
+  await page.getByLabel("Name").fill("South Group");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Organization unit saved.");
+  expect(created).toBe(true);
 });
 
 test("MFA stays public while consent and account security routes are protected", async ({ page }) => {
@@ -83,31 +93,14 @@ test("login, MFA, consent, and authenticated return work as one journey", async 
   let consentRecorded = false;
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/v1/auth/login") {
-      return route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=pending-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: true }) });
-    }
-    if (path === "/api/v1/auth/mfa/verify") {
-      expect(route.request().method()).toBe("POST");
-      expect(route.request().postDataJSON()).toEqual({ code: "123456" });
-      mfaVerified = true;
-      return route.fulfill({ status: 204 });
-    }
-    if (path === "/api/v1/auth/consent") {
-      expect(route.request().method()).toBe("POST");
-      expect(route.request().postDataJSON()).toEqual({ consentVersion: "phase1-attendance-1" });
-      consentRecorded = true;
-      return route.fulfill({ status: 204 });
-    }
-    if (path === "/api/v1/auth/session") {
-      return route.fulfill({ status: mfaVerified ? 200 : 403, contentType: mfaVerified ? "application/json" : "application/problem+json", body: mfaVerified ? JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) : JSON.stringify({ title: "MFA required" }) });
-    }
-    if (path === "/api/v1/auth/me") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: [], grants: [] }) });
-    }
+    if (path === "/api/v1/auth/login") return route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=pending-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: true }) });
+    if (path === "/api/v1/auth/mfa/verify") { expect(route.request().method()).toBe("POST"); expect(route.request().postDataJSON()).toEqual({ code: "123456" }); mfaVerified = true; return route.fulfill({ status: 204 }); }
+    if (path === "/api/v1/auth/consent") { expect(route.request().method()).toBe("POST"); expect(route.request().postDataJSON()).toEqual({ consentVersion: "phase1-attendance-1" }); consentRecorded = true; return route.fulfill({ status: 204 }); }
+    if (path === "/api/v1/auth/session") return route.fulfill({ status: mfaVerified ? 200 : 403, contentType: mfaVerified ? "application/json" : "application/problem+json", body: mfaVerified ? JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) : JSON.stringify({ title: "MFA required" }) });
+    if (path === "/api/v1/auth/me") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: [], grants: [] }) });
     if (path === "/api/v1/auth/logout") return route.fulfill({ status: 204 });
     return route.fulfill({ status: consentRecorded ? 200 : 403, contentType: "application/json", body: "{}" });
   });
-
   await page.goto("/t/default/consent");
   await expect(page).toHaveURL(/\/t\/default\/login\?returnTo=/);
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/t/default/consent");

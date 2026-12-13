@@ -172,5 +172,91 @@
     "assignmentRemoved": "भूमिका असाइनमेंट हटाया गया।",
     "noAssignments": "इस व्यक्ति का कोई भूमिका असाइनमेंट नहीं है।",
     "success": "सहेजा गया"
+  },
+  "OrgAdmin": {
+    "title": "संगठन",
+    "description": "कानूनी इकाइयाँ, साइटें, विभाग, टीमें और संगठन पदानुक्रम।",
+    "sections": "संगठन अनुभाग",
+    "loading": "संगठन डेटा लोड हो रहा है…",
+    "requestError": "अनुरोध पूरा नहीं हो सका। अपना कनेक्शन जाँचकर फिर कोशिश करें।",
+    "permissionDenied": "आपकी मौजूदा पहुँच संगठन प्रबंधन की अनुमति नहीं देती।",
+    "topLevel": "शीर्ष स्तर",
+    "none": "कोई नहीं",
+    "edit": "बदलें",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "save": "बदलाव सहेजें",
+    "saving": "सहेजा जा रहा है…",
+    "deactivateAction": "निष्क्रिय करें",
+    "formHint": "सहेजते समय सर्वर अनुमतियों, दायरे और संगठन नियमों की जाँच करता है।",
+    "conflict": "यह बदलाव संगठन के मौजूदा डेटा से टकराता है। रीफ़्रेश करके फिर कोशिश करें।",
+    "saved": "संगठन इकाई सहेजी गई।",
+    "deactivated": "संगठन इकाई निष्क्रिय की गई।",
+    "confirmDeactivate": "{name} को निष्क्रिय करें? पहले निर्भरताएँ हटाएँ।",
+    "createAction": "{{kind}} जोड़ें",
+    "name": "नाम",
+    "activeOnly": "केवल सक्रिय संगठन इकाइयाँ दिखाई जाती हैं। निष्क्रिय इकाइयाँ इतिहास के लिए रखी जाती हैं।",
+    "showDeactivated": "निष्क्रिय इकाइयाँ दिखाएँ",
+    "hideDeactivated": "निष्क्रिय इकाइयाँ छिपाएँ",
+    "tree": {
+      "title": "संगठन वृक्ष",
+      "loading": "संगठन वृक्ष लोड हो रहा है…",
+      "empty": "अभी कोई सुलभ संगठन इकाई उपलब्ध नहीं है।",
+      "legalEntity": "कानूनी इकाई",
+      "site": "साइट",
+      "department": "विभाग",
+      "team": "टीम"
+    },
+    "legalEntities": {
+      "title": "कानूनी इकाइयाँ",
+      "empty": "कोई कानूनी इकाई उपलब्ध नहीं है।",
+      "createTitle": "नई कानूनी इकाई",
+      "updateTitle": "कानूनी इकाई बदलें"
+    },
+    "sites": {
+      "title": "साइटें",
+      "empty": "कोई साइट उपलब्ध नहीं है।",
+      "createTitle": "नई साइट",
+      "updateTitle": "साइट बदलें",
+      "timezone": "समय क्षेत्र",
+      "address": "पता",
+      "legalEntity": "कानूनी इकाई"
+    },
+    "departments": {
+      "title": "विभाग",
+      "empty": "कोई विभाग उपलब्ध नहीं है।",
+      "createTitle": "नया विभाग",
+      "updateTitle": "विभाग बदलें",
+      "parent": "अभिभावक विभाग"
+    },
+    "teams": {
+      "title": "टीमें",
+      "empty": "कोई टीम उपलब्ध नहीं है।",
+      "createTitle": "नई टीम",
+      "updateTitle": "टीम बदलें",
+      "department": "विभाग",
+      "manager": "प्रबंधक"
+    },
+    "deactivate": {
+      "blockersTitle": "इस इकाई को अभी निष्क्रिय नहीं किया जा सकता",
+      "blockersHint": "निष्क्रिय करने से पहले नीचे दी गई निर्भरताएँ हटाएँ।",
+      "unknown": "अज्ञात निर्भरता",
+      "sites_one": "{count} साइट",
+      "sites_other": "{count} साइटें",
+      "departments_one": "{count} विभाग",
+      "departments_other": "{count} विभाग",
+      "teams_one": "{count} टीम",
+      "teams_other": "{count} टीमें",
+      "activeUsers_one": "{count} सक्रिय व्यक्ति",
+      "activeUsers_other": "{count} सक्रिय व्यक्ति",
+      "geofences_one": "{count} जियोफेंस",
+      "geofences_other": "{count} जियोफेंस",
+      "holidays_one": "{count} छुट्टी",
+      "holidays_other": "{count} छुट्टियाँ",
+      "roleAssignments_one": "{count} भूमिका असाइनमेंट",
+      "roleAssignments_other": "{count} भूमिका असाइनमेंट",
+      "shiftAssignments_one": "{count} शिफ्ट असाइनमेंट",
+      "shiftAssignments_other": "{count} शिफ्ट असाइनमेंट"
+    }
   }
 }

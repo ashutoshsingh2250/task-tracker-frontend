@@ -172,5 +172,91 @@
     "assignmentRemoved": "Role assignment removed.",
     "noAssignments": "This person has no role assignments.",
     "success": "Saved"
+  },
+  "OrgAdmin": {
+    "title": "Organization",
+    "description": "Legal entities, sites, departments, teams, and the org hierarchy.",
+    "loading": "Loading organization data…",
+    "requestError": "The request could not be completed. Check your connection and try again.",
+    "permissionDenied": "Your current access does not allow organization management.",
+    "name": "Name",
+    "activeOnly": "Only active organization units are shown. Deactivated units are retained for history.",
+    "showDeactivated": "Show deactivated",
+    "hideDeactivated": "Hide deactivated",
+    "tree": {
+      "title": "Org tree",
+      "loading": "Loading org tree…",
+      "empty": "No accessible organization units are available yet.",
+      "legalEntity": "Legal entity",
+      "site": "Site",
+      "department": "Department",
+      "team": "Team"
+    },
+    "legalEntities": {
+      "title": "Legal entities",
+      "empty": "No legal entities are available.",
+      "createTitle": "New legal entity",
+      "updateTitle": "Update legal entity"
+    },
+    "sites": {
+      "title": "Sites",
+      "empty": "No sites are available.",
+      "createTitle": "New site",
+      "updateTitle": "Update site",
+      "timezone": "Timezone",
+      "address": "Address",
+      "legalEntity": "Legal entity"
+    },
+    "departments": {
+      "title": "Departments",
+      "empty": "No departments are available.",
+      "createTitle": "New department",
+      "updateTitle": "Update department",
+      "parent": "Parent department"
+    },
+    "teams": {
+      "title": "Teams",
+      "empty": "No teams are available.",
+      "createTitle": "New team",
+      "updateTitle": "Update team",
+      "department": "Department",
+      "manager": "Manager"
+    },
+    "deactivate": {
+      "blockersTitle": "This unit cannot be deactivated yet",
+      "blockersHint": "Move, end, or remove the dependencies below before deactivating.",
+      "unknown": "Unknown blocker",
+      "sites_one": "{count} site",
+      "sites_other": "{count} sites",
+      "departments_one": "{count} department",
+      "departments_other": "{count} departments",
+      "teams_one": "{count} team",
+      "teams_other": "{count} teams",
+      "activeUsers_one": "{count} active user",
+      "activeUsers_other": "{count} active users",
+      "geofences_one": "{count} geofence",
+      "geofences_other": "{count} geofences",
+      "holidays_one": "{count} holiday",
+      "holidays_other": "{count} holidays",
+      "roleAssignments_one": "{count} role assignment",
+      "roleAssignments_other": "{count} role assignments",
+      "shiftAssignments_one": "{count} shift assignment",
+      "shiftAssignments_other": "{count} shift assignments"
+    },
+    "topLevel": "Top level",
+    "none": "None",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "deactivateAction": "Deactivate",
+    "formHint": "The server checks permissions, scope, and organization rules when you save.",
+    "conflict": "This change conflicts with current organization data. Refresh and try again.",
+    "saved": "Organization unit saved.",
+    "deactivated": "Organization unit deactivated.",
+    "confirmDeactivate": "Deactivate {name}? Any dependencies must be resolved first.",
+    "createAction": "Add {kind}",
+    "sections": "Organization sections"
   }
 }
