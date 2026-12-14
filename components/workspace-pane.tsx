@@ -2,7 +2,7 @@ import type { WorkspaceView } from '../features/preview-data';
 import { AuditScreen } from './workspaces/audit-screen';
 import { AdminScreen } from './workspaces/admin-screen';
 import { LeaveScreen } from './workspaces/leave-screen';
-import { NotificationsScreen } from './workspaces/notifications-screen';
+import { NotificationsScreen } from '../features/notifications/notifications-screen';
 import { ReportsScreen } from './workspaces/reports-screen';
 import { TimesheetsScreen } from './workspaces/timesheets-screen';
 
