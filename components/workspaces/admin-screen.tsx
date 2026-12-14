@@ -7,7 +7,7 @@ const sections = [
   ['Organization', 'Legal entities, sites, departments, teams, and hierarchy', '/admin/org'],
   ['Roles and permissions', 'System roles and scoped assignments', '/admin/roles'],
   ['Attendance policy', 'Punch rules, shift defaults, regularization window', '/admin/settings'],
-  ['Audit log', 'Tenant activity and compliance exports', undefined],
+  ['Audit log', 'Tenant activity and compliance exports', '/admin/audit'],
 ] as const;
 
 export function AdminScreen() {
