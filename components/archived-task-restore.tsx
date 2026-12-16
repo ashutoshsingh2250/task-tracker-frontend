@@ -24,5 +24,5 @@ export function ArchivedTaskRestore({ taskId }: { taskId: string }) {
   if (taskQuery.isPending) return <Feedback>{t('loading')}</Feedback>;
   if (taskQuery.isError || !taskQuery.data?.archivedAt) return <Feedback tone="error">{t('unavailable')}</Feedback>;
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setProblem(''); restore.mutate(); }
-  return <><PageHeader title={t('restoreTask')} /><p className="py-5 text-sm">{taskQuery.data.title}</p><form onSubmit={submit}><Button type="submit" variant="primary" disabled={restore.isPending}>{restore.isPending ? t('saving') : t('restore')}</Button>{problem && <p role="alert" className="mt-4 text-sm text-flagged">{problem}</p>}</form></>;
+  return <><PageHeader title={t('restoreTask')} description={taskQuery.data.title} /><form onSubmit={submit} className="mt-6"><Button type="submit" variant="primary" disabled={restore.isPending}>{restore.isPending ? t('saving') : t('restore')}</Button>{problem && <p role="alert" className="mt-4 text-sm text-flagged">{problem}</p>}</form></>;
 }
