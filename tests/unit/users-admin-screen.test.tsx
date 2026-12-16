@@ -56,13 +56,14 @@ describe('UsersAdminScreen', () => {
     });
     renderScreen();
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('option', { name: 'North Site' })).toBeInTheDocument();
     await user.clear(screen.getByLabelText('Name'));
     await user.type(screen.getByLabelText('Name'), 'Asha Updated');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(updateBody).toMatchObject({ name: 'Asha Updated' }));
-    expect(updateBody).toHaveProperty('siteId', null);
-    expect(updateBody).toHaveProperty('departmentId', null);
-    expect(updateBody).toHaveProperty('teamId', null);
+    expect(updateBody).not.toHaveProperty('siteId');
+    expect(updateBody).not.toHaveProperty('departmentId');
+    expect(updateBody).not.toHaveProperty('teamId');
   });
 
   it('shows CSV row errors, blocks apply, and downloads the backend error report', async () => {

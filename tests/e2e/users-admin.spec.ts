@@ -80,3 +80,40 @@ test('employee admin validates and applies a CSV import', async ({ page }) => {
   await applyButton.click();
   await expect(page.getByRole('status').filter({ hasText: '1 people added and invited.' })).toBeVisible();
 });
+
+test('people keep placement beside the name and a rejected deactivation keeps the reassignment', async ({ page, isMobile }) => {
+  const asha = { view: 'full', id: 'user-1', name: 'Asha Rao', email: 'asha@example.test', employeeCode: 'EMP-1', status: 'ACTIVE', site: { id: 'site-1', name: 'North Site' }, team: { id: 'team-1', name: 'Morning' }, department: { id: 'dept-1', name: 'Operations' }, manager: null };
+  const ravi = { view: 'limited', id: 'user-2', name: 'Ravi Kumar', employeeCode: null, status: 'ACTIVE', site: { id: 'site-2', name: 'South Site' }, team: null };
+  const meera = { view: 'full', id: 'user-3', name: 'Meera Das', email: 'meera@example.test', employeeCode: null, status: 'ACTIVE', site: null, team: null, department: null, manager: null };
+  await page.route('**/api/v1/auth/session', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
+  await page.route('**/api/v1/auth/me', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', email: 'admin@example.test', mfaEnabled: true, permissions: ['users:read', 'users:write'], grants: [] }) }));
+  await page.route('**/api/v1/users**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/deactivate')) return route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Conflict', status: 409, detail: 'Reassign direct reports before deactivation.' }) });
+    if (url.searchParams.get('status') === 'ACTIVE') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [asha, meera], nextCursor: null }) });
+    if (url.searchParams.get('cursor')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [meera], nextCursor: null }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [asha, ravi], nextCursor: 'cursor-2' }) });
+  });
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
+  await page.goto('/admin/users');
+  const ashaRow = page.getByRole('row', { name: /Asha Rao/ });
+  await expect(ashaRow.getByText('asha@example.test')).toBeVisible();
+  await expect(ashaRow.getByText('North Site · Operations · Morning')).toBeVisible();
+  await expect(ashaRow.getByText('Active')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Ravi Kumar/ }).getByText('Limited profile')).toBeVisible();
+  await expect(page.getByText('hidden@example.test')).toHaveCount(0);
+  if (isMobile) await expect(page.getByRole('columnheader', { name: 'Placement' })).toBeHidden();
+  else await expect(page.getByRole('columnheader', { name: 'Placement' })).toBeVisible();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  await page.getByRole('button', { name: 'More results are available. Refine your search to narrow the list.' }).click();
+  await expect(page.getByRole('row', { name: /Meera Das/ })).toBeVisible();
+  const activeCandidates = page.waitForResponse((response) => response.url().includes('status=ACTIVE'));
+  await ashaRow.getByRole('button', { name: 'Deactivate' }).click();
+  await activeCandidates;
+  const reports = page.getByLabel('New manager for direct reports, optional');
+  await reports.fill('user-3');
+  await page.getByRole('dialog').getByRole('button', { name: 'Deactivate' }).click();
+  await expect(page.getByText('Reassign direct reports before deactivation.')).toBeVisible();
+  await expect(reports).toHaveValue('user-3');
+});

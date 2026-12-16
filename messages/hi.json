@@ -510,7 +510,17 @@
     "placementLoading": "संगठन विकल्प लोड हो रहे हैं…",
     "cancel": "रद्द करें",
     "save": "बदलाव सहेजें",
-    "saving": "सहेजा जा रहा है…"
+    "saving": "सहेजा जा रहा है…",
+    "identity": "पहचान",
+    "employment": "रोज़गार",
+    "reporting": "रिपोर्टिंग",
+    "placement": "स्थान",
+    "stepUpload": "फ़ाइल अपलोड करें",
+    "stepCheck": "फ़ाइल जाँचें",
+    "stepReview": "समीक्षा",
+    "stepApply": "लागू करें",
+    "planExpires": "यह योजना {when} तक लागू की जा सकती है।",
+    "awaitingReview": "समीक्षा यहाँ देखने के लिए फ़ाइल की जाँच करें।"
   },
   "OrgAdmin": {
     "backToAdmin": "कार्यक्षेत्र सेटिंग पर वापस जाएँ",

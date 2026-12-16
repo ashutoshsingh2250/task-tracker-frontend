@@ -510,7 +510,17 @@
     "placementLoading": "Loading organization options…",
     "cancel": "Cancel",
     "save": "Save changes",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "identity": "Identity",
+    "employment": "Employment",
+    "reporting": "Reporting line",
+    "placement": "Placement",
+    "stepUpload": "Upload",
+    "stepCheck": "Check the file",
+    "stepReview": "Review",
+    "stepApply": "Apply",
+    "planExpires": "This plan can be applied until {when}.",
+    "awaitingReview": "Check the file to review it here."
   },
   "OrgAdmin": {
     "backToAdmin": "Back to workspace settings",

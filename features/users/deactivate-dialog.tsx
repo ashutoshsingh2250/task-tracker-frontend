@@ -5,11 +5,12 @@ import type { DeactivateUserDto, UserResponse } from '../../lib/api/generated/ty
 import { Button } from '../../components/button';
 import { Input } from '../../components/form-controls';
 import { Dialog } from '../../components/overlay';
+import { Feedback } from '../../components/page-surface';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 type ReassignmentCandidate = { id: string; name: string };
 
-export function DeactivateDialog({ person, t, onCancel, onConfirm, pending, candidates = [] }: { person: UserResponse; t: Translate; onCancel: () => void; onConfirm: (input: DeactivateUserDto) => void; pending: boolean; candidates?: ReassignmentCandidate[] }) {
+export function DeactivateDialog({ person, t, onCancel, onConfirm, pending, candidates = [], problem = '' }: { person: UserResponse; t: Translate; onCancel: () => void; onConfirm: (input: DeactivateUserDto) => void; pending: boolean; candidates?: ReassignmentCandidate[]; problem?: string }) {
   const [reportsTo, setReportsTo] = useState('');
   const [teamsTo, setTeamsTo] = useState('');
   const candidateIds = new Set(candidates.filter((candidate) => candidate.id !== person.id).map((candidate) => candidate.id));
@@ -31,6 +32,7 @@ export function DeactivateDialog({ person, t, onCancel, onConfirm, pending, cand
       <form onSubmit={submit}>
         <h2 id="deactivate-title" className="font-display text-section font-semibold">{t('deactivateTitle', { name: person.name })}</h2>
         <p className="mt-2 text-sm text-ink-muted">{t('deactivateHint', { name: person.name })}</p>
+        {problem && <Feedback tone="error" className="mt-3">{problem}</Feedback>}
         <div className="mt-4">
           <Input id="deactivate-reports" label={t('reassignReportsTo')} list="reassignment-candidates" value={reportsTo} onChange={(event) => setReportsTo(event.target.value)} error={reportCandidateValid ? undefined : invalid} />
         </div>
