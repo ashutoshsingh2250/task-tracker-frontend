@@ -162,13 +162,14 @@ test('tenant admin manages approved leave visibility, balances, and leave type l
   await expect(page.getByRole('heading', { name: 'Team leave calendar' })).toBeVisible();
   await expect(page.getByText('Leave types and reasons stay private.')).toBeVisible();
   await expect(page.getByText(/Dec 22, 2026 · Half day/)).toBeVisible();
-  await page.getByRole('region', { name: 'Adjust leave balances' }).getByRole('combobox').selectOption('employee-1');
-  await expect(page.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+  const adjustments = page.getByRole('region', { name: 'Adjust leave balances' });
+  await adjustments.getByRole('combobox').selectOption('employee-1');
+  await expect(adjustments.getByRole('cell', { name: '10', exact: true })).toBeVisible();
   await page.getByLabel('Days to add or remove').fill('2');
   await page.getByLabel('Adjustment note (optional)').fill('Correction');
   await page.getByRole('button', { name: 'Save adjustment' }).click();
   await expect(page.getByText('Leave balance adjusted.')).toBeVisible();
-  await expect(page.getByRole('cell', { name: '12', exact: true })).toBeVisible();
+  await expect(adjustments.getByRole('cell', { name: '12', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Edit type' }).click();
   await page.getByLabel('Name', { exact: true }).last().fill('Annual leave updated');
   await page.getByRole('button', { name: 'Save leave type' }).last().click();
