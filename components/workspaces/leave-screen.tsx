@@ -1,25 +1,42 @@
+import { useTranslations } from 'next-intl';
 import { Button } from '../button';
-import { PreviewScreenHeader } from './preview-screen-header';
+import { PageHeader, TableFrame } from '../page-surface';
 
 const balances = [
-  { type: 'Annual leave', available: '12 days', pending: '2 days' },
-  { type: 'Personal leave', available: '4 days', pending: '—' },
-  { type: 'Compensatory time', available: '1 day', pending: '—' },
-];
+  { type: 'annual', available: 12, pending: 2 },
+  { type: 'personal', available: 4, pending: 0 },
+  { type: 'compensatory', available: 1, pending: 0 },
+] as const;
 
 export function LeaveScreen() {
+  const t = useTranslations('LeavePreview');
   return (
-    <section className="px-4 py-6 sm:px-7" aria-labelledby="leave-title">
-      <PreviewScreenHeader title="Leave balances" description="Current year, preview data" />
-      <table className="mt-5 w-full border-collapse text-sm"><thead><tr className="border-y border-rule text-ink-muted"><th className="py-3 text-start font-medium">Type</th><th className="py-3 text-end font-medium">Available</th><th className="py-3 text-end font-medium">Pending</th></tr></thead>
-        <tbody>{balances.map((balance) => <tr key={balance.type} className="border-b border-rule"><th className="py-4 text-start font-medium">{balance.type}</th><td className="py-4 text-end tabular-nums">{balance.available}</td><td className="py-4 text-end tabular-nums text-ink-muted">{balance.pending}</td></tr>)}</tbody>
-      </table>
-      <div className="mt-7 flex flex-wrap items-end gap-3 border-t border-rule pt-6"><DateField label="Request leave" /><DateField label="Return date" /><Button variant="primary" disabled>Submit request</Button></div>
-      <p className="mt-3 text-xs text-ink-muted">Request submission is disabled until you sign in to your workspace.</p>
-    </section>
+    <>
+      <PageHeader title={t('title')} description={t('description')} />
+      <TableFrame className="mt-5" label={t('title')}>
+        <table className="w-full border-collapse text-secondary">
+          <thead><tr className="border-b border-rule text-ink-muted">
+            <th scope="col" className="px-3 py-3 text-start">{t('type')}</th>
+            <th scope="col" className="px-3 py-3 text-end">{t('available')}</th>
+            <th scope="col" className="px-3 py-3 text-end">{t('pending')}</th>
+          </tr></thead>
+          <tbody className="divide-y divide-rule">{balances.map(({ type, available, pending }) => (
+            <tr key={type}>
+              <th scope="row" className="px-3 py-3 text-start font-medium">{t(type)}</th>
+              <td className="px-3 py-3 text-end">{t('days', { count: available })}</td>
+              <td className="px-3 py-3 text-end">{pending ? t('days', { count: pending }) : '?'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </TableFrame>
+      <div className="mt-6 flex flex-wrap items-end gap-3">
+        <DateField label={t('request')} /><DateField label={t('return')} /><Button variant="primary" disabled>{t('submit')}</Button>
+      </div>
+      <p className="mt-3 text-secondary text-ink-muted">{t('previewHint')}</p>
+    </>
   );
 }
 
 function DateField({ label }: { label: string }) {
-  return <label className="flex-1 text-sm font-semibold">{label}<input type="date" className="mt-2 block h-11 w-full border border-rule bg-paper px-3 font-normal" /></label>;
+  return <label className="flex-1 text-secondary font-semibold">{label}<input type="date" className="form-control mt-2 block w-full font-normal" /></label>;
 }

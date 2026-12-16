@@ -31,7 +31,7 @@ describe('OrgAdminScreen', () => {
   beforeEach(() => { fetchMock.mockReset(); fetchMock.mockImplementation(handler); });
   it('shows the workspace settings link on the organization page', async () => {
     renderScreen();
-    expect(await screen.findByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/');
+    expect(await screen.findByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/admin');
   });
   it('shows the org tree and management sections', async () => {
     renderScreen();

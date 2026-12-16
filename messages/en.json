@@ -3,9 +3,27 @@
     "name": "Task Tracker",
     "description": "Attendance and task management"
   },
-  "Scaffold": {
-    "heading": "Task Tracker",
-    "body": "The app scaffold is ready. Screens are built in Phase 1."
+  "Navigation": {
+    "primary": "Primary navigation",
+    "workspace": "Your workspace",
+    "today": "Today",
+    "tasks": "Tasks",
+    "leave": "Leave",
+    "timesheets": "Timesheets",
+    "reports": "Reports",
+    "notifications": "Notifications",
+    "admin": "Admin",
+    "more": "More",
+    "skip": "Skip to content",
+    "darkTheme": "Dark theme",
+    "settings": "Workspace settings",
+    "people": "People",
+    "organization": "Organization",
+    "roles": "Roles and permissions",
+    "audit": "Audit log",
+    "loading": "Loading workspace access?",
+    "profileError": "Workspace access could not be loaded. Refresh and try again.",
+    "noAdmin": "Your account has no administration sections. Ask a workspace administrator if you need access."
   },
   "Auth": {
     "signIn": "Sign in",
@@ -162,6 +180,7 @@
     "moreTab": "More"
   },
   "Tasks": {
+    "open": "open",
     "title": "Tasks",
     "intro": "Work to move forward today",
     "createTask": "Create task",
@@ -641,5 +660,31 @@
     "exportFailed": "Export failed",
     "download": "Download",
     "noExports": "No audit exports yet."
+  },
+  "LeavePreview": {
+    "title": "Leave balances",
+    "description": "Current year, preview data",
+    "type": "Type",
+    "available": "Available",
+    "pending": "Pending",
+    "annual": "Annual leave",
+    "personal": "Personal leave",
+    "compensatory": "Compensatory time",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "request": "Request leave",
+    "return": "Return date",
+    "submit": "Submit request",
+    "previewHint": "This preview cannot submit leave requests."
+  },
+  "TimesheetsPreview": {
+    "title": "Timesheet, 8?14 December",
+    "description": "Preview week, all values shown in hours",
+    "submit": "Submit week",
+    "task": "Task",
+    "total": "Total",
+    "inspection": "Conveyor inspection notes",
+    "materials": "Packing material count",
+    "handover": "Shift handover, line 3",
+    "warning": "Thursday has 3.5 logged hours. Compare them with the recorded shift before submitting."
   }
 }

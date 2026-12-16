@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = []) {
+  const identity = { userId: 'user-1', tenantId: 'tenant-1' };
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { ...identity, sessionId: 'session-1' } }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled: true, permissions, grants: [] } }));
+  await page.route('**/api/v1/notifications**', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/notifications/preferences', (route) => route.fulfill({ json: { email: true, push: false } }));
+  await page.route('**/api/v1/notifications/push/config', (route) => route.fulfill({ json: { enabled: false } }));
+  await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/tasks/board**', (route) => route.fulfill({ json: { columns: [] } }));
+  await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
+    asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
+  } }));
+  await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: {
+    site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [],
+  } }));
+  await page.route('**/api/v1/reports/exports', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/reports/schedules', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/reports/types/**', (route) => route.fulfill({ json: {
+    title: 'Attendance register', context: null,
+    headers: ['Employee name', 'Site timezone', 'Scheduled shift', 'Check in', 'Check out', 'Total worked minutes'],
+    rows: [['Asha Patel', 'Asia/Kolkata', 'Morning shift', '08:00', '17:00', 480]],
+  } }));
+}
+
+test('the visible navigation follows routes and exposes only permitted admin links', async ({ page, baseURL, isMobile }) => {
+  await mockWorkspace(page, baseURL!, ['audit:read']);
+  await page.goto('/tasks/board');
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await expect(nav).toHaveCount(1);
+  await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  const today = nav.getByRole('link', { name: 'Today' });
+  await today.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect(today).toHaveAttribute('aria-current', 'page');
+  if (isMobile) {
+    await expect(nav.getByRole('link')).toHaveText(['Today', 'Tasks', 'Leave', 'More']);
+    await nav.getByRole('link', { name: 'More' }).click();
+    await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('main').getByRole('link', { name: 'Admin' }).click();
+  } else {
+    await nav.getByRole('link', { name: 'Admin' }).click();
+  }
+  const content = page.getByRole('main');
+  await expect(content.getByRole('link', { name: 'Audit log' })).toBeVisible();
+  await expect(content.getByRole('link', { name: 'Roles and permissions' })).toHaveCount(0);
+});
+
+test('keyboard users can skip the navigation and persist a theme across reloads', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/notifications');
+  const theme = page.getByRole('button', { name: 'Dark theme' });
+  await expect(theme).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await theme.focus();
+  await page.keyboard.press('Space');
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.reload();
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await theme.click();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});
+
+test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/reports');
+  const tableFrame = page.getByRole('region', { name: 'Attendance register' });
+  await expect(tableFrame.getByRole('table')).toBeVisible();
+  for (const width of [360, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 850 });
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+    await expect(nav).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: width < 1024 ? 'More' : 'Reports' })).toHaveAttribute('aria-current', 'page');
+    for (const link of await nav.getByRole('link').all()) {
+      const bounds = await link.boundingBox();
+      expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 360) {
+      expect(await tableFrame.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+      await tableFrame.focus();
+      await expect(tableFrame).toBeFocused();
+    }
+  }
+});

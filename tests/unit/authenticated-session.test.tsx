@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppQueryProvider } from '../../lib/query/app-query-provider';
 import { AuthenticatedSession } from '../../components/authenticated-session';
+import { SignOutButton } from '../../components/sign-out-context';
 import { MfaManagementLink } from '../../components/mfa-management-link';
 import en from '../../messages/en.json';
 
@@ -19,7 +20,7 @@ const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal('fetch', fetchMock);
 
 function renderProtected() {
-  return render(<NextIntlClientProvider locale="en" messages={en}><AppQueryProvider><AuthenticatedSession><div>Protected workspace</div><MfaManagementLink /></AuthenticatedSession></AppQueryProvider></NextIntlClientProvider>);
+  return render(<NextIntlClientProvider locale="en" messages={en}><AppQueryProvider><AuthenticatedSession><div>Protected workspace</div><MfaManagementLink /><SignOutButton /></AuthenticatedSession></AppQueryProvider></NextIntlClientProvider>);
 }
 
 describe('AuthenticatedSession', () => {
@@ -109,7 +110,6 @@ describe('AuthenticatedSession', () => {
   });
 
   it('calls logout and clears server-state cache on success', async () => {
-    const user = userEvent.setup();
     fetchMock
       .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }), {
         status: 200,
@@ -122,8 +122,8 @@ describe('AuthenticatedSession', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     renderProtected();
     await screen.findByText('Protected workspace');
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/t/default/login?returnTo=%2F'));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/t/default/login'));
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/logout', expect.objectContaining({ method: 'POST' }));
   });
 });

@@ -1,22 +1,27 @@
-import { useRouter } from 'next/navigation';
+'use client';
 
-const sections = [
-  ['General', 'Workspace name, timezone, and locale', '/admin/settings'],
-  ['Sites and geofences', 'Worksites, map picker, attendance boundaries', '/admin/settings'],
-  ['People', 'Invitations, employee profiles, and imports', '/admin/users'],
-  ['Organization', 'Legal entities, sites, departments, teams, and hierarchy', '/admin/org'],
-  ['Roles and permissions', 'System roles and scoped assignments', '/admin/roles'],
-  ['Attendance policy', 'Punch rules, shift defaults, regularization window', '/admin/settings'],
-  ['Audit log', 'Tenant activity and compliance exports', '/admin/audit'],
-] as const;
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { availableAdminDestinations } from '../app-navigation';
+import { Feedback, PageHeader } from '../page-surface';
+import { useAuthMe } from '../use-auth-me';
 
 export function AdminScreen() {
-  const router = useRouter();
+  const t = useTranslations('Navigation');
+  const profile = useAuthMe();
+  const destinations = availableAdminDestinations(profile.data?.permissions);
   return (
-    <section className="px-4 py-6 sm:px-7" aria-labelledby="admin-title">
-      <header><h2 id="admin-title" className="font-display text-section font-semibold">Workspace settings</h2><p className="mt-1 text-sm text-ink-muted">Tenant preferences, organization, people, and access</p></header>
-      <div className="mt-5 divide-y divide-rule border-y border-rule">{sections.map(([title, description, path]) => <button key={title} type="button" onClick={() => path && router.push(path)} disabled={!path} className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-start hover:bg-surface disabled:cursor-default disabled:opacity-60"><span><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-ink-muted">{description}</span></span><span aria-hidden="true" className="text-xl">{path ? '›' : ''}</span></button>)}</div>
-      <p className="mt-4 text-xs text-ink-muted">Administrator forms use the server’s current permissions and validation rules.</p>
-    </section>
+    <>
+      <PageHeader title={t('admin')} />
+      {profile.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback>
+        : profile.isError ? <Feedback className="mt-4" tone="error">{t('profileError')}</Feedback>
+        : destinations.length ? (
+          <ul className="ruled-list mt-5">
+            {destinations.map(({ key, href }) => (
+              <li key={key}><Link className="ledger-link" href={href}>{t(key)}</Link></li>
+            ))}
+          </ul>
+        ) : <Feedback className="mt-4" tone="empty">{t('noAdmin')}</Feedback>}
+    </>
   );
 }

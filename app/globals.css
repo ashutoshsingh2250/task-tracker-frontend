@@ -15,13 +15,14 @@
   --in-field: #1f7a5c;
   --late: #b5530f;
   --flagged: #b3261e;
+  --flagged-contrast: var(--surface);
 
   /* Named work-tool palette: quiet paper surfaces, legible ink, and one action signal. */
-  --status-todo: #5b6578;
+  --status-todo: var(--ink-muted);
   --status-progress: #155c9a;
   --status-review: #6b4e00;
   --status-done: #1f7a5c;
-  --priority-low: #5b6578;
+  --priority-low: var(--ink-muted);
   --priority-medium: #155c9a;
   --priority-high: #b5530f;
   --priority-urgent: #b3261e;
@@ -51,6 +52,9 @@
   --ink: #e8edf5;
   --ink-muted: #8d98ac;
   --rule: #2a3547;
+  --in-field: var(--status-done);
+  --late: var(--priority-high);
+  --flagged: var(--priority-urgent);
   --status-progress: #83b9e8;
   --status-review: #f0c75e;
   --status-done: #74c7a8;
@@ -70,6 +74,7 @@
   --color-in-field: var(--in-field);
   --color-late: var(--late);
   --color-flagged: var(--flagged);
+  --color-flagged-contrast: var(--flagged-contrast);
 
   --font-*: initial;
   --font-display: var(--font-schibsted), var(--font-devanagari), sans-serif;
@@ -77,6 +82,11 @@
 
   --text-*: initial;
   --text-meta: 0.75rem;
+  --text-xs: var(--text-meta);
+  --text-sm: var(--text-secondary);
+  --text-base: var(--text-body);
+  --text-xl: var(--text-section);
+  --text-2xl: var(--text-title);
   --text-secondary: 0.875rem;
   --text-body: 1rem;
   --text-section: 1.25rem;
@@ -114,5 +124,85 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Shared workspace spacing and surfaces. */
+@layer components {
+  .app-frame {
+    max-inline-size: 90rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  .app-content {
+    padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  .app-tabs {
+    padding-block-end: env(safe-area-inset-bottom);
+  }
+
+  .shell-action {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .form-control {
+    min-block-size: 2.75rem;
+    max-inline-size: 100%;
+    border: 1px solid var(--ink-muted);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    padding-inline: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .form-control[aria-invalid="true"] {
+    border-color: var(--flagged);
+  }
+
+  .ruled-list {
+    border-block: 1px solid var(--rule);
+  }
+
+  .ruled-list > * + * {
+    border-block-start: 1px solid var(--rule);
+  }
+
+  .ledger-link {
+    display: flex;
+    align-items: center;
+    min-block-size: 3.5rem;
+    padding-inline: 0.75rem;
+    font-weight: 600;
+  }
+
+  .ledger-link:hover {
+    background: var(--surface);
+  }
+}
+
+@media (width < 64rem) {
+  html:has(.app-shell) {
+    scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (width >= 64rem) {
+  .app-content {
+    padding-block-end: 2rem;
   }
 }

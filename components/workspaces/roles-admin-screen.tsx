@@ -1,5 +1,7 @@
 'use client';
 
+import { Feedback, PageHeader } from '../page-surface';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';
@@ -150,24 +152,19 @@ export function RolesAdminScreen() {
   }
 
   return (
-    <section className="px-4 py-6 sm:px-7" aria-labelledby="roles-admin-title">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
-        <div className="min-w-0 flex-1">
-          <Link href="/" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{t('backToAdmin')}</Link>
-          <h1 id="roles-admin-title" className="font-display text-title font-bold">{t('title')}</h1>
-          <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('intro')}</p>
-        </div>
-        <Button type="button" variant="primary" onClick={startCreate}>{t('createRole')}</Button>
-      </div>
+    <section aria-labelledby="roles-admin-title">
+      <PageHeader id="roles-admin-title" title={t('title')} description={t('intro')}
+        before={<Link href="/admin" className="mb-2 inline-flex min-h-11 items-center text-secondary font-semibold underline">{t('backToAdmin')}</Link>}
+        actions={<Button variant="primary" onClick={startCreate}>{t('createRole')}</Button>} />
 
-      {notice && <p role="status" className="mt-4 border-s-2 border-ink bg-surface p-3 text-sm">{notice}</p>}
+      {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {rolesQuery.isError && <p role="alert" className="mt-4 text-sm text-flagged">{errorText(rolesQuery.error)}</p>}
       {permissionsQuery.isError && <p role="alert" className="mt-4 text-sm text-flagged">{errorText(permissionsQuery.error)}</p>}
 
       <div className="mt-6 grid gap-7 xl:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.6fr)]">
         <section aria-labelledby="role-register-title">
           <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-2">
-            <h2 id="role-register-title" className="font-display text-section font-semibold">{t('roleRegister')}</h2>
+            <h2 id="role-register-title" className="section-title">{t('roleRegister')}</h2>
             <span className="text-sm tabular-nums text-ink-muted">{roles.length}</span>
           </div>
           {rolesQuery.isLoading ? <p className="py-4 text-sm text-ink-muted">{t('loading')}</p> : roles.length === 0 ? <p className="py-4 text-sm text-ink-muted">{t('noRoles')}</p> : (
@@ -189,7 +186,7 @@ export function RolesAdminScreen() {
 
         <section aria-labelledby="role-detail-title" className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-2">
-            <h2 id="role-detail-title" className="font-display text-section font-semibold">{isCreating ? t('newRole') : selectedRole?.name ?? t('selectRole')}</h2>
+            <h2 id="role-detail-title" className="section-title">{isCreating ? t('newRole') : selectedRole?.name ?? t('selectRole')}</h2>
             {selectedRole && !selectedRole.isSystem && !editing && <Button type="button" onClick={() => startEdit(selectedRole)}>{t('editRole')}</Button>}
           </div>
 
@@ -235,7 +232,7 @@ export function RolesAdminScreen() {
       </div>
 
       <section className="mt-9 border-t-2 border-ink pt-5" aria-labelledby="assignments-title">
-        <h2 id="assignments-title" className="font-display text-section font-semibold">{t('assignments')}</h2>
+        <h2 id="assignments-title" className="section-title">{t('assignments')}</h2>
         <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('assignmentHint')}</p>
         <div className="mt-4 grid gap-4 md:grid-cols-[minmax(14rem,1fr)_minmax(12rem,1fr)]">
           <label className="block text-sm font-semibold">{t('findPerson')}
@@ -277,7 +274,7 @@ export function RolesAdminScreen() {
 
           <h3 className="mt-5 text-sm font-semibold">{t('currentAssignments')}</h3>
           {assignmentsQuery.isLoading ? <p className="mt-2 text-sm text-ink-muted">{t('loading')}</p> : assignmentsQuery.isError ? <p role="alert" className="mt-2 text-sm text-flagged">{errorText(assignmentsQuery.error)}</p> : assignmentsQuery.data?.length ? (
-            <ul className="mt-2 divide-y divide-rule border-y border-rule">
+            <ul className="mt-2 ruled-list">
               {assignmentsQuery.data.map((assignment) => <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span><span className="font-semibold">{assignment.role.name}</span><span className="ms-3 text-sm text-ink-muted">{targetName(assignment.scope, assignment.scopeId)}</span></span>
                 <Button type="button" disabled={deleteAssignment.isPending} onClick={() => { setNotice(''); deleteAssignment.mutate(assignment.id); }}>{t('removeAssignment')}</Button>

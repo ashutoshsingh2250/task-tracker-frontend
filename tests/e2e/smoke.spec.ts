@@ -49,7 +49,7 @@ test("roles admin loads system roles as read-only", async ({ page }) => {
   const createRole = page.getByRole("button", { name: "Create a role" });
   await expect(intro).toBeVisible();
   await expect(createRole).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to workspace settings" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "Back to workspace settings" })).toHaveAttribute("href", "/admin");
   await page.getByRole("button", { name: /Tenant Admin/ }).click();
   await expect(page.getByText("System roles are supplied by the workspace and cannot be edited.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit role" })).toHaveCount(0);
@@ -74,7 +74,7 @@ test("organization admin loads the tree and creates legal entities", async ({ pa
   await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
   await page.goto("/admin/org");
   await expect(page.getByRole("heading", { name: "Organization" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to workspace settings" })).toHaveAttribute("href", "/");
+  await expect(page.getByRole("link", { name: "Back to workspace settings" })).toHaveAttribute("href", "/admin");
   await expect(page.getByText("North Group")).toBeVisible();
   await page.getByRole("button", { name: "Legal entities" }).click();
   await page.getByRole("button", { name: "Add Legal entities" }).click();

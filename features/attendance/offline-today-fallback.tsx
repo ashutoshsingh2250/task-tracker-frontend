@@ -1,5 +1,6 @@
 'use client';
 
+import { Feedback, PageHeader } from '../../components/page-surface';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { listQueuedPunches } from '../../lib/offline-punch-queue';
@@ -23,14 +24,11 @@ export function OfflineTodayFallback() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 text-ink sm:px-6 lg:px-8">
-      <header className="border-b border-rule pb-4">
-        <h1 className="font-display text-title font-bold tracking-display">{t('title')}</h1>
-        <p className="mt-2 text-sm text-ink-muted">{t('offlineReady')}</p>
-      </header>
+      <PageHeader title={t('title')} description={t('offlineReady')} />
       <section className="mt-8 max-w-xl" aria-labelledby="offline-today-title">
-        <h2 id="offline-today-title" className="font-display text-section font-semibold">{t('offlineCachedTitle')}</h2>
+        <h2 id="offline-today-title" className="section-title">{t('offlineCachedTitle')}</h2>
         <p className="mt-3 text-sm leading-6 text-ink-muted">{t('offlineCachedBody')}</p>
-        {count === null ? <p role="alert" className="mt-6 border-s-2 border-flagged ps-3 text-sm">{t('offlineStorageUnavailable')}</p> : <p role="status" className="mt-6 border-s-2 border-signal ps-3 text-sm">{count ? t('pendingPunches', { count }) : t('offlineNoPending')}</p>}
+        {count === null ? <Feedback tone="error" className="mt-6">{t('offlineStorageUnavailable')}</Feedback> : <p role="status" className="mt-6 border-s-2 border-signal ps-3 text-sm">{count ? t('pendingPunches', { count }) : t('offlineNoPending')}</p>}
         <p className="mt-4 text-sm text-ink-muted">{t('offlineAttendanceNotCached')}</p>
       </section>
       <nav aria-label={t('primaryNavigation')} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-rule bg-surface sm:hidden">

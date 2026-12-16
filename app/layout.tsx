@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Sans, Noto_Sans_Devanagari, Schibsted_Grotesk } from "next/font/google";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AppProviders } from "../components/app-providers";
+import { themeInitScript } from "../lib/theme";
 import "./globals.css";
 
 const displayFont = Schibsted_Grotesk({
@@ -38,9 +39,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={locale}
+      suppressHydrationWarning
       className={`${displayFont.variable} ${bodyFont.variable} ${devanagariFont.variable}`}
     >
-      <body className="min-h-dvh antialiased"><AppProviders locale={locale} messages={messages}>{children}</AppProviders></body>
+      <body className="min-h-dvh antialiased">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <AppProviders locale={locale} messages={messages}>{children}</AppProviders>
+      </body>
     </html>
   );
 }

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../lib/api/http';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
+import { SignOutProvider } from './sign-out-context';
 
 export function AuthenticatedSession({ children }: { children: ReactNode }) {
   const t = useTranslations('Session');
@@ -74,8 +75,7 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
   return (
     <>
       {signOutError && <p role="alert" className="border-b border-flagged bg-surface px-4 py-2 text-sm text-flagged">{signOutError}</p>}
-      {children}
-      <button type="button" onClick={() => { setSignOutError(''); signOut.mutate(); }} disabled={signOut.isPending} className="fixed end-4 top-4 z-30 min-h-11 border border-rule bg-surface px-4 text-sm font-semibold disabled:opacity-55">{signOut.isPending ? t('signingOut') : t('signOut')}</button>
+      <SignOutProvider state={{ signOut: () => { setSignOutError(''); signOut.mutate(); }, isPending: signOut.isPending }}>{children}</SignOutProvider>
     </>
   );
 }

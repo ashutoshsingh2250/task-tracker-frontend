@@ -1,5 +1,8 @@
 'use client';
 
+import { Button } from '../../components/button';
+import { Feedback, PageHeader } from '../../components/page-surface';
+
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -153,8 +156,8 @@ export function TodayScreen() {
     onSettled: () => setPunchGeneration((generation) => generation + 1),
   });
 
-  if (todayQuery.isPending || contextQuery.isPending) return <main className="mx-auto min-h-dvh max-w-6xl p-4 text-sm text-ink-muted">{t('loading')}</main>;
-  if (todayQuery.isError || contextQuery.isError || !todayQuery.data || !contextQuery.data) return <main className="mx-auto min-h-dvh max-w-6xl p-4"><p role="alert" className="border-s-2 border-flagged bg-surface p-4 text-sm">{t('loadError')}</p></main>;
+  if (todayQuery.isPending || contextQuery.isPending) return <Feedback>{t('loading')}</Feedback>;
+  if (todayQuery.isError || contextQuery.isError || !todayQuery.data || !contextQuery.data) return <Feedback tone="error">{t('loadError')}</Feedback>;
 
   const data = todayQuery.data;
   const context = contextQuery.data;
@@ -166,24 +169,23 @@ export function TodayScreen() {
   const time = (value: string) => format.dateTime(new Date(value), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(timezone ? { timeZone: timezone } : {}) });
 
   return (
-    <main className="mx-auto min-h-dvh max-w-6xl pb-24 text-ink">
-      <header className="border-b border-rule px-4 pb-4 pt-6 sm:px-6 lg:px-8"><p className="font-display text-title font-bold tracking-display">{t('title')}</p><p className="mt-1 text-sm text-ink-muted">{context.site?.name ? `${dateLabel}, ${context.site.name}` : dateLabel}</p></header>
-      <div className="grid gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)] lg:px-8">
+    <div>
+      <PageHeader title={t('title')} description={context.site?.name ? `${dateLabel}, ${context.site.name}` : dateLabel} />
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)]">
         <section aria-labelledby="attendance-heading" className="min-w-0">
-          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h1 id="attendance-heading" className="font-display text-section font-semibold">{t('attendance')}</h1><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
+          <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h2 id="attendance-heading" className="section-title">{t('attendance')}</h2><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
           <div className="py-5">{data.punchState?.firstIn ? <p className="font-display text-2xl font-semibold">{openSession ? t('inSince', { time: time(data.punchState.firstIn) }) : t('lastIn', { time: time(data.punchState.firstIn) })}</p> : <p className="font-display text-2xl font-semibold">{t('notPunched')}</p>}{data.punchState?.lastOut && !openSession && <p className="mt-1 text-sm text-ink-muted">{t('lastOut', { time: time(data.punchState.lastOut) })}</p>}</div>
           {context.geofences.length === 0 && <p className="mb-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
           <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); punchMutation.mutate(nextAction); }} />
-          {problem && <p role="alert" className="mt-3 border-s-2 border-flagged ps-3 text-sm text-flagged">{problem}</p>}
-          {notice && <p role="status" className="mt-3 border-s-2 border-in-field ps-3 text-sm">{notice}</p>}
+          {problem && <Feedback tone="error" className="mt-3">{problem}</Feedback>}
+          {notice && <Feedback className="mt-3">{notice}</Feedback>}
           {pendingCount > 0 && <p role="status" className="mt-3 text-sm text-ink-muted">{syncing ? t('syncingPunches', { count: pendingCount }) : t('pendingPunches', { count: pendingCount })}</p>}
           {!isOnline && <p className="mt-3 text-sm text-ink-muted">{t('offlineReady')}</p>}
-          {pendingCount > 0 && isOnline && !syncing && <button type="button" onClick={() => void syncQueue()} className="mt-3 min-h-11 border border-rule px-3 text-sm font-semibold">{t('syncNow')}</button>}
+          {pendingCount > 0 && isOnline && !syncing && <Button onClick={() => void syncQueue()} className="mt-3">{t('syncNow')}</Button>}
           {data.flaggedCount > 0 && <p className="mt-4 text-sm text-flagged">{t('flaggedCount', { count: data.flaggedCount })}</p>}
         </section>
-        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 font-display text-section font-semibold">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline">{task.title}</Link><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<h2 className="mt-8 border-b border-rule pb-3 font-display text-section font-semibold">{t('leave')}</h2>{data.leave.length ? <ul className="divide-y divide-rule">{data.leave.map((item, index) => <li key={`${item.type}-${index}`} className="flex min-h-14 items-center justify-between gap-4 py-3 text-sm"><span className="min-w-0 truncate font-medium">{item.type}</span><span className="shrink-0 tabular-nums text-ink-muted">{t('daysRemaining', { count: item.remaining })}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noLeave')}</p>}</section>
+        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 section-title">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline">{task.title}</Link><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<h2 className="mt-8 border-b border-rule pb-3 section-title">{t('leave')}</h2>{data.leave.length ? <ul className="divide-y divide-rule">{data.leave.map((item, index) => <li key={`${item.type}-${index}`} className="flex min-h-14 items-center justify-between gap-4 py-3 text-sm"><span className="min-w-0 truncate font-medium">{item.type}</span><span className="shrink-0 tabular-nums text-ink-muted">{t('daysRemaining', { count: item.remaining })}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noLeave')}</p>}</section>
       </div>
-      <nav aria-label={t('primaryNavigation')} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-rule bg-surface sm:hidden"><Link aria-current="page" href="/today" className="flex min-h-14 items-center justify-center border-b-2 border-signal px-2 text-xs font-semibold">{t('todayTab')}</Link><Link href="/tasks" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('tasksTab')}</Link><Link href="/leave" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('leaveTab')}</Link><Link href="/notifications" className="flex min-h-14 items-center justify-center px-2 text-xs">{t('moreTab')}</Link></nav>
-    </main>
+    </div>
   );
 }

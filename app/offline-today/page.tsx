@@ -1,4 +1,4 @@
-import { OfflineTodayFallback } from '../../../features/attendance/offline-today-fallback';
+import { OfflineTodayFallback } from '../../features/attendance/offline-today-fallback';
 
 export const instant = false;
 
