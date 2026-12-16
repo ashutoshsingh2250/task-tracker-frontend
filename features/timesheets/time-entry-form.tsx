@@ -8,9 +8,10 @@ import { useTasks } from '../tasks/api/tasks';
 
 export type EntryInput = { minutes: number; taskId: string | null; note: string | null };
 
-export function TimeEntryForm({ entry, busy, onSave, onClose }: {
+export function TimeEntryForm({ entry, busy, presentation = 'inline', onSave, onClose }: {
   entry?: TimeEntryResponse;
   busy: boolean;
+  presentation?: 'inline' | 'sheet';
   onSave: (input: EntryInput) => void;
   onClose: () => void;
 }) {
@@ -30,7 +31,7 @@ export function TimeEntryForm({ entry, busy, onSave, onClose }: {
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-4 border-s-2 border-rule ps-4">
+    <form onSubmit={submit} className={presentation === 'sheet' ? 'mt-4 space-y-4' : 'mt-4 space-y-4 border-s-2 border-rule ps-4'}>
       <fieldset disabled={busy} className="space-y-4">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <label className="min-w-0 text-secondary font-semibold">

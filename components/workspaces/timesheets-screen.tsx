@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createEntry, getWeek, removeEntry, submitWeek, timesheetKeys, updateEntry } from '../../features/timesheets/api';
 import { addDays, utcDate } from '../../features/timesheets/calendar';
 import { TimeEntryForm, type EntryInput } from '../../features/timesheets/time-entry-form';
@@ -10,8 +10,24 @@ import { TimesheetReview } from '../../features/timesheets/review';
 import type { TimeEntryResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
+import { BottomSheet } from '../overlay';
 import { Feedback, PageHeader } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
+
+const row = 'sm:grid-cols-[minmax(17rem,18rem)_minmax(0,1fr)_7rem_6rem_auto]';
+const quietAction = 'min-h-11 px-1 text-sm font-semibold underline underline-offset-4 disabled:opacity-55';
+
+function usePhoneEditor() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
 
 type Change =
   | { kind: 'create'; date: string; input: EntryInput }
@@ -56,6 +72,7 @@ export function TimesheetsScreen() {
   const format = useFormatter();
   const client = useQueryClient();
   const profile = useAuthMe();
+  const phone = usePhoneEditor();
   const [week, setWeek] = useState('');
   const [editor, setEditor] = useState<{ date: string; mode: 'edit' | 'remove' } | null>(null);
   const [notice, setNotice] = useState('');
@@ -96,40 +113,47 @@ export function TimesheetsScreen() {
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {mutation.isError && <Feedback tone="error" className="mt-4">{mutationError(mutation.error, t)}</Feedback>}
       <section aria-labelledby="timesheet-week" className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
-          <h2 id="timesheet-week" className="section-title">{data ? t('weekOf', { date: dateText(data.week) }) : t('yourWeek')}</h2>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
+          <div className="min-w-0">
+            <h2 id="timesheet-week" className="section-title">{data ? t('weekOf', { date: dateText(data.week) }) : t('yourWeek')}</h2>
+            {data && <p className="mt-1 text-secondary font-semibold tabular-nums">{t('total', { count: data.totalMinutes })}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, -7))}>{t('previous')}</Button>
             <Button disabled={!week || mutation.isPending} onClick={() => changeWeek('')}>{t('current')}</Button>
             <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}>{t('next')}</Button>
+            {data && <Button variant="primary" disabled={mutation.isPending || !data.entries.some(editable)} onClick={() => { setNotice(''); mutation.mutate({ kind: 'submit', week: data.week }); }}>{t('submit')}</Button>}
           </div>
         </div>
         {query.isPending && <Feedback className="mt-4">{t('loading')}</Feedback>}
         {query.isError && <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback>}
         {data && <>
-          <ul className="ruled-list mt-4">
+          <div className={`mt-4 hidden gap-3 text-sm font-semibold text-ink-muted sm:grid ${row}`}>
+            <span>{t('day')}</span><span>{t('logged')}</span><span>{t('worked')}</span><span>{t('state')}</span><span className="sr-only">{t('editEntry')}</span>
+          </div>
+          <ul className="mt-2">
             {Array.from({ length: 7 }, (_, index) => addDays(data.week, index)).map((date) => {
               const entry = data.entries.find((item) => item.workDate === date);
               const day = data.days.find((item) => item.date === date);
+              const editing = editor?.date === date && editor.mode === 'edit' && (!entry || editable(entry));
+              const form = editing ? <TimeEntryForm entry={entry} busy={mutation.isPending} presentation={phone ? 'sheet' : 'inline'} onSave={(input) => saveEntry(date, entry, input)} onClose={() => openEditor(null)} /> : null;
               return (
-                <li key={date} className="py-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1 break-words">
-                      <h3 className="font-semibold">{dateText(date)}</h3>
-                      {entry
-                        ? <p className="text-secondary">{entry.task?.title ?? t('noTask')}, {t('minuteCount', { count: entry.minutes })}, {t(entry.status)}</p>
-                        : <p className="text-secondary text-ink-muted">{t('noEntry')}</p>}
-                      {entry?.note && <p className="whitespace-pre-wrap text-secondary text-ink-muted">{entry.note}</p>}
-                      {day?.exceeds && <p className="text-secondary text-late">{t('overrun', { logged: day.loggedMinutes, worked: day.workedMinutes })}</p>}
-                    </div>
-                    {(!entry || editable(entry)) && <div className="flex flex-wrap gap-2">
-                      {entry ? <Button disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })}>{t('editEntry')}</Button> : <button type="button" disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })} className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4 disabled:opacity-55">{t('addEntry')}</button>}
-                      {entry && <Button disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'remove' })}>{t('removeEntry')}</Button>}
+                <li key={date} className="border-b border-rule py-3">
+                  <div className={`grid gap-2 ${row} sm:items-center`}>
+                    <h3 className="font-semibold">{dateText(date)}</h3>
+                    <p className="text-sm">{entry ? `${entry.task?.title ?? t('noTask')}, ${t('minuteCount', { count: entry.minutes })}, ${t(entry.status)}` : <span className="text-ink-muted">{t('noEntry')}</span>}</p>
+                    <p className="text-sm tabular-nums">{day ? t('minuteCount', { count: day.workedMinutes }) : '—'}</p>
+                    <p className="text-sm">{entry ? t(entry.status) : ''}</p>
+                    {(!entry || editable(entry)) && <div className="flex flex-wrap gap-3">
+                      {entry ? <button type="button" disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })} className={quietAction}>{t('editEntry')}</button> : <button type="button" disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })} className={quietAction}>{t('addEntry')}</button>}
+                      {entry && <button type="button" disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'remove' })} className={quietAction}>{t('removeEntry')}</button>}
                     </div>}
                   </div>
-                  {editor?.date === date && editor.mode === 'edit' && (!entry || editable(entry)) && (
-                    <TimeEntryForm key={date} entry={entry} busy={mutation.isPending} onSave={(input) => saveEntry(date, entry, input)} onClose={() => openEditor(null)} />
-                  )}
+                  {entry?.note && <p className="mt-1 whitespace-pre-wrap text-sm text-ink-muted">{entry.note}</p>}
+                  {day?.exceeds && <p className="mt-2 text-sm text-late">{t('overrun', { logged: day.loggedMinutes, worked: day.workedMinutes })} {t('overrunAllowed')}</p>}
+                  {editing && (phone
+                    ? <BottomSheet titleId={`entry-${date}`} onClose={() => openEditor(null)} pending={mutation.isPending}><p id={`entry-${date}`} className="font-display text-section font-semibold">{dateText(date)}</p>{form}</BottomSheet>
+                    : form)}
                   {editor?.date === date && editor.mode === 'remove' && entry && editable(entry) && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Button variant="danger" disabled={mutation.isPending} onClick={() => mutation.mutate({ kind: 'remove', id: entry.id })}>{t('confirmRemove')}</Button>
@@ -140,13 +164,6 @@ export function TimesheetsScreen() {
               );
             })}
           </ul>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-secondary font-semibold">{t('total', { count: data.totalMinutes })}</p>
-            <Button variant="primary" disabled={mutation.isPending || !data.entries.some(editable)} onClick={() => {
-              setNotice('');
-              mutation.mutate({ kind: 'submit', week: data.week });
-            }}>{t('submit')}</Button>
-          </div>
         </>}
       </section>
       {profile.data?.permissions.includes('timesheets:approve') && <TimesheetReview />}

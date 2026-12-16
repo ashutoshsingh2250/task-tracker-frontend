@@ -21,7 +21,7 @@ async function login(page: Page, baseURL: string, permissions: string[]) {
   } }));
 }
 
-test('logs, edits, removes and submits time against the selected past week', async ({ page, baseURL }) => {
+test('logs, edits, removes and submits time against the selected past week', async ({ page, baseURL }, testInfo) => {
   await login(page, baseURL!, ['timesheets:read', 'tasks:read']);
   let entries: TimeEntryResponse[] = [];
   await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [task], nextCursor: null } }));
@@ -63,6 +63,8 @@ test('logs, edits, removes and submits time against the selected past week', asy
   const monday = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Monday, December 7, 2026' }) });
   async function addEntry() {
     await monday.getByRole('button', { name: 'Add entry' }).click();
+    if (testInfo.project.name === 'mobile') await expect(page.getByRole('dialog')).toBeVisible();
+    else await expect(page.getByRole('dialog')).toHaveCount(0);
     await monday.getByLabel('Minutes', { exact: true }).fill('120');
     await monday.getByRole('combobox', { name: 'Task (optional)' }).selectOption(task.id);
     await monday.getByLabel('Note (optional)').fill('Inspected guards');
