@@ -47,11 +47,11 @@ const priorityGlyph: Record<Priority, string> = {
   urgent: '◆',
 };
 
-export function PriorityMark({ priority }: { priority: Priority }) {
+export function PriorityMark({ priority, label }: { priority: Priority; label?: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${priorityStyle[priority]}`}>
       <span aria-hidden="true" className="text-sm leading-none">{priorityGlyph[priority]}</span>
-      <span className="capitalize">{priority}</span>
+      <span className={label ? undefined : 'capitalize'}>{label ?? priority}</span>
     </span>
   );
 }

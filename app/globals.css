@@ -208,6 +208,7 @@ time {
 /* Shared workspace spacing and surfaces. */
 @layer components {
   .app-frame {
+    inline-size: 100%;
     max-inline-size: 90rem;
     margin-inline: auto;
     padding-inline: 16px;

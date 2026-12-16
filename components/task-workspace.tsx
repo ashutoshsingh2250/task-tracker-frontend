@@ -1,7 +1,8 @@
 'use client';
 
 import { ActionLink, Button } from './button';
-import { Feedback, PageHeader } from './page-surface';
+import { EmptyState, Feedback } from './page-surface';
+import { useAuthMe } from './use-auth-me';
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -17,19 +18,31 @@ function dueLabel(dueAt: string | null, format: ReturnType<typeof useTranslation
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(dueAt));
 }
 
-function TaskLink({ task }: { task: TaskSummaryResponse }) {
+function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; columns?: boolean }) {
   const t = useTranslations('Tasks');
   const category = task.status.category === 'DONE' ? 'done' : task.status.category === 'REVIEW' ? 'review' : task.status.category === 'IN_PROGRESS' ? 'progress' : 'todo';
+  const title = <Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link>;
+  const status = <StatusMark category={category}>{task.status.name}</StatusMark>;
+  const priority = <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />;
+  const due = <time className={task.overdue ? 'tabular-nums text-flagged sm:text-end' : 'tabular-nums text-ink-muted sm:text-end'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-2 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}{dueLabel(task.dueAt, t)}</time>;
+  if (columns) {
+    return <li className="border-b border-rule px-2 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_8rem_11rem] sm:items-center sm:gap-3">
+      {title}
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">{status}{priority}{due}</div>
+    </li>;
+  }
   return <li className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-2 py-2 text-sm hover:bg-surface sm:flex-nowrap">
-    <Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 basis-full break-words font-medium underline-offset-4 hover:underline sm:basis-auto sm:flex-1">{task.title}</Link>
-    <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} />
-    <span className="hidden sm:inline"><StatusMark category={category}>{task.status.name}</StatusMark></span>
-    <time className={task.overdue ? 'w-36 text-end tabular-nums text-flagged' : 'w-36 text-end tabular-nums text-ink-muted'} dateTime={task.dueAt ?? undefined}>{task.overdue ? `${t('overdue')}, ` : ''}{dueLabel(task.dueAt, t)}</time>
+    <span className="min-w-0 basis-full sm:basis-auto sm:flex-1">{title}</span>
+    {priority}
+    <span className="hidden sm:inline">{status}</span>
+    {due}
   </li>;
 }
 
 export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' | 'board' | 'calendar' }) {
   const t = useTranslations('Tasks');
+  const profile = useAuthMe();
+  const canCreate = profile.data?.permissions?.includes('tasks:write') === true;
   const queryClient = useQueryClient();
   const [layout, setLayout] = useState<'list' | 'board' | 'calendar'>(initialView);
   const [query, setQuery] = useState('');
@@ -40,6 +53,8 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarBounds = useMemo(() => calendarRange(calendarMonth), [calendarMonth]);
   const filters = useMemo(() => ({ q: query.trim() || undefined, priority: priority || undefined, sort, limit: '50', archived: 'exclude' as const }), [priority, query, sort]);
+  const filtersActive = query.trim().length > 0 || priority !== '' || sort !== '-createdAt';
+  const clearFilters = () => { setQuery(''); setPriority(''); setSort('-createdAt'); };
   const listQuery = useInfiniteQuery({
     queryKey: taskKeys.list(filters),
     queryFn: ({ pageParam }) => fetchTasks({ ...filters, cursor: pageParam ?? undefined }),
@@ -61,15 +76,26 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const calendarQuery = useQuery({ queryKey: taskKeys.calendar({ ...filters, dueFrom: calendarBounds.start, dueTo: calendarBounds.end }), queryFn: () => fetchTasks({ ...filters, dueFrom: calendarBounds.start, dueTo: calendarBounds.end, sort: 'dueAt' }), enabled: layout === 'calendar' });
   const statusesQuery = useQuery({ queryKey: taskKeys.statuses(), queryFn: () => fetchTaskBoard(filters).then((board) => board.columns.map((column) => column.status)), enabled: layout === 'board' });
 
+  const viewToggle = <div role="group" aria-label={t('view')} className="flex h-11 border border-rule">{(['list', 'board', 'calendar'] as const).map((value) => <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)} className={`min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${layout === value ? 'bg-primary text-on-primary' : 'bg-surface text-ink'}`}>{t(value)}</button>)}</div>;
+  const listItems = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
   return <div>
-    <PageHeader title={t('title')} description={t('intro')} actions={<ActionLink href="/tasks/new" variant="primary">{t('createTask')}</ActionLink>} />
-    <div className="grid items-end gap-3 border-b border-rule py-4 sm:grid-cols-[minmax(12rem,1fr)_11rem_12rem_auto]">
+    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="font-display text-title font-bold tracking-display [overflow-wrap:anywhere]">{t('title')}</h1>
+          {viewToggle}
+        </div>
+        <p className="mt-2 max-w-[70ch] text-secondary leading-6 text-ink-muted">{t('intro')}</p>
+      </div>
+      {canCreate && <ActionLink href="/tasks/new" variant="primary">{t('createTask')}</ActionLink>}
+    </header>
+    <div className="grid items-end gap-3 border-b border-rule py-4 sm:grid-cols-[minmax(0,1fr)_11rem_12rem_auto]">
       <label className="grid gap-1 text-sm">{t('search')}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} className="form-control h-11 w-full" /></label>
       <label className="grid gap-1 text-sm">{t('priority')}<select value={priority} onChange={(event) => setPriority(event.target.value as typeof priority)} className="form-control h-11"><option value="">{t('allPriorities')}</option>{(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const).map((value) => <option key={value} value={value}>{t(`priority_${value}`)}</option>)}</select></label>
       <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>
-      <div role="group" aria-label={t('view')} className="flex h-11 border border-rule">{(['list', 'board', 'calendar'] as const).map((value) => <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)} className={`min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${layout === value ? 'bg-primary text-on-primary' : 'bg-surface text-ink'}`}>{t(value)}</button>)}</div>
+      {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
     </div>
-    {layout === 'list' && <section aria-label={t('list')} className="mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:flex"><span className="flex-1">{t('task')}</span><span className="w-24">{t('priority')}</span><span className="w-36 text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listQuery.data.pages.flatMap((page) => page.items).length ? <ul>{listQuery.data.pages.flatMap((page) => page.items).map((task) => <TaskLink key={task.id} task={task} />)}</ul> : <Feedback tone="empty" className="mt-4">{t('empty')}</Feedback>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
+    {layout === 'list' && <section aria-label={t('list')} className="mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_8rem_11rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{listItems.map((task) => <TaskLink key={task.id} task={task} columns />)}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink href="/tasks/new" variant="primary">{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
     {layout === 'board' && <><div className="mt-4 flex items-center justify-between gap-3 md:hidden"><Button data-testid="board-next-columns" onClick={() => setBoardColumnOffset((offset) => Math.min(offset + 1, Math.max(0, (boardQuery.data?.columns.length ?? 1) - 1)))}>{t('nextColumn')}</Button><span className="text-sm text-ink-muted">{boardQuery.data?.columns.length ? `${boardColumnOffset + 1} / ${boardQuery.data.columns.length}` : ''}</span></div><section data-testid="board-viewport" aria-label={t('board')} className="mt-3 -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">{boardMoveError && <p role="alert" className="w-full flex-none border-s-2 border-flagged bg-surface px-4 py-3 text-sm sm:col-span-full">{t('moveFailed')}</p>}{boardQuery.isPending || statusesQuery.isPending ? <p className="text-sm text-ink-muted">{t('loading')}</p> : boardQuery.isError ? <ErrorNotice error={boardQuery.error} /> : statusesQuery.isError ? <ErrorNotice error={statusesQuery.error} /> : boardQuery.data.columns.map((column, index) => <div key={column.status.id} className={`w-[min(84vw,24rem)] flex-none snap-start sm:w-auto sm:min-w-0 ${index === boardColumnOffset ? '' : 'max-sm:hidden'}`}><BoardColumn column={column} boardFilters={filters} movePending={moveMutation.isPending} onMove={(task, statusId, afterTaskId) => moveMutation.mutate({ taskId: task.id, statusId, afterTaskId, version: task.version })} onLoadMore={async (statusId, cursor) => {
       const key = taskKeys.boardColumn(statusId, cursor, '50');
       const page = await queryClient.fetchQuery({ queryKey: key, queryFn: () => fetchTaskBoardColumn(statusId, { cursor, limit: '50' }) });
