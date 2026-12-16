@@ -114,7 +114,7 @@ test('Team requires explicit requests for sensitive attendance details and revie
   });
   await page.route('**/api/v1/attendance/punches/punch-1/selfie', async (route) => {
     selfieRequests += 1;
-    await route.fulfill({ json: { url: 'https://files.example.test/signed-selfie', expiresAt: '2026-12-16T09:01:00.000Z' } });
+    await route.fulfill({ json: { url: 'https://files.example.test/signed-selfie', expiresAt: '2030-12-16T09:01:00.000Z' } });
   });
   await page.route('**/api/v1/attendance/punches/punch-1/review', async (route) => {
     expect(route.request().postDataJSON()).toEqual({ decision: 'ACKNOWLEDGED', comment: 'Reviewed on site' });
