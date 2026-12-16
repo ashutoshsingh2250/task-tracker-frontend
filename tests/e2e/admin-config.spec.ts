@@ -40,3 +40,14 @@ test('admin setup can choose a map point on mobile', async ({ page }) => {
   await expect(page.getByLabel('Latitude')).toHaveValue('18.5204');
   await expect(page.getByLabel('Longitude')).toHaveValue('73.8567');
 });
+
+test('attendance policy names the selected site and an inherited override', async ({ page }) => {
+  await mockAdminApi(page);
+  await page.goto('/admin/settings');
+  await page.getByRole('button', { name: 'Attendance policy' }).click();
+  await expect(page.getByText('Choose a site to review its override.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Site', exact: true }).selectOption('site-1');
+  await expect(page.getByText('Selected site: North Site')).toBeVisible();
+  await expect(page.getByText('Inherited from the tenant policy.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tenant attendance policy' })).toBeVisible();
+});
