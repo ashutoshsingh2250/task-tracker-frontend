@@ -10,8 +10,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { leaveTypeName, useLeaveBalances } from '../leave/api';
 import { SlideTrack } from '../../components/slide-track';
 import { ApiError, apiRequest } from '../../lib/api/http';
-import type { AttendanceDayResponse, MyContextResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, TodayResponse } from '../../lib/api/generated/types.gen';
+import type { AttendanceDayResponse, MyContextResponse, MyScheduleResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, TodayResponse } from '../../lib/api/generated/types.gen';
 import { enqueuePunch, listQueuedPunches, readQueueDevice, removeQueuedPunches, saveQueueSequence, signQueuedPunch, type QueuedPunch } from '../../lib/offline-punch-queue';
+import { AttendanceTimeline } from './attendance-timeline';
 
 type TodayData = Omit<TodayResponse, 'punchState'> & {
   punchState: (Pick<AttendanceDayResponse, 'status' | 'workedMinutes' | 'firstIn' | 'lastOut'> & { lastOut: string | null }) | null;
@@ -94,7 +95,10 @@ export function TodayScreen() {
       if (refused) setProblem(t('syncNeedsReview', { count: refused }));
       else if (synced) setNotice(t('syncComplete', { count: synced }));
       await refreshQueue();
-      if (synced) void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+      if (synced) {
+        void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+        void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
+      }
     } catch (error) {
       setProblem(t('syncFailed', { detail: error instanceof ApiError ? error.message : t('connectionError') }));
       await refreshQueue();
@@ -119,6 +123,7 @@ export function TodayScreen() {
 
   const leaveBalances = useLeaveBalances();
   const todayQuery = useQuery({ queryKey: ['reports', 'today'], queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
+  const scheduleQuery = useQuery({ queryKey: ['attendance', 'my-schedule'], queryFn: () => apiRequest<MyScheduleResponse>('/api/v1/attendance/me/schedule') });
   const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
   const punchMutation = useMutation({
     mutationFn: async (type: 'IN' | 'OUT') => {
@@ -150,6 +155,7 @@ export function TodayScreen() {
         ? t('punchRejected', { reason: result.punch.rejectionReason ?? t('unknownReason') })
         : t('punchSaved', { type: result.punch.type === 'IN' ? t('checkIn') : t('checkOut'), time: format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone }) }));
       void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+      void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
     },
     onError: (error: unknown) => {
       setNotice('');
@@ -179,6 +185,7 @@ export function TodayScreen() {
         <section aria-labelledby="attendance-heading" className="min-w-0">
           <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h2 id="attendance-heading" className="section-title">{t('attendance')}</h2><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
           <div className="py-5">{data.punchState?.firstIn ? <p className="font-display text-2xl font-semibold">{openSession ? t('inSince', { time: time(data.punchState.firstIn) }) : t('lastIn', { time: time(data.punchState.firstIn) })}</p> : <p className="font-display text-2xl font-semibold">{t('notPunched')}</p>}{data.punchState?.lastOut && !openSession && <p className="mt-1 text-sm text-ink-muted">{t('lastOut', { time: time(data.punchState.lastOut) })}</p>}</div>
+          {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
           {context.geofences.length === 0 && <p className="mb-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
           <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); punchMutation.mutate(nextAction); }} />
           {problem && <Feedback tone="error" className="mt-3">{problem}</Feedback>}

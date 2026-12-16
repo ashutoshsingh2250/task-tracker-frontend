@@ -1550,6 +1550,57 @@ export type RegisterPage = {
     nextCursor: string | null;
 };
 
+export type MyScheduleShiftResponse = {
+    id: string;
+    name: string;
+    /**
+     * Local time at the employee's site.
+     */
+    startTime: string;
+    /**
+     * Local time at the employee's site; earlier than startTime means next day.
+     */
+    endTime: string;
+    breakMinutes: number;
+    graceMinutes: number;
+    workingDays: Array<'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN'>;
+};
+
+export type MyScheduleDayResponse = {
+    status: string;
+    firstIn: string | null;
+    lastOut: string | null;
+    workedMinutes: number;
+};
+
+export type MySchedulePunchResponse = {
+    id: string;
+    type: 'IN' | 'OUT';
+    occurredAt: string;
+    status: 'ACCEPTED' | 'FLAGGED' | 'REJECTED';
+    flags: Array<string>;
+};
+
+export type MyScheduleResponse = {
+    workDate: string;
+    /**
+     * IANA timezone used for workDate and shift times.
+     */
+    timezone: string;
+    /**
+     * Null when no shift assignment covers this work date.
+     */
+    shift: MyScheduleShiftResponse | null;
+    /**
+     * The signed-in user's stored attendance summary for this work date.
+     */
+    day: MyScheduleDayResponse | null;
+    /**
+     * The signed-in user's punches for this work date, without location or device data.
+     */
+    punches: Array<MySchedulePunchResponse>;
+};
+
 export type SiteRefResponse = {
     id: string;
     name: string;
@@ -4723,6 +4774,22 @@ export type AttendanceViewsControllerRegisterResponses = {
 };
 
 export type AttendanceViewsControllerRegisterResponse = AttendanceViewsControllerRegisterResponses[keyof AttendanceViewsControllerRegisterResponses];
+
+export type AttendanceViewsControllerMyScheduleData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/attendance/me/schedule';
+};
+
+export type AttendanceViewsControllerMyScheduleResponses = {
+    /**
+     * The signed-in user's shift and attendance timeline for today's site-local work date. Punches include no location or device data.
+     */
+    200: MyScheduleResponse;
+};
+
+export type AttendanceViewsControllerMyScheduleResponse = AttendanceViewsControllerMyScheduleResponses[keyof AttendanceViewsControllerMyScheduleResponses];
 
 export type AttendanceViewsControllerFlaggedPunchesData = {
     body?: never;

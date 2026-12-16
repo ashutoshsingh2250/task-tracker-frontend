@@ -1,0 +1,55 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import type { MyScheduleResponse } from '../../lib/api/generated/types.gen';
+import { Feedback } from '../../components/page-surface';
+import { timelinePunches, timelineShiftBand, type TimelinePunchTone } from './timeline';
+
+const markerTone: Record<TimelinePunchTone, string> = {
+  in: 'bg-in-field',
+  out: 'bg-ink',
+  late: 'bg-late',
+  flagged: 'bg-flagged',
+};
+
+function statusLabel(status: string, t: ReturnType<typeof useTranslations<'Today'>>) {
+  if (status === 'FLAGGED') return t('timelineFlagged');
+  if (status === 'REJECTED') return t('timelineRejected');
+  return t('timelineAccepted');
+}
+
+export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse }) {
+  const t = useTranslations('Today');
+  const format = useFormatter();
+  const markers = timelinePunches(schedule);
+  const band = timelineShiftBand(schedule);
+  const localTime = (value: string) => format.dateTime(new Date(value), {
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: schedule.timezone,
+  });
+
+  return <section aria-labelledby="shift-timeline-heading" className="mt-6">
+    <h3 id="shift-timeline-heading" className="mb-2 text-secondary font-bold">{t('shiftTimeline')}</h3>
+    {schedule.shift
+      ? <p className="text-meta text-ink-muted">{t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}{schedule.shift.breakMinutes > 0 ? `, ${t('shiftBreak', { count: schedule.shift.breakMinutes })}` : ''}</p>
+      : <p className="text-meta text-ink-muted">{t('noShift')}</p>}
+    <div role="img" aria-label={t('timelineAccessible', { count: markers.length })} className="relative mt-3 h-10 overflow-hidden border border-rule bg-surface">
+      {band && <span aria-hidden="true" className="absolute inset-y-0 bg-ink-muted/20" style={band} />}
+      {markers.map((marker) => <span
+        key={marker.id}
+        aria-hidden="true"
+        className={`absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 ${marker.tone === 'flagged' ? `h-3 w-3 ${markerTone[marker.tone]}` : `h-7 w-0.5 ${markerTone[marker.tone]}`}`}
+        style={{ left: `${marker.position}%` }}
+      />)}
+    </div>
+    {schedule.shift && <div className="mt-1 flex justify-between gap-3 text-meta tabular-nums text-ink-muted"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>}
+    {markers.length === 0 ? <Feedback tone="empty" className="mt-3">{t('noTimelinePunches')}</Feedback> : <ul aria-label={t('timelinePunchList')} className="ruled-list mt-3">
+      {markers.map((marker) => <li key={marker.id} className="flex min-h-11 items-center justify-between gap-3 py-2 text-secondary">
+        <span className="flex min-w-0 items-center gap-2">
+          <span aria-hidden="true" className={`h-3 w-3 shrink-0 ${markerTone[marker.tone]}`} />
+          <span>{t(marker.type === 'IN' ? 'checkIn' : 'checkOut')}</span>
+        </span>
+        <span className="shrink-0 text-meta tabular-nums text-ink-muted">{localTime(marker.occurredAt)}, {statusLabel(marker.status, t)}</span>
+      </li>)}
+    </ul>}
+  </section>;
+}

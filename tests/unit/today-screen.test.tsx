@@ -27,6 +27,12 @@ const context = {
   managerName: null,
   geofences: [{ id: 'fence-1', name: 'Main site', center: { lat: 18.52, lng: 73.85 }, radiusM: 200 }],
 };
+const schedule = {
+  workDate: '2026-12-13', timezone: 'Asia/Kolkata',
+  shift: { id: 'shift-1', name: 'Day shift', startTime: '09:00', endTime: '17:00', breakMinutes: 30, graceMinutes: 10, workingDays: ['SUN'] },
+  day: null,
+  punches: [{ id: 'punch-1', type: 'IN' as const, occurredAt: '2026-12-13T03:35:00.000Z', status: 'ACCEPTED' as const, flags: [] }],
+};
 function response(data: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } }));
 }
@@ -42,6 +48,7 @@ describe('TodayScreen', () => {
     fetchMock.mockImplementation((input) => {
       if (String(input).includes('/reports/today')) return response(today);
       if (String(input).includes('/leave/balances/mine')) return response(leave);
+      if (String(input).includes('/attendance/me/schedule')) return response(schedule);
       return response(context);
     });
     renderToday();
@@ -50,6 +57,9 @@ describe('TodayScreen', () => {
     expect(screen.getByText('Check loading bay')).toBeVisible();
     expect(await screen.findByText('9 days available')).toBeVisible();
     expect(screen.getByText('2 flagged punches need review')).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Shift timeline' })).toBeVisible();
+    expect(screen.getByText(/Day shift, 09:00–17:00/)).toBeVisible();
+    expect(screen.getByText('check-in')).toBeVisible();
     expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
   });
 
@@ -65,6 +75,7 @@ describe('TodayScreen', () => {
       if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
       if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
       return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
     });
@@ -73,7 +84,7 @@ describe('TodayScreen', () => {
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('status')).toHaveTextContent('Recorded check-in at 07:30.');
+    expect(await screen.findByText('Recorded check-in at 07:30.')).toBeVisible();
     const postCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
     expect(postCall?.[0]).toBe('/api/v1/attendance/punch');
     const payload = JSON.parse(String(postCall?.[1]?.body));
@@ -96,6 +107,7 @@ describe('TodayScreen', () => {
       if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
       if (String(input).includes('/attendance/punches/sync')) {
         const request = JSON.parse(String(init?.body));
         return response({ results: request.items.map((item: { idempotencyKey: string }) => ({ idempotencyKey: item.idempotencyKey, replayed: false, punch: { type: 'IN', status: 'FLAGGED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {} })) });

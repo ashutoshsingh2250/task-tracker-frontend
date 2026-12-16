@@ -4262,6 +4262,32 @@
         ]
       }
     },
+    "/api/v1/attendance/me/schedule": {
+      "get": {
+        "operationId": "AttendanceViewsController_mySchedule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The signed-in user's shift and attendance timeline for today's site-local work date. Punches include no location or device data.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyScheduleResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-tt_session": []
+          }
+        ],
+        "tags": [
+          "attendance"
+        ]
+      }
+    },
     "/api/v1/attendance/flagged-punches": {
       "get": {
         "operationId": "AttendanceViewsController_flaggedPunches",
@@ -11787,6 +11813,173 @@
         "required": [
           "items",
           "nextCursor"
+        ]
+      },
+      "MyScheduleShiftResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "09:00",
+            "description": "Local time at the employee's site."
+          },
+          "endTime": {
+            "type": "string",
+            "example": "18:00",
+            "description": "Local time at the employee's site; earlier than startTime means next day."
+          },
+          "breakMinutes": {
+            "type": "number"
+          },
+          "graceMinutes": {
+            "type": "number"
+          },
+          "workingDays": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI",
+                "SAT",
+                "SUN"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "startTime",
+          "endTime",
+          "breakMinutes",
+          "graceMinutes",
+          "workingDays"
+        ]
+      },
+      "MyScheduleDayResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "firstIn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastOut": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "workedMinutes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "firstIn",
+          "lastOut",
+          "workedMinutes"
+        ]
+      },
+      "MySchedulePunchResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT"
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "FLAGGED",
+              "REJECTED"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "status",
+          "flags"
+        ]
+      },
+      "MyScheduleResponse": {
+        "type": "object",
+        "properties": {
+          "workDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone used for workDate and shift times."
+          },
+          "shift": {
+            "nullable": true,
+            "description": "Null when no shift assignment covers this work date.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyScheduleShiftResponse"
+              }
+            ]
+          },
+          "day": {
+            "nullable": true,
+            "description": "The signed-in user's stored attendance summary for this work date.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyScheduleDayResponse"
+              }
+            ]
+          },
+          "punches": {
+            "description": "The signed-in user's punches for this work date, without location or device data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MySchedulePunchResponse"
+            }
+          }
+        },
+        "required": [
+          "workDate",
+          "timezone",
+          "shift",
+          "day",
+          "punches"
         ]
       },
       "SiteRefResponse": {

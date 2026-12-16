@@ -13,6 +13,11 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
     asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
   } }));
+  await page.route('**/api/v1/attendance/me/schedule', (route) => route.fulfill({ json: {
+    workDate: '2026-12-14', timezone: 'UTC',
+    shift: { id: 'shift-1', name: 'Day shift', startTime: '09:00', endTime: '17:00', breakMinutes: 30, graceMinutes: 10, workingDays: ['MON'] },
+    day: null, punches: [{ id: 'punch-1', type: 'IN', occurredAt: '2026-12-14T09:05:00.000Z', status: 'ACCEPTED', flags: [] }],
+  } }));
   await page.route('**/api/v1/leave/balances/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/sites?**', (route) => route.fulfill({ json: { items: [{ id: 'site-1', name: 'North site', timezone: 'UTC' }], nextCursor: null } }));
   await page.route('**/api/v1/sites/site-1/geofences**', (route) => route.fulfill({ json: { items: [{ id: 'fence-1', name: 'Main gate', active: true }], nextCursor: null } }));
@@ -65,6 +70,17 @@ test('the app root opens the Today workspace instead of a placeholder', async ({
   await page.goto('/');
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+});
+
+test('Today displays the shift timeline without narrow viewport overflow', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/today');
+  await expect(page.getByRole('heading', { name: 'Shift timeline' })).toBeVisible();
+  await expect(page.getByText('Day shift, 09:00–17:00')).toBeVisible();
+  for (const width of [360, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('keyboard users can skip the navigation and persist a theme across reloads', async ({ page, baseURL }) => {
