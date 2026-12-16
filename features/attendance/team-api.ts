@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../lib/api/http';
 import type {
-  CreateShiftDto, FlaggedPunchPage, LiveBoardPage, PunchReviewResultResponse, RegisterPage, ReviewPunchDto,
-  ShiftPage, ShiftResponse,
+  CreateShiftDto, FlaggedPunchPage, LiveBoardPage, PendingRegularizationPage, PunchReviewResultResponse,
+  RegularizationDecisionResponse, RegisterPage, ReviewPunchDto, ShiftPage, ShiftResponse,
 } from '../../lib/api/generated/types.gen';
 
 export const teamKeys = {
@@ -50,6 +50,25 @@ export function useFlaggedPunches(enabled: boolean) {
 
 export function reviewPunch(punchId: string, body: ReviewPunchDto) {
   return apiRequest<PunchReviewResultResponse>(`/api/v1/attendance/punches/${encodeURIComponent(punchId)}/review`, { method: 'POST', body });
+}
+
+export const regularizationKeys = {
+  pending: ['attendance', 'regularization', 'pending'] as const,
+  mine: ['attendance', 'regularization', 'mine'] as const,
+};
+
+export function usePendingRegularizations(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: regularizationKeys.pending,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => apiRequest<PendingRegularizationPage>(`/api/v1/attendance/regularization-requests/pending${pageQuery(pageParam)}`),
+    getNextPageParam: (page) => page.nextCursor,
+    enabled,
+  });
+}
+
+export function decideRegularization(requestId: string, action: 'approve' | 'reject', body: { comment?: string }) {
+  return apiRequest<RegularizationDecisionResponse>(`/api/v1/attendance/regularization-requests/${encodeURIComponent(requestId)}/${action}`, { method: 'POST', body });
 }
 
 export const shiftKeys = {

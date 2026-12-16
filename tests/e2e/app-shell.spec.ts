@@ -89,6 +89,7 @@ test('keyboard users can skip the navigation and persist a theme across reloads'
 });
 
 test('Team shows scoped attendance views and requires a review note before resolving a flagged punch', async ({ page, baseURL }) => {
+  let correctionPending = true;
   await mockWorkspace(page, baseURL!, ['attendance:read', 'attendance:approve'], [{
     scope: 'TENANT', permissions: ['attendance:read', 'attendance:approve'],
   }]);
@@ -105,6 +106,21 @@ test('Team shows scoped attendance views and requires a review note before resol
     expect(route.request().postDataJSON()).toEqual({ decision: 'ACKNOWLEDGED', comment: 'Reviewed on site' });
     await route.fulfill({ json: { review: { id: 'review-1', punchId: 'punch-1', userId: 'user-2', reviewerId: 'user-1', decision: 'ACKNOWLEDGED', comment: 'Reviewed on site', createdAt: '2026-12-14T09:00:00.000Z' }, day: null } });
   });
+  await page.route('**/api/v1/attendance/regularization-requests/pending**', (route) => route.fulfill({ json: {
+    items: correctionPending ? [{
+      id: 'correction-1', userId: 'user-2', workDate: '2026-12-14', correctionType: 'WRONG_TIMES',
+      proposedIn: '2026-12-14T08:00:00.000Z', proposedOut: '2026-12-14T17:00:00.000Z', reason: 'Corrected after supervisor review',
+      status: 'PENDING', reviewerId: null, reviewedAt: null, reviewComment: null, supersededByRequestId: null,
+      createdAt: '2026-12-14T09:00:00.000Z', updatedAt: '2026-12-14T09:00:00.000Z',
+      requester: { id: 'user-2', name: 'Ravi Kumar', employeeCode: 'E-2' }, supersedesRequestId: 'earlier-correction',
+      punches: [], day: null,
+    }] : [], nextCursor: null,
+  } }));
+  await page.route('**/api/v1/attendance/regularization-requests/correction-1/approve', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ comment: 'Verified against roster' });
+    correctionPending = false;
+    await route.fulfill({ json: { request: { id: 'correction-1', userId: 'user-2', workDate: '2026-12-14', correctionType: 'WRONG_TIMES', proposedIn: '2026-12-14T08:00:00.000Z', proposedOut: '2026-12-14T17:00:00.000Z', reason: 'Corrected after supervisor review', status: 'APPROVED', reviewerId: 'user-1', reviewedAt: '2026-12-16T09:00:00.000Z', reviewComment: 'Verified against roster', supersededByRequestId: null, createdAt: '2026-12-14T09:00:00.000Z', updatedAt: '2026-12-16T09:00:00.000Z' }, day: null } });
+  });
   await page.goto('/team');
   await expect(page.getByRole('heading', { level: 1, name: 'Team attendance' })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
@@ -120,6 +136,13 @@ test('Team shows scoped attendance views and requires a review note before resol
   await comment.fill('Reviewed on site');
   await acknowledge.click();
   await expect(page.getByRole('status').filter({ hasText: 'Punch acknowledged.' })).toBeVisible();
+  const approveCorrection = page.getByRole('button', { name: 'Approve correction' });
+  await expect(approveCorrection).toBeDisabled();
+  await page.getByLabel('I confirm replacing the existing correction').check();
+  await page.getByLabel('Decision note (optional for approval)').fill('Verified against roster');
+  await approveCorrection.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Attendance correction approved.' })).toBeVisible();
+  await expect(page.getByText('No attendance corrections are waiting for review.')).toBeVisible();
   for (const width of [360, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

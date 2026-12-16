@@ -104,6 +104,9 @@ test("login, MFA, consent, and authenticated return work as one journey", async 
     if (path === "/api/v1/auth/consent") { expect(route.request().method()).toBe("POST"); expect(route.request().postDataJSON()).toEqual({ consentVersion: "phase1-attendance-1" }); consentRecorded = true; return route.fulfill({ status: 204 }); }
     if (path === "/api/v1/auth/session") return route.fulfill({ status: mfaVerified ? 200 : 403, contentType: mfaVerified ? "application/json" : "application/problem+json", body: mfaVerified ? JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) : JSON.stringify({ title: "MFA required" }) });
     if (path === "/api/v1/auth/me") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: [], grants: [] }) });
+    if (path === "/api/v1/reports/today") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ asOf: "2026-12-16T08:00:00Z", date: "2026-12-16", punchState: null, flaggedCount: 0, dueTasks: [], leave: [] }) });
+    if (path === "/api/v1/leave/balances/mine") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) });
+    if (path === "/api/v1/users/me/context") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ site: null, team: null, managerName: null, geofences: [] }) });
     if (path === "/api/v1/auth/logout") return route.fulfill({ status: 204 });
     return route.fulfill({ status: consentRecorded ? 200 : 403, contentType: "application/json", body: "{}" });
   });
@@ -121,8 +124,8 @@ test("login, MFA, consent, and authenticated return work as one journey", async 
   await expect(page.getByRole("heading", { name: "How attendance data is used" })).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
-  await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
+  await expect(page).toHaveURL("http://localhost:3000/today");
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Set up multi-factor authentication" })).toHaveCount(0);
   expect(mfaVerified).toBe(true);
   expect(consentRecorded).toBe(true);

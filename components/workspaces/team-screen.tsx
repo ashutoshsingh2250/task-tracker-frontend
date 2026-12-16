@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { reviewPunch, teamKeys, useAttendanceRegister, useFlaggedPunches, useLiveBoard } from '../../features/attendance/team-api';
+import { decideRegularization, regularizationKeys, reviewPunch, teamKeys, useAttendanceRegister, useFlaggedPunches, useLiveBoard, usePendingRegularizations } from '../../features/attendance/team-api';
 import type { RegisterEntryResponse as RegisterRow } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
@@ -33,7 +33,10 @@ export function TeamScreen() {
   const profile = useAuthMe();
   const canReview = profile.data?.permissions.includes('attendance:approve') === true;
   const flags = useFlaggedPunches(canReview);
+  const corrections = usePendingRegularizations(canReview);
   const [comment, setComment] = useState<Record<string, string>>({});
+  const [correctionComment, setCorrectionComment] = useState<Record<string, string>>({});
+  const [confirmReplace, setConfirmReplace] = useState<Record<string, boolean>>({});
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const review = useMutation({
@@ -53,10 +56,31 @@ export function TeamScreen() {
       setFeedback('');
     },
   });
+  const decideCorrection = useMutation({
+    mutationFn: ({ requestId, action }: { requestId: string; action: 'approve' | 'reject' }) => {
+      const note = correctionComment[requestId]?.trim() ?? '';
+      return decideRegularization(requestId, action, action === 'reject' || note ? { comment: note } : {});
+    },
+    onSuccess: async (_, variables) => {
+      setCorrectionComment((current) => ({ ...current, [variables.requestId]: '' }));
+      setConfirmReplace((current) => ({ ...current, [variables.requestId]: false }));
+      setFeedback(t(variables.action === 'approve' ? 'correctionApproved' : 'correctionRejected'));
+      setError('');
+      await Promise.all([
+        client.invalidateQueries({ queryKey: regularizationKeys.pending }),
+        client.invalidateQueries({ queryKey: teamKeys.all }),
+      ]);
+    },
+    onError: (cause) => {
+      setError(cause instanceof ApiError && cause.status === 409 ? t('staleReview') : t('requestError'));
+      setFeedback('');
+    },
+  });
 
   const boardItems = board.data?.pages.flatMap((page) => page.items) ?? [];
   const registerItems = register.data?.pages.flatMap((page) => page.items) ?? [];
   const flaggedItems = flags.data?.pages.flatMap((page) => page.items) ?? [];
+  const correctionItems = corrections.data?.pages.flatMap((page) => page.items) ?? [];
   const registerByDate = new Map<string, RegisterRow[]>();
   for (const row of registerItems) registerByDate.set(row.workDate, [...(registerByDate.get(row.workDate) ?? []), row]);
 
@@ -105,6 +129,17 @@ export function TeamScreen() {
           <div className="grid content-start gap-2"><label className="grid gap-1 text-meta font-semibold">{t('reviewComment')}<input className="min-h-11 rounded-panel border border-rule bg-surface px-3 text-secondary" maxLength={500} minLength={3} value={comment[punch.id] ?? ''} onChange={(event) => setComment((current) => ({ ...current, [punch.id]: event.target.value }))} /></label><div className="flex flex-wrap gap-2"><Button variant="primary" disabled={review.isPending || (comment[punch.id]?.trim().length ?? 0) < 3} onClick={() => review.mutate({ punchId: punch.id, decision: 'ACKNOWLEDGED' })}>{t('acknowledge')}</Button><Button variant="danger" disabled={review.isPending || (comment[punch.id]?.trim().length ?? 0) < 3} onClick={() => review.mutate({ punchId: punch.id, decision: 'REJECTED' })}>{t('reject')}</Button></div></div>
         </li>)}
         {flags.hasNextPage && <li className="py-3"><Button disabled={flags.isFetchingNextPage} onClick={() => void flags.fetchNextPage()}>{t('loadMore')}</Button></li>}
+      </ul>}
+    </section>
+
+    <section className="mt-8" aria-labelledby="team-corrections-heading">
+      <h2 id="team-corrections-heading" className="mb-3 text-section font-bold">{t('corrections')}</h2>
+      {!canReview ? <Feedback tone="empty">{t('reviewUnavailable')}</Feedback> : corrections.isPending ? <Feedback>{t('loading')}</Feedback> : corrections.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : correctionItems.length === 0 ? <Feedback tone="empty">{t('noCorrections')}</Feedback> : <ul className="ruled-list">
+        {correctionItems.map((request) => <li key={request.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
+          <div className="min-w-0"><p className="font-semibold">{request.requester.name}, {format.dateTime(new Date(`${request.workDate}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' })}</p><p className="mt-1 text-secondary">{t(`correction_${request.correctionType}`)}</p><p className="mt-1 break-words text-secondary">{t('reasonLabel')} {request.reason}</p><p className="mt-2 text-meta text-ink-muted">{t('proposedTimes', { start: format.dateTime(new Date(request.proposedIn), { timeStyle: 'short', hourCycle: 'h23' }), end: format.dateTime(new Date(request.proposedOut), { timeStyle: 'short', hourCycle: 'h23' }) })}</p><p className="mt-2 text-meta text-ink-muted">{t('punchesOnDate', { count: request.punches.length })}</p>{request.supersedesRequestId && <Feedback tone="error" className="mt-3">{t('supersedesWarning')}</Feedback>}</div>
+          <div className="grid content-start gap-2"><label className="grid gap-1 text-meta font-semibold">{t('correctionComment')}<textarea className="min-h-20 rounded-panel border border-rule bg-surface p-3 text-secondary" maxLength={500} value={correctionComment[request.id] ?? ''} onChange={(event) => setCorrectionComment((current) => ({ ...current, [request.id]: event.target.value }))} /></label>{request.supersedesRequestId && <label className="flex min-h-11 items-center gap-2 text-meta"><input type="checkbox" checked={confirmReplace[request.id] ?? false} onChange={(event) => setConfirmReplace((current) => ({ ...current, [request.id]: event.target.checked }))} />{t('confirmReplace')}</label>}<div className="flex flex-wrap gap-2"><Button variant="primary" disabled={decideCorrection.isPending || (Boolean(request.supersedesRequestId) && !confirmReplace[request.id])} onClick={() => decideCorrection.mutate({ requestId: request.id, action: 'approve' })}>{t('approveCorrection')}</Button><Button variant="danger" disabled={decideCorrection.isPending || (correctionComment[request.id]?.trim().length ?? 0) < 3} onClick={() => decideCorrection.mutate({ requestId: request.id, action: 'reject' })}>{t('rejectCorrection')}</Button></div></div>
+        </li>)}
+        {corrections.hasNextPage && <li className="py-3"><Button disabled={corrections.isFetchingNextPage} onClick={() => void corrections.fetchNextPage()}>{t('loadMore')}</Button></li>}
       </ul>}
     </section>
   </>;
