@@ -708,7 +708,11 @@
     "everyDays": "हर {count} दिन",
     "cancel": "रद्द करें",
     "scheduleCancelled": "रिपोर्ट शेड्यूल रद्द कर दिया गया है।",
-    "noSchedules": "कोई शेड्यूल की गई रिपोर्ट नहीं है।"
+    "noSchedules": "कोई शेड्यूल की गई रिपोर्ट नहीं है।",
+    "filters": "फ़िल्टर",
+    "applyFilters": "रिपोर्ट देखें",
+    "statusReady": "तैयार",
+    "statusExpired": "डाउनलोड समाप्त हो गया"
   },
   "Audit": {
     "title": "ऑडिट लॉग",

@@ -708,7 +708,11 @@
     "everyDays": "Every {count} days",
     "cancel": "Cancel",
     "scheduleCancelled": "Report schedule cancelled.",
-    "noSchedules": "No scheduled reports."
+    "noSchedules": "No scheduled reports.",
+    "filters": "Filters",
+    "applyFilters": "Show report",
+    "statusReady": "Ready",
+    "statusExpired": "Download expired"
   },
   "Audit": {
     "title": "Audit log",

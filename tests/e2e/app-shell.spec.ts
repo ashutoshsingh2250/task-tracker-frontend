@@ -258,12 +258,14 @@ test('Tenant Admin sees setup completion only after adding ten people and assign
   await expect(page.getByRole('link', { name: 'Open Today to record a check-in' })).toHaveAttribute('href', '/today');
 });
 
-test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL }) => {
+test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL, isMobile }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/reports');
   await expect(page.getByText('Choose a valid date range or year.')).toBeVisible();
+  if (isMobile) await page.getByRole('button', { name: 'Filters' }).click();
   await page.getByLabel('From').fill('2026-12-01');
   await page.getByLabel('To').fill('2026-12-14');
+  if (isMobile) await page.getByRole('button', { name: 'Show report' }).click();
   const tableFrame = page.getByRole('region', { name: 'Attendance register' });
   await expect(tableFrame.getByRole('table')).toBeVisible();
   for (const width of [360, 768, 1280, 2560]) {
@@ -287,4 +289,65 @@ test('wide tables scroll locally without overflowing the shell at supported widt
       await expect(tableFrame).toBeFocused();
     }
   }
+});
+
+test('Reports switch filters, export states, and schedules without leaving the page', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!, ['reports:read']);
+  let exportPolls = 0;
+  let schedules: Array<{ id: string; type: string; format: string; intervalDays: number; nextRunAt: string }> = [];
+  await page.route('**/api/v1/reports/types/overdue-tasks**', (route) => route.fulfill({ json: {
+    title: 'Overdue tasks', context: null, headers: ['Task', 'Days late'], rows: [['Inspect the packing line', 3]],
+  } }));
+  await page.route('**/api/v1/reports/types/leave-balances**', (route) => route.fulfill({ json: {
+    title: 'Leave balances', context: '2026', headers: ['Person', 'Available'], rows: [['Asha', 10]],
+  } }));
+  await page.route('**/api/v1/reports/exports', async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toMatchObject({ type: 'overdue-tasks', format: 'CSV' });
+      await route.fulfill({ json: { id: 'export-1', status: 'QUEUED' } });
+      return;
+    }
+    await route.fulfill({ json: [
+      { id: 'export-1', reportType: 'overdue-tasks', format: 'CSV', status: 'QUEUED', createdAt: '2026-12-14T00:00:00.000Z' },
+      { id: 'export-2', reportType: 'overdue-tasks', format: 'PDF', status: 'FAILED', createdAt: '2026-12-14T00:00:00.000Z' },
+      { id: 'export-3', reportType: 'overdue-tasks', format: 'XLSX', status: 'READY', createdAt: '2026-12-14T00:00:00.000Z' },
+    ] });
+  });
+  await page.route('**/api/v1/reports/exports/export-1', async (route) => {
+    exportPolls += 1;
+    await route.fulfill({ json: { id: 'export-1', status: 'READY', url: 'https://files.example.test/report.csv', error: null } });
+  });
+  await page.route('**/api/v1/reports/exports/export-3', async (route) => {
+    await route.fulfill({ json: { id: 'export-3', status: 'READY', url: null, error: null } });
+  });
+  await page.route('**/api/v1/reports/schedules', async (route) => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      expect(body).toMatchObject({ type: 'leave-balances', format: 'CSV', intervalDays: 7 });
+      schedules = [{ id: 'schedule-1', type: 'leave-balances', format: 'CSV', intervalDays: body.intervalDays, nextRunAt: '2026-12-21T00:00:00.000Z' }];
+      await route.fulfill({ json: { id: 'schedule-1', nextRunAt: '2026-12-21T00:00:00.000Z' } });
+      return;
+    }
+    await route.fulfill({ json: schedules });
+  });
+  await page.route('**/api/v1/reports/schedules/schedule-1', async (route) => {
+    schedules = [];
+    await route.fulfill({ status: 204, body: '' });
+  });
+  await page.goto('/reports');
+  await page.getByLabel('Report', { exact: true }).selectOption('overdue-tasks');
+  await expect(page.getByRole('region', { name: 'Overdue tasks' }).getByRole('cell', { name: '3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', 'https://files.example.test/report.csv');
+  await expect(page.getByText('Export failed')).toBeVisible();
+  await expect(page.getByText('Download expired')).toBeVisible();
+  expect(exportPolls).toBeGreaterThan(0);
+  await page.getByLabel('Report', { exact: true }).selectOption('leave-balances');
+  await expect(page.getByRole('region', { name: 'Leave balances' }).getByRole('cell', { name: '10' })).toBeVisible();
+  await page.getByLabel('Every few days').fill('7');
+  await page.getByRole('button', { name: 'Schedule report' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Report schedule created.' })).toBeVisible();
+  await expect(page.getByText('Every 7 days')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('No scheduled reports.')).toBeVisible();
 });

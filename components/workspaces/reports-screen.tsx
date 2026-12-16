@@ -2,6 +2,7 @@
 
 import { Button } from '../button';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
+import { BottomSheet } from '../overlay';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
@@ -20,14 +21,34 @@ const labels: Record<ReportType, string> = {
   'timesheet-utilization': 'timesheetUtilization',
 };
 
+function useNarrowFilters() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return narrow;
+}
+
+function contextText(context: unknown) {
+  if (typeof context === 'string') return context;
+  if (!context || typeof context !== 'object') return '';
+  return Object.values(context).filter((value) => typeof value === 'string' || typeof value === 'number').map(String).join(' · ');
+}
+
 export function ReportsScreen() {
   const t = useTranslations('Reports');
   const queryClient = useQueryClient();
+  const narrow = useNarrowFilters();
   const [type, setType] = useState<ReportType>('attendance-register');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [intervalDays, setIntervalDays] = useState('30');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [problem, setProblem] = useState('');
   const params = useMemo<ReportParams>(() => {
@@ -44,47 +65,97 @@ export function ReportsScreen() {
   const exportMutation = useMutation({ mutationFn: (format: ExportFormat) => requestExport(type, format, params), onSuccess: async () => { setProblem(''); setNotice(t('exportQueued')); await queryClient.invalidateQueries({ queryKey: reportKeys.exports }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
   const scheduleMutation = useMutation({ mutationFn: () => createSchedule(type, 'CSV', Number(intervalDays), params), onSuccess: async () => { setProblem(''); setNotice(t('scheduleCreated')); await queryClient.invalidateQueries({ queryKey: reportKeys.schedules }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
   const cancelMutation = useMutation({ mutationFn: cancelSchedule, onSuccess: async () => { setNotice(t('scheduleCancelled')); await queryClient.invalidateQueries({ queryKey: reportKeys.schedules }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
+  const needsFilters = reportParamKeys[type].some((key) => key === 'from' || key === 'to' || key === 'year');
+  const windowText = params.from && params.to ? `${params.from} – ${params.to}` : params.year ? String(params.year) : '';
 
   useEffect(() => {
-    if (!exports.data) return;
-    const active = exports.data.some((item) => item.status === 'QUEUED' || item.status === 'RUNNING');
-    if (!active) return;
+    if (!exports.data?.some((item) => item.status === 'QUEUED' || item.status === 'RUNNING')) return;
     const timer = window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: reportKeys.exports }), 3000);
     return () => window.clearTimeout(timer);
   }, [exports.data, queryClient]);
 
+  function filters() {
+    return <>
+      {reportParamKeys[type].includes('from') && <DateInput label={t('from')} value={from} onChange={setFrom} />}
+      {reportParamKeys[type].includes('to') && <DateInput label={t('to')} value={to} onChange={setTo} />}
+      {reportParamKeys[type].includes('year') && <label className="text-sm font-semibold">{t('year')}<input type="number" min={2000} max={2100} value={year} onChange={(event) => setYear(event.target.value)} className="mt-2 form-control w-28" /></label>}
+    </>;
+  }
+
   return <div aria-labelledby="reports-title">
     <PageHeader id="reports-title" title={t('title')} description={t('description')} />
-    <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-label={t('report')} className="min-w-0">
-        <div className="flex flex-wrap items-end gap-3 border-b border-rule pb-5"><label className="min-w-56 flex-1 text-sm font-semibold">{t('report')}<select value={type} onChange={(event) => setType(event.target.value as ReportType)} className="mt-2 form-control w-full">{reportTypes.map((item) => <option key={item} value={item}>{t(labels[item])}</option>)}</select></label>{reportParamKeys[type].includes('from') && <DateInput label={t('from')} value={from} onChange={setFrom} />}{reportParamKeys[type].includes('to') && <DateInput label={t('to')} value={to} onChange={setTo} />}{reportParamKeys[type].includes('year') && <label className="text-sm font-semibold">{t('year')}<input type="number" min={2000} max={2100} value={year} onChange={(event) => setYear(event.target.value)} className="mt-2 form-control w-28" /></label>}</div>
-        {!valid && <p className="mt-4 text-sm text-ink-muted">{t('invalidRange')}</p>}
-        {report.isLoading && <Feedback className="mt-4">{t('loading')}</Feedback>}
-        {report.isError && <Feedback tone="error" className="mt-5">{errorMessage(report.error, t('requestError'))}</Feedback>}
-        {report.data && <div className="mt-6"><h2 className="section-title">{report.data.title}</h2>{report.data.context && <p className="mt-1 text-sm text-ink-muted">{String(report.data.context)}</p>}<TableFrame className="mt-4" label={report.data.title}><table className="w-full min-w-max border-collapse text-sm"><caption className="sr-only">{report.data.title}</caption><thead className="sticky top-0 bg-surface"><tr className="border-b border-rule text-start text-ink-muted">{report.data.headers.map((header) => <th key={header} scope="col" className="whitespace-nowrap px-3 py-3 text-start font-medium">{header}</th>)}</tr></thead><tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => <tr key={rowIndex} className="border-b border-rule last:border-0">{row.map((cell, cellIndex) => <td key={cellIndex} className="whitespace-nowrap px-3 py-3 tabular-nums">{String(cell ?? '—')}</td>)}</tr>) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody></table></TableFrame></div>}
-        <ExportPanel t={t} items={exports.data ?? []} onExport={(format) => exportMutation.mutate(format)} busy={exportMutation.isPending || !valid} />
-      </section>
-      <aside className="space-y-8 border-t border-rule pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"><SchedulePanel t={t} intervalDays={intervalDays} setIntervalDays={setIntervalDays} onCreate={() => scheduleMutation.mutate()} busy={scheduleMutation.isPending || !valid} /><section aria-labelledby="schedule-list-title"><h2 id="schedule-list-title" className="border-b border-rule pb-3 section-title">{t('scheduled')}</h2><ul className="divide-y divide-rule">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 text-xs underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul></section></aside>
-    </div>{(notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-6">{problem || notice}</Feedback>}
+    {(notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-4">{problem || notice}</Feedback>}
+    <div className="mt-6 flex flex-wrap items-end gap-3 border-b border-rule pb-5">
+      <div className="min-w-56 flex-1"><label htmlFor="report-type" className="text-sm font-semibold">{t('report')}</label><select id="report-type" value={type} onChange={(event) => setType(event.target.value as ReportType)} className="mt-2 form-control w-full">{reportTypes.map((item) => <option key={item} value={item}>{t(labels[item])}</option>)}</select></div>
+      {needsFilters && (narrow
+        ? <Button onClick={() => setFiltersOpen(true)}>{t('filters')}</Button>
+        : filters())}
+      <div role="group" aria-label={t('exports')} className="flex flex-wrap gap-2">
+        {formats.map((item) => <Button key={item} onClick={() => exportMutation.mutate(item)} disabled={exportMutation.isPending || !valid}>{t('exportFormat', { format: item })}</Button>)}
+      </div>
+    </div>
+    <p className="mt-3 text-sm text-ink-muted">{t(labels[type])}{windowText ? ` · ${windowText}` : ''}</p>
+    {!valid && <p className="mt-2 text-sm text-ink-muted">{t('invalidRange')}</p>}
+    {report.isLoading && <Feedback className="mt-4">{t('loading')}</Feedback>}
+    {report.isError && <Feedback tone="error" className="mt-4">{errorMessage(report.error, t('requestError'))}</Feedback>}
+    {report.data && <div className="mt-6">
+      <h2 className="section-title">{report.data.title}</h2>
+      {contextText(report.data.context) && <p className="mt-1 text-sm text-ink-muted">{contextText(report.data.context)}</p>}
+      <TableFrame className="mt-4" label={report.data.title}>
+        <table className="w-full min-w-max border-collapse text-sm">
+          <caption className="sr-only">{report.data.title}</caption>
+          <thead className="sticky top-0 bg-surface"><tr className="border-b border-rule text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{header}</th>)}</tr></thead>
+          <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => <tr key={rowIndex} className="border-b border-rule last:border-0">{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>{String(cell ?? '—')}</td>)}</tr>) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
+        </table>
+      </TableFrame>
+    </div>}
+    <ExportPanel t={t} items={exports.data ?? []} />
+    <details open className="mt-8 border-t border-rule pt-6">
+      <summary className="section-title cursor-pointer">{t('scheduled')}</summary>
+      <SchedulePanel t={t} intervalDays={intervalDays} setIntervalDays={setIntervalDays} onCreate={() => scheduleMutation.mutate()} busy={scheduleMutation.isPending || !valid} />
+      <ul className="mt-4 divide-y divide-rule">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>
+    </details>
+    <BottomSheet open={narrow && filtersOpen} titleId="report-filters-title" onClose={() => setFiltersOpen(false)}>
+      <h2 id="report-filters-title" className="font-display text-section font-bold">{t('filters')}</h2>
+      <div className="mt-4 flex flex-wrap items-end gap-3">{filters()}</div>
+      <Button variant="primary" className="mt-4" onClick={() => setFiltersOpen(false)}>{t('applyFilters')}</Button>
+    </BottomSheet>
   </div>;
 }
 
-function ExportPanel({ t, items, onExport, busy }: { t: ReturnType<typeof useTranslations<'Reports'>>; items: Array<{ id: string; reportType: string; format: string; status: string; createdAt: string }>; onExport: (format: ExportFormat) => void; busy: boolean }) {
-  const status = useQueryClient();
-  return <section aria-labelledby="exports-title" className="mt-8 border-t border-rule pt-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 id="exports-title" className="section-title">{t('exports')}</h2><div className="flex flex-wrap gap-2">{formats.map((item) => <Button key={item} onClick={() => onExport(item)} disabled={busy}>{t('exportFormat', { format: item })}</Button>)}</div></div><ul className="mt-4 ruled-list">{items.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} queryClient={status} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
+function numericColumn(rows: Array<Array<string | number | null>>, index: number) {
+  const values = rows.map((row) => row[index]).filter((value) => value != null);
+  return values.length > 0 && values.every((value) => typeof value === 'number');
 }
 
-function ExportRow({ item, t, queryClient }: { item: { id: string; reportType: string; format: string; status: string; createdAt: string }; t: ReturnType<typeof useTranslations<'Reports'>>; queryClient: ReturnType<typeof useQueryClient> }) {
-  const detail = useQuery({ queryKey: ['reports', 'export', item.id], queryFn: () => fetchExportStatus(item.id), enabled: item.status === 'QUEUED' || item.status === 'RUNNING', refetchInterval: item.status === 'QUEUED' || item.status === 'RUNNING' ? 3000 : false });
-  const current = detail.data ?? item;
-  const url = typeof detail.data?.url === 'string' ? detail.data.url : null;
-  void queryClient;
-  return <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span><span className="font-semibold">{item.format}</span><span className="ms-2 text-ink-muted">{current.status}</span></span>{current.status === 'READY' && url ? <a href={url} className="min-h-11 border border-rule px-3 py-2 font-semibold hover:bg-surface">{t('download')}</a> : <span className="text-ink-muted">{current.status === 'FAILED' ? t('exportFailed') : t('processing')}</span>}</li>;
+function ExportPanel({ t, items }: { t: ReturnType<typeof useTranslations<'Reports'>>; items: Array<{ id: string; reportType: string; format: string; status: string; createdAt: string }> }) {
+  return <section aria-labelledby="exports-title" className="mt-8 border-t border-rule pt-6"><h2 id="exports-title" className="section-title">{t('exports')}</h2><ul className="mt-4 ruled-list">{items.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
+}
+
+function ExportRow({ item, t }: { item: { id: string; reportType: string; format: string; status: string; createdAt: string }; t: ReturnType<typeof useTranslations<'Reports'>> }) {
+  const pending = item.status === 'QUEUED' || item.status === 'RUNNING';
+  const detail = useQuery({ queryKey: ['reports', 'export', item.id], queryFn: () => fetchExportStatus(item.id), enabled: pending || item.status === 'READY', refetchInterval: pending ? 3000 : false });
+  const current = detail.data?.status ?? item.status;
+  const url = typeof detail.data?.url === 'string' ? detail.data.url : '';
+  const [expiredUrl, setExpiredUrl] = useState('');
+  useEffect(() => {
+    if (!url) return;
+    const timer = window.setTimeout(() => setExpiredUrl(url), 15 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [url]);
+  const link = url && expiredUrl !== url ? url : '';
+  const state = current === 'FAILED' ? 'failed' : current === 'READY' && !detail.isLoading ? (link ? 'ready' : 'expired') : 'pending';
+  return <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><span><span className="font-semibold">{item.format}</span><span className="ms-2 text-ink-muted">{state === 'failed' ? t('exportFailed') : state === 'expired' ? t('statusExpired') : state === 'ready' ? t('statusReady') : t('processing')}</span></span>{state === 'ready' && link ? <a href={link} className="inline-flex min-h-11 items-center border border-rule px-3 py-2 font-semibold hover:bg-surface">{t('download')}</a> : null}</li>;
 }
 
 function SchedulePanel({ t, intervalDays, setIntervalDays, onCreate, busy }: { t: ReturnType<typeof useTranslations<'Reports'>>; intervalDays: string; setIntervalDays: (value: string) => void; onCreate: () => void; busy: boolean }) {
-  return <section aria-labelledby="schedule-title"><h2 id="schedule-title" className="section-title">{t('scheduleTitle')}</h2><p className="mt-1 text-sm text-ink-muted">{t('scheduleDescription')}</p><label className="mt-4 block text-sm font-semibold">{t('interval')}<input type="number" min={1} max={366} value={intervalDays} onChange={(event) => setIntervalDays(event.target.value)} className="mt-2 form-control w-full" /></label><Button onClick={onCreate} disabled={busy || Number(intervalDays) < 1 || Number(intervalDays) > 366} className="mt-3">{busy ? t('saving') : t('schedule')}</Button></section>;
+  return <div className="mt-4"><h3 className="font-semibold text-heading">{t('scheduleTitle')}</h3><p className="mt-1 text-sm text-ink-muted">{t('scheduleDescription')}</p><label className="mt-4 block text-sm font-semibold">{t('interval')}<input type="number" min={1} max={366} value={intervalDays} onChange={(event) => setIntervalDays(event.target.value)} className="mt-2 form-control w-full max-w-xs" /></label><Button onClick={onCreate} disabled={busy || Number(intervalDays) < 1 || Number(intervalDays) > 366} className="mt-3">{busy ? t('saving') : t('schedule')}</Button></div>;
 }
 
-function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="text-sm font-semibold">{label}<input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 form-control" /></label>; }
-function errorMessage(error: unknown, fallback: string) { return error instanceof ApiError ? error.message : fallback; }
+function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label className="text-sm font-semibold">{label}<input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 form-control" /></label>;
+}
+
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
+}
