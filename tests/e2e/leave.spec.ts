@@ -20,6 +20,9 @@ async function login(page: Page, baseURL: string, permissions: string[], systemK
     json: { ...identity, name: 'Asha', mfaEnabled: true, permissions, grants: systemKey ? [{ systemKey, scope: 'TENANT', permissions }] : [] },
   }));
   await page.route('**/api/v1/leave/types', (route) => route.fulfill({ json: [type] }));
+  await page.route('**/api/v1/leave/types?includeInactive=true', (route) => route.fulfill({ json: [type] }));
+  await page.route('**/api/v1/users/directory**', (route) => route.fulfill({ json: { items: [{ id: 'employee-1', name: 'Dev Singh' }], nextCursor: null } }));
+  await page.route('**/api/v1/leave/calendar', (route) => route.fulfill({ json: { from: '2026-01-01', to: '2026-12-31', users: [] } }));
   await page.route('**/api/v1/leave/balances/mine', (route) => route.fulfill({ json: { items: [{
     userId: identity.userId, leaveTypeId: type.id, year: 2026, leaveType: request.leaveType,
     balanceDays: 12, usedDays: 2, availableDays: 10, creditedDays: 12, manualDays: 0,
@@ -110,6 +113,7 @@ test('a tenant administrator can add the first leave type without leaving the wo
     }
     await route.fulfill({ json: types });
   });
+  await page.route('**/api/v1/leave/types?includeInactive=true', (route) => route.fulfill({ json: types }));
 
   await page.goto('/leave');
   await expect(page.getByText('Add a leave type before employees can request leave.')).toBeVisible();
@@ -120,4 +124,57 @@ test('a tenant administrator can add the first leave type without leaving the wo
   await page.getByRole('button', { name: 'Save leave type' }).click();
   await expect(page.getByText('Leave type added.')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Leave type', exact: true }).getByRole('option', { name: 'Annual leave' })).toBeAttached();
+});
+
+test('tenant admin manages approved leave visibility, balances, and leave type lifecycle', async ({ page, baseURL }) => {
+  await login(page, baseURL!, ['leave:read', 'leave:approve', 'settings:write'], 'TENANT_ADMIN');
+  let currentType = type;
+  let manualDays = 0;
+  await page.route('**/api/v1/leave/types?includeInactive=true', (route) => route.fulfill({ json: [currentType] }));
+  await page.route('**/api/v1/leave/calendar', (route) => route.fulfill({ json: {
+    from: '2026-01-01', to: '2026-12-31', users: [{ userId: 'employee-1', leaves: [{ id: 'approved-1', startDate: '2026-12-22', endDate: '2026-12-22', startDayPart: 'FIRST_HALF', endDayPart: 'FIRST_HALF' }] }],
+  } }));
+  await page.route('**/api/v1/leave/requests/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/leave/requests/pending', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/leave/balances/employee-1**', async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ leaveTypeId: 'annual', year: 2026, days: 2, note: 'Correction' });
+      manualDays += 2;
+      await route.fulfill({ json: { userId: 'employee-1', leaveTypeId: 'annual', year: 2026, balanceDays: 14, usedDays: 2, availableDays: 12, creditedDays: 12, manualDays, leaveType: { name: type.name } } });
+      return;
+    }
+    await route.fulfill({ json: { items: [{ userId: 'employee-1', leaveTypeId: 'annual', year: 2026, balanceDays: 12 + manualDays, usedDays: 2, availableDays: 10 + manualDays, creditedDays: 12, manualDays, leaveType: { name: type.name } }], nextCursor: null } });
+  });
+  await page.route('**/api/v1/leave/types/annual', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      expect(route.request().postDataJSON()).toEqual({ name: 'Annual leave updated', code: 'AL', accrual: 'YEARLY', accrualDays: 12, allowHalfDay: true, requiresHrApproval: true });
+      currentType = { ...type, name: 'Annual leave updated' };
+      await route.fulfill({ json: currentType });
+      return;
+    }
+    if (route.request().method() === 'DELETE') {
+      currentType = { ...currentType, active: false };
+      await route.fulfill({ json: currentType });
+    }
+  });
+
+  await page.goto('/leave');
+  await expect(page.getByRole('heading', { name: 'Team leave calendar' })).toBeVisible();
+  await expect(page.getByText('Leave types and reasons stay private.')).toBeVisible();
+  await expect(page.getByText(/Dec 22, 2026 · Half day/)).toBeVisible();
+  await page.getByRole('region', { name: 'Adjust leave balances' }).getByRole('combobox').selectOption('employee-1');
+  await expect(page.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+  await page.getByLabel('Days to add or remove').fill('2');
+  await page.getByLabel('Adjustment note (optional)').fill('Correction');
+  await page.getByRole('button', { name: 'Save adjustment' }).click();
+  await expect(page.getByText('Leave balance adjusted.')).toBeVisible();
+  await expect(page.getByRole('cell', { name: '12', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit type' }).click();
+  await page.getByLabel('Name', { exact: true }).last().fill('Annual leave updated');
+  await page.getByRole('button', { name: 'Save leave type' }).last().click();
+  await expect(page.getByText('Leave type updated.')).toBeVisible();
+  await page.getByRole('button', { name: 'Deactivate type' }).click();
+  await page.getByRole('button', { name: 'Confirm deactivation' }).click();
+  await expect(page.getByText('Leave type deactivated.')).toBeVisible();
+  await expect(page.getByText('(inactive)')).toBeVisible();
 });

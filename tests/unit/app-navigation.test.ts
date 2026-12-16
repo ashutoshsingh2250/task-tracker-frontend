@@ -12,3 +12,8 @@ it('shows holiday administration only to users with attendance configuration acc
   expect(availableAdminDestinations(['attendance:configure'] as never).some((item) => item.href === '/admin/holidays')).toBe(true);
   expect(availableAdminDestinations(['attendance:read'] as never).some((item) => item.href === '/admin/holidays')).toBe(false);
 });
+
+it('shows task status administration only with tenant settings access', () => {
+  expect(availableAdminDestinations(['settings:write'] as never).some((item) => item.href === '/admin/task-statuses')).toBe(true);
+  expect(availableAdminDestinations(['tasks:write'] as never).some((item) => item.href === '/admin/task-statuses')).toBe(false);
+});

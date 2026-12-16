@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api/http';
 import type {
   BoardResponse,
+  CreateTaskStatusDto,
   CreateTaskDto,
   MoveTaskDto,
   TaskActivityPageResponse,
@@ -13,6 +14,7 @@ import type {
   TaskStatusResponse,
   TaskWatcherPageResponse,
   TasksControllerListData,
+  UpdateTaskStatusDto,
   UpdateTaskDto,
 } from '../../../lib/api/generated/types.gen';
 
@@ -26,7 +28,7 @@ export const taskKeys = {
   detail: (taskId: string) => [...taskKeys.all, 'detail', taskId] as const,
   board: (filters: Partial<TaskFilters> = {}) => [...taskKeys.all, 'board', filters] as const,
   boardColumn: (statusId: string, cursor?: string | null, limit?: string) => [...taskKeys.all, 'board-column', statusId, { cursor, limit }] as const,
-  statuses: () => [...taskKeys.all, 'statuses'] as const,
+  statuses: (includeInactive = false) => [...taskKeys.all, 'statuses', ...(includeInactive ? ['all'] : [])] as const,
   calendar: (filters: TasksControllerListData['query']) => [...taskKeys.all, 'calendar', filters] as const,
   activity: (taskId: string) => [...taskKeys.all, 'activity', taskId] as const,
   watchers: (taskId: string) => [...taskKeys.all, 'watchers', taskId] as const,
@@ -67,9 +69,13 @@ export async function fetchTaskBoardColumn(statusId: string, filters: { cursor?:
   return apiRequest<TaskPageResponse>(`/api/v1/tasks/board/${encodeURIComponent(statusId)}${suffix}`);
 }
 
-export async function fetchTaskStatuses(): Promise<TaskStatusResponse[]> {
-  return apiRequest<TaskStatusResponse[]>('/api/v1/task-statuses');
+export async function fetchTaskStatuses(includeInactive = false): Promise<TaskStatusResponse[]> {
+  return apiRequest<TaskStatusResponse[]>(`/api/v1/task-statuses${includeInactive ? '?includeInactive=true' : ''}`);
 }
+
+export const createTaskStatus = (input: CreateTaskStatusDto) => apiRequest<TaskStatusResponse>('/api/v1/task-statuses', { method: 'POST', body: input });
+export const updateTaskStatus = (id: string, input: UpdateTaskStatusDto) => apiRequest<TaskStatusResponse>(`/api/v1/task-statuses/${encodeURIComponent(id)}`, { method: 'PATCH', body: input });
+export const deactivateTaskStatus = (id: string) => apiRequest<TaskStatusResponse>(`/api/v1/task-statuses/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 export async function fetchTaskActivity(taskId: string): Promise<TaskActivityPageResponse> {
   return apiRequest<TaskActivityPageResponse>(`/api/v1/tasks/${encodeURIComponent(taskId)}/activity`);
@@ -147,6 +153,6 @@ export function useTaskBoardColumn(statusId: string, filters: { cursor?: string;
 }
 
 export function useTaskStatuses() {
-  return useQuery({ queryKey: taskKeys.statuses(), queryFn: fetchTaskStatuses });
+  return useQuery({ queryKey: taskKeys.statuses(), queryFn: () => fetchTaskStatuses() });
 }
 

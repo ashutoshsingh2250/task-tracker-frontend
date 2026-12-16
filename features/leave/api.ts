@@ -1,8 +1,9 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../lib/api/http';
 import type {
-  BalancePage, CreateLeaveRequestDto, LeaveDecisionDto, LeaveDecisionResponse, LeaveRequestPage,
-  LeaveRequestResponse, LeaveTypeResponse, PendingLeaveRequestPage,
+  AdjustBalanceDto, BalancePage, BalanceResponse, CreateLeaveRequestDto, DirectoryPageResponse, LeaveDecisionDto,
+  LeaveDecisionResponse, LeaveRequestPage, LeaveRequestResponse, LeaveTypeResponse, PendingLeaveRequestPage,
+  TeamCalendarResponse, UpdateLeaveTypeDto,
 } from '../../lib/api/generated/types.gen';
 
 export const leaveKeys = {
@@ -27,9 +28,15 @@ export function useLeaveBalances(enabled = true) {
   });
 }
 
-export const listLeaveTypes = () => apiRequest<LeaveTypeResponse[]>('/api/v1/leave/types');
+export const listLeaveTypes = (includeInactive = false) => apiRequest<LeaveTypeResponse[]>(`/api/v1/leave/types${includeInactive ? '?includeInactive=true' : ''}`);
+export const updateLeaveType = (id: string, body: UpdateLeaveTypeDto) => apiRequest<LeaveTypeResponse>(`/api/v1/leave/types/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+export const deactivateLeaveType = (id: string) => apiRequest<LeaveTypeResponse>(`/api/v1/leave/types/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const listMyLeaveRequests = (cursor: string | null) => apiRequest<LeaveRequestPage>(`/api/v1/leave/requests/mine${cursorQuery(cursor)}`);
 export const listPendingLeaveRequests = (cursor: string | null) => apiRequest<PendingLeaveRequestPage>(`/api/v1/leave/requests/pending${cursorQuery(cursor)}`);
+export const listTeamLeaveCalendar = () => apiRequest<TeamCalendarResponse>('/api/v1/leave/calendar');
+export const listLeaveDirectory = () => apiRequest<DirectoryPageResponse>('/api/v1/users/directory?limit=100');
+export const listLeaveBalancesFor = (userId: string) => apiRequest<BalancePage>(`/api/v1/leave/balances/${encodeURIComponent(userId)}?limit=100`);
+export const adjustLeaveBalance = (userId: string, body: AdjustBalanceDto) => apiRequest<BalanceResponse>(`/api/v1/leave/balances/${encodeURIComponent(userId)}/adjust`, { method: 'POST', body });
 
 export function createLeaveRequest(body: CreateLeaveRequestDto) {
   return apiRequest<LeaveRequestResponse>('/api/v1/leave/requests', { method: 'POST', body });

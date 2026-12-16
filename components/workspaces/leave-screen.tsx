@@ -9,6 +9,7 @@ import {
 } from '../../features/leave/api';
 import { LeaveTypeForm } from '../../features/leave/leave-type-form';
 import { LeaveRequestForm } from '../../features/leave/leave-request-form';
+import { LeaveManagementPanels } from './leave-management-panels';
 import type { LeaveDecisionDto, LeaveRequestResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
@@ -42,8 +43,9 @@ export function LeaveScreen() {
   const canReview = profile.data?.permissions.includes('leave:approve') === true;
   const canReviewHr = profile.data?.grants?.some((grant) => grant.systemKey === 'HR_ADMIN' || grant.systemKey === 'TENANT_ADMIN') === true;
   const canCreateType = profile.data?.grants?.some((grant) => grant.scope === 'TENANT' && grant.permissions.includes('settings:write')) === true;
+  const canAdjustBalances = profile.data?.grants?.some((grant) => grant.scope === 'TENANT' && grant.permissions.includes('leave:approve')) === true;
   const balances = useLeaveBalances();
-  const types = useQuery({ queryKey: leaveKeys.types, queryFn: listLeaveTypes });
+  const types = useQuery({ queryKey: [...leaveKeys.types, canCreateType], queryFn: () => listLeaveTypes(canCreateType) });
   const mine = useInfiniteQuery({
     queryKey: leaveKeys.mine, initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => listMyLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor,
@@ -208,6 +210,7 @@ export function LeaveScreen() {
           {pending.hasNextPage && <Button className="mt-3" disabled={pending.isFetchingNextPage} onClick={() => void pending.fetchNextPage()}>{t('morePending')}</Button>}
         </section>
       )}
+      <LeaveManagementPanels canReview={canReview} canAdjust={canAdjustBalances} canManageTypes={canCreateType} types={types.data ?? []} />
     </>
   );
 }

@@ -17,11 +17,12 @@ export const moreDestinations = [
 
 export const adminDestination = { key: 'admin', href: '/admin' } as const;
 
-const adminDestinations: { key: 'settings' | 'people' | 'organization' | 'roles' | 'audit' | 'shifts' | 'holidays'; href: string; permissions: Permission[] }[] = [
+const adminDestinations: { key: 'settings' | 'people' | 'organization' | 'roles' | 'audit' | 'shifts' | 'holidays' | 'taskStatuses'; href: string; permissions: Permission[] }[] = [
   { key: 'settings', href: '/admin/settings', permissions: ['settings:write', 'geofences:write', 'attendance:configure'] },
   { key: 'people', href: '/admin/users', permissions: ['users:read', 'users:write'] },
   { key: 'shifts', href: '/admin/shifts', permissions: ['attendance:configure'] },
   { key: 'holidays', href: '/admin/holidays', permissions: ['attendance:configure'] },
+  { key: 'taskStatuses', href: '/admin/task-statuses', permissions: ['settings:write'] },
   { key: 'organization', href: '/admin/org', permissions: ['org:read', 'org:write'] },
   { key: 'roles', href: '/admin/roles', permissions: ['roles:manage'] },
   { key: 'audit', href: '/admin/audit', permissions: ['audit:read'] },
