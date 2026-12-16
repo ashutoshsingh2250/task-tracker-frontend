@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = []) {
+async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = []) {
   const identity = { userId: 'user-1', tenantId: 'tenant-1' };
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { ...identity, sessionId: 'session-1' } }));
-  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled: true, permissions, grants: [] } }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled: true, permissions, grants } }));
   await page.route('**/api/v1/notifications**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/notifications/preferences', (route) => route.fulfill({ json: { email: true, push: false } }));
   await page.route('**/api/v1/notifications/push/config', (route) => route.fulfill({ json: { enabled: false } }));
@@ -70,6 +70,44 @@ test('keyboard users can skip the navigation and persist a theme across reloads'
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await theme.click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});
+
+test('Team shows scoped attendance views and requires a review note before resolving a flagged punch', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!, ['attendance:read', 'attendance:approve'], [{
+    scope: 'TENANT', permissions: ['attendance:read', 'attendance:approve'],
+  }]);
+  await page.route('**/api/v1/attendance/live-board**', (route) => route.fulfill({ json: {
+    items: [{ userId: 'user-2', name: 'Ravi Kumar', employeeCode: 'E-2', siteId: 'site-1', siteName: 'North site', lastPunchAt: '2026-12-14T08:00:00.000Z', flagged: true }],
+    nextCursor: null, asOf: '2026-12-14T08:05:00.000Z',
+  } }));
+  await page.route('**/api/v1/attendance/register**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/attendance/flagged-punches**', (route) => route.fulfill({ json: {
+    items: [{ id: 'punch-1', user: { id: 'user-2', name: 'Ravi Kumar', employeeCode: 'E-2' }, type: 'IN', serverTime: '2026-12-14T08:00:00.000Z', workDate: '2026-12-14', flags: ['OUTSIDE_GEOFENCE'], accuracyM: null, distanceM: null, withinGeofence: false, hasSelfie: false, site: { id: 'site-1', name: 'North site' } }],
+    nextCursor: null,
+  } }));
+  await page.route('**/api/v1/attendance/punches/punch-1/review', async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ decision: 'ACKNOWLEDGED', comment: 'Reviewed on site' });
+    await route.fulfill({ json: { review: { id: 'review-1', punchId: 'punch-1', userId: 'user-2', reviewerId: 'user-1', decision: 'ACKNOWLEDGED', comment: 'Reviewed on site', createdAt: '2026-12-14T09:00:00.000Z' }, day: null } });
+  });
+  await page.goto('/team');
+  await expect(page.getByRole('heading', { level: 1, name: 'Team attendance' })).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+  if (await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'More' }).count()) {
+    await expect(navigation.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  } else {
+    await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
+  }
+  await expect(page.getByRole('cell', { name: 'Ravi Kumar' })).toBeVisible();
+  const comment = page.getByLabel('Review note');
+  const acknowledge = page.getByRole('button', { name: 'Acknowledge punch' });
+  await expect(acknowledge).toBeDisabled();
+  await comment.fill('Reviewed on site');
+  await acknowledge.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Punch acknowledged.' })).toBeVisible();
+  for (const width of [360, 768, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL }) => {

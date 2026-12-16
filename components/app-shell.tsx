@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { adminDestination, availableAdminDestinations, matchesDestination, moreDestinations, primaryDestinations } from './app-navigation';
+import { adminDestination, availableAdminDestinations, canViewTeam, matchesDestination, moreDestinations, primaryDestinations } from './app-navigation';
 import { MfaManagementLink } from './mfa-management-link';
 import { SignOutButton } from './sign-out-context';
 import { ThemeToggle } from './theme-toggle';
@@ -15,8 +15,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const app = useTranslations('App');
   const { data } = useAuthMe();
   const admin = availableAdminDestinations(data?.permissions).length ? [adminDestination] : [];
-  const desktop = [...primaryDestinations, ...moreDestinations, ...admin];
-  const moreActive = [...moreDestinations, adminDestination, { href: '/more' }, { href: '/security' }]
+  const team = canViewTeam(data?.grants) ? moreDestinations.filter(({ key }) => key === 'team') : [];
+  const otherDestinations = moreDestinations.filter(({ key }) => key !== 'team');
+  const desktop = [...primaryDestinations, ...team, ...otherDestinations, ...admin];
+  const moreActive = [...team, ...otherDestinations, adminDestination, { href: '/more' }, { href: '/security' }]
     .some(({ href }) => matchesDestination(pathname, href));
 
   return (

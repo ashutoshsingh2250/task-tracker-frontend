@@ -9,6 +9,7 @@ export const primaryDestinations = [
 ] as const;
 
 export const moreDestinations = [
+  { key: 'team', href: '/team' },
   { key: 'timesheets', href: '/timesheets' },
   { key: 'reports', href: '/reports' },
   { key: 'notifications', href: '/notifications' },
@@ -26,6 +27,11 @@ const adminDestinations: { key: 'settings' | 'people' | 'organization' | 'roles'
 
 export function availableAdminDestinations(permissions: Permission[] = []) {
   return adminDestinations.filter((item) => item.permissions.some((permission) => permissions.includes(permission)));
+}
+
+export function canViewTeam(grants: MeResponse['grants'] = []) {
+  return grants.some((grant) => grant.permissions.includes('attendance:approve')
+    || (grant.permissions.includes('attendance:read') && grant.scope !== 'SELF'));
 }
 
 export function matchesDestination(pathname: string, href: string) {

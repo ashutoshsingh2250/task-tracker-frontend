@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { adminDestination, availableAdminDestinations, moreDestinations } from '../app-navigation';
+import { adminDestination, availableAdminDestinations, canViewTeam, moreDestinations } from '../app-navigation';
 import { MfaManagementLink } from '../mfa-management-link';
 import { PageHeader } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
@@ -10,7 +10,8 @@ import { useAuthMe } from '../use-auth-me';
 export function MoreScreen() {
   const t = useTranslations('Navigation');
   const { data } = useAuthMe();
-  const destinations = availableAdminDestinations(data?.permissions).length ? [...moreDestinations, adminDestination] : moreDestinations;
+  const visibleDestinations = moreDestinations.filter(({ key }) => key !== 'team' || canViewTeam(data?.grants));
+  const destinations = availableAdminDestinations(data?.permissions).length ? [...visibleDestinations, adminDestination] : visibleDestinations;
 
   return (
     <>
