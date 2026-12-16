@@ -1,4 +1,5 @@
-FROM node:22.23.5-alpine3.24 AS build
+# Public ECR mirror of the Docker Official Node image. CI runners are locked out of Docker Hub.
+FROM public.ecr.aws/docker/library/node:22.23.5-alpine3.24 AS build
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
@@ -7,7 +8,7 @@ COPY . .
 # public/ may be empty, and git does not keep empty folders.
 RUN mkdir -p public && npm run build
 
-FROM node:22.23.5-alpine3.24 AS runtime
+FROM public.ecr.aws/docker/library/node:22.23.5-alpine3.24 AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
