@@ -9,13 +9,14 @@ import { Feedback } from '../../components/page-surface';
 import { SignOutProvider } from '../../components/sign-out-context';
 import en from '../../messages/en.json';
 
-const { profile } = vi.hoisted(() => ({ profile: { name: 'Asha', permissions: [] as string[], mfaEnabled: true } }));
+const { profile } = vi.hoisted(() => ({ profile: { name: 'Asha', permissions: [] as string[], grants: [] as Array<{ scope: string; permissions: string[] }>, mfaEnabled: true } }));
 vi.mock('../../components/use-auth-me', () => ({ useAuthMe: () => ({ data: profile }) }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin/audit' }));
 
 afterEach(() => {
   cleanup();
   profile.permissions = [];
+  profile.grants = [];
   localStorage.clear();
   delete document.documentElement.dataset.theme;
 });
@@ -41,25 +42,69 @@ it('marks active desktop and mobile sections and provides a skip link', () => {
 it('hides the admin destination without an admin permission and places one sign-out control in the header', async () => {
   profile.permissions = ['tasks:write'];
   const signOut = shell();
+  const user = userEvent.setup();
   expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Asha' }));
   const button = screen.getByRole('button', { name: 'Sign out' });
   expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' })).toBe(button);
-  await userEvent.click(button);
+  await user.click(button);
   expect(signOut).toHaveBeenCalledOnce();
 });
 
 it('persists theme selection and keeps color state across shell mounts', async () => {
   shell();
   const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Asha' }));
   await user.click(screen.getByRole('button', { name: 'Dark theme' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true'));
   expect(localStorage.getItem('task-tracker-theme')).toBe('dark');
   cleanup();
   shell();
+  await user.click(screen.getByRole('button', { name: 'Asha' }));
   expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('button', { name: 'Dark theme' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'false'));
   expect(localStorage.getItem('task-tracker-theme')).toBe('light');
+});
+
+it('keeps Team off a self-only attendance grant and shows it for a wider grant', () => {
+  profile.grants = [{ scope: 'SELF', permissions: ['attendance:read'] }];
+  shell();
+  const [rail] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
+  expect(within(rail).queryByRole('link', { name: 'Team' })).toBeNull();
+  cleanup();
+  profile.grants = [{ scope: 'TENANT', permissions: ['attendance:read'] }];
+  shell();
+  const [nextRail] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
+  expect(within(nextRail).getByRole('link', { name: 'Team' })).toBeInTheDocument();
+});
+
+it('filters destinations from the keyboard and clears the search with Escape', async () => {
+  profile.permissions = ['audit:read'];
+  shell();
+  const user = userEvent.setup();
+  const [rail] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
+  const search = within(rail).getByRole('textbox', { name: 'Find a destination' });
+  await user.type(search, 'adm');
+  expect(within(rail).queryByRole('link', { name: 'Today' })).toBeNull();
+  await user.keyboard('{ArrowDown}');
+  expect(within(rail).getByRole('link', { name: 'Admin' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(within(rail).getByRole('link', { name: 'Today' })).toBeInTheDocument();
+});
+
+it('persists the rail width and closes the tablet drawer with Escape', async () => {
+  localStorage.setItem('task-tracker-rail', 'full');
+  shell();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Collapse navigation' }));
+  expect(localStorage.getItem('task-tracker-rail')).toBe('compact');
+  expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Open navigation' }));
+  expect(screen.getByRole('dialog', { name: 'Primary navigation' })).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).toBeNull();
 });
 
 it('preserves disabled actions and exposes feedback through live regions', async () => {

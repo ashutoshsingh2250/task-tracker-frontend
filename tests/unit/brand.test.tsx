@@ -23,7 +23,7 @@ describe('brand', () => {
 
   it('registers the navigation icon set and stroke sizes', () => {
     expect(Object.keys(navigationIcons).sort()).toEqual([
-      'admin', 'attendance', 'audit', 'leave', 'more', 'notifications', 'organization', 'reports', 'security', 'tasks', 'team', 'timesheets', 'today',
+      'admin', 'attendance', 'audit', 'leave', 'more', 'notifications', 'organization', 'railCollapse', 'railExpand', 'reports', 'security', 'tasks', 'team', 'timesheets', 'today',
     ]);
     expect(iconSize).toEqual({ inline: 16, navigation: 20, action: 24 });
     expect(iconStrokeWidth).toBe(1.75);

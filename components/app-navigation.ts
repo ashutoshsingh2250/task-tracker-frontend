@@ -40,3 +40,44 @@ export function canViewTeam(grants: MeResponse['grants'] = []) {
 export function matchesDestination(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+const workDestinations = [
+  primaryDestinations[0],
+  primaryDestinations[1],
+  primaryDestinations[2],
+  moreDestinations[1],
+] as const;
+
+const managementDestinations = [moreDestinations[0], moreDestinations[2], moreDestinations[3]] as const;
+
+export type ShellGroupKey = 'work' | 'management' | 'administration';
+
+export function shellGroups(permissions: Permission[] = [], grants: MeResponse['grants'] = []) {
+  const groups: { key: ShellGroupKey; items: Array<{ key: string; href: string }> }[] = [
+    { key: 'work', items: [...workDestinations] },
+    { key: 'management', items: managementDestinations.filter((item) => item.key !== 'team' || canViewTeam(grants)) },
+  ];
+  if (availableAdminDestinations(permissions).length) groups.push({ key: 'administration', items: [adminDestination] });
+  return groups.filter((group) => group.items.length);
+}
+
+const nestedCurrent: Record<string, { namespace: 'Navigation' | 'Tasks'; key: string }> = {
+  '/tasks/board': { namespace: 'Tasks', key: 'board' },
+  '/tasks/calendar': { namespace: 'Tasks', key: 'calendar' },
+  '/tasks/new': { namespace: 'Tasks', key: 'createTask' },
+  '/admin/settings': { namespace: 'Navigation', key: 'settings' },
+  '/admin/users': { namespace: 'Navigation', key: 'people' },
+  '/admin/shifts': { namespace: 'Navigation', key: 'shifts' },
+  '/admin/holidays': { namespace: 'Navigation', key: 'holidays' },
+  '/admin/task-statuses': { namespace: 'Navigation', key: 'taskStatuses' },
+  '/admin/org': { namespace: 'Navigation', key: 'organization' },
+  '/admin/roles': { namespace: 'Navigation', key: 'roles' },
+  '/admin/audit': { namespace: 'Navigation', key: 'audit' },
+};
+
+export function breadcrumbFor(pathname: string) {
+  const catalog = [...workDestinations, ...managementDestinations, adminDestination];
+  const parent = catalog.filter((item) => pathname.startsWith(`${item.href}/`)).sort((left, right) => right.href.length - left.href.length)[0];
+  if (!parent) return null;
+  return { parent, current: nestedCurrent[pathname] };
+}

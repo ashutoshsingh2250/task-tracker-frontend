@@ -6,6 +6,8 @@ import {
   Clock3,
   Ellipsis,
   History,
+  PanelLeftClose,
+  PanelLeftOpen,
   LayoutDashboard,
   ListChecks,
   Settings,
@@ -29,6 +31,8 @@ export const navigationIcons = {
   security: ShieldCheck,
   audit: History,
   more: Ellipsis,
+  railCollapse: PanelLeftClose,
+  railExpand: PanelLeftOpen,
 } as const satisfies Record<string, LucideIcon>;
 
 export const iconSize = { inline: 16, navigation: 20, action: 24 } as const;

@@ -214,7 +214,7 @@ time {
   }
 
   .app-content {
-    padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+    padding-block-end: 2rem;
   }
 
   .app-tabs {
@@ -294,23 +294,31 @@ time {
   }
 }
 
-@media (width < 64rem) {
+@media (width < 40rem) {
   html:has(.app-shell) {
     scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .app-content {
+    padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (width >= 40rem) {
+  .app-frame {
+    padding-inline: 24px;
   }
 }
 
 @media (width >= 64rem) {
-  .app-frame {
-    padding-inline: 32px;
-  }
-
-  .app-content {
-    padding-block-end: 2rem;
-  }
-
   .readout {
     font-size: 3.5rem;
     line-height: 4rem;
+  }
+}
+
+@media (width >= 80rem) {
+  .app-frame {
+    padding-inline: 32px;
   }
 }

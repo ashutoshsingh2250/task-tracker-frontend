@@ -52,6 +52,7 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('main')).toHaveCount(1);
+  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
   await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toBeVisible();
   const today = nav.getByRole('link', { name: 'Today' });
   await today.click();
@@ -91,21 +92,25 @@ test('Today displays the shift timeline without narrow viewport overflow', async
 test('keyboard users can skip the navigation and persist a theme across reloads', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/notifications');
-  const theme = page.getByRole('button', { name: 'Dark theme' });
-  await expect(theme).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Asha' })).toBeVisible();
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await expect(skip).toBeFocused();
   await expect(skip).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
+  const theme = page.getByRole('button', { name: 'Dark theme' });
+  await expect(theme).toHaveAttribute('aria-pressed', 'false');
   await theme.focus();
   await page.keyboard.press('Space');
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.reload();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
-  await theme.click();
+  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
+  const themeAfterReload = page.getByRole('button', { name: 'Dark theme' });
+  await expect(themeAfterReload).toHaveAttribute('aria-pressed', 'true');
+  await themeAfterReload.click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
@@ -219,9 +224,13 @@ test('wide tables scroll locally without overflowing the shell at supported widt
   await expect(tableFrame.getByRole('table')).toBeVisible();
   for (const width of [360, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
+    if (width >= 640 && width < 1024) {
+      const opener = page.getByRole('button', { name: 'Open navigation' });
+      if (await opener.isVisible()) await opener.click();
+    }
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await expect(nav).toHaveCount(1);
-    await expect(nav.getByRole('link', { name: width < 1024 ? 'More' : 'Reports' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: width < 640 ? 'More' : 'Reports' })).toHaveAttribute('aria-current', 'page');
     for (const link of await nav.getByRole('link').all()) {
       const bounds = await link.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
