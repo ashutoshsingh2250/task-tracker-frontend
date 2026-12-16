@@ -34,8 +34,16 @@ export const deactivateLeaveType = (id: string) => apiRequest<LeaveTypeResponse>
 export const listMyLeaveRequests = (cursor: string | null) => apiRequest<LeaveRequestPage>(`/api/v1/leave/requests/mine${cursorQuery(cursor)}`);
 export const listPendingLeaveRequests = (cursor: string | null) => apiRequest<PendingLeaveRequestPage>(`/api/v1/leave/requests/pending${cursorQuery(cursor)}`);
 export const listTeamLeaveCalendar = () => apiRequest<TeamCalendarResponse>('/api/v1/leave/calendar');
-export const listLeaveDirectory = () => apiRequest<DirectoryPageResponse>('/api/v1/users/directory?limit=100');
-export const listLeaveBalancesFor = (userId: string) => apiRequest<BalancePage>(`/api/v1/leave/balances/${encodeURIComponent(userId)}?limit=100`);
+export const listLeaveDirectory = (cursor: string | null) => {
+  const params = new URLSearchParams({ limit: '100' });
+  if (cursor) params.set('cursor', cursor);
+  return apiRequest<DirectoryPageResponse>(`/api/v1/users/directory?${params}`);
+};
+export const listLeaveBalancesFor = (userId: string, cursor: string | null) => {
+  const params = new URLSearchParams({ limit: '100' });
+  if (cursor) params.set('cursor', cursor);
+  return apiRequest<BalancePage>(`/api/v1/leave/balances/${encodeURIComponent(userId)}?${params}`);
+};
 export const adjustLeaveBalance = (userId: string, body: AdjustBalanceDto) => apiRequest<BalanceResponse>(`/api/v1/leave/balances/${encodeURIComponent(userId)}/adjust`, { method: 'POST', body });
 
 export function createLeaveRequest(body: CreateLeaveRequestDto) {

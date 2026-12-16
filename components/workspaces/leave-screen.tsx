@@ -46,17 +46,23 @@ export function LeaveScreen() {
   const canAdjustBalances = profile.data?.grants?.some((grant) => grant.scope === 'TENANT' && grant.permissions.includes('leave:approve')) === true;
   const balances = useLeaveBalances();
   const types = useQuery({ queryKey: [...leaveKeys.types, canCreateType], queryFn: () => listLeaveTypes(canCreateType) });
+  const [view, setView] = useState('personal');
   const mine = useInfiniteQuery({
     queryKey: leaveKeys.mine, initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => listMyLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor,
   });
   const pending = useInfiniteQuery({
     queryKey: leaveKeys.pending, initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => listPendingLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor, enabled: canReview,
+    queryFn: ({ pageParam }) => listPendingLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor, enabled: canReview && view === 'reviews',
   });
   const [notice, setNotice] = useState('');
   const [formVersion, setFormVersion] = useState(0);
   const [selected, setSelected] = useState<SelectedDecision | null>(null);
+  const views = [
+    { id: 'personal', label: t('myLeave') },
+    ...(canReview ? [{ id: 'reviews', label: t('reviewsTab') }, { id: 'calendar', label: t('calendarTab') }] : []),
+    ...(canAdjustBalances || canCreateType ? [{ id: 'administration', label: t('administration') }] : []),
+  ];
 
   function refresh() {
     return Promise.all([
@@ -128,13 +134,21 @@ export function LeaveScreen() {
       <PageHeader title={t('title')} description={t('description')} />
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {decide.isError && <Feedback key={decide.submittedAt} tone="error" className="mt-4">{leaveError(decide.error, t)}</Feedback>}
-      <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(18rem,1fr)]">
+      {views.length > 1 && (
+        <div role="group" aria-label={t('leaveView')} className="mt-6 flex flex-wrap gap-2">
+          {views.map((item) => (
+            <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)} className={`min-h-11 border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${view === item.id ? 'border-primary bg-primary text-on-primary' : 'border-rule bg-surface text-ink'}`}>{item.label}</button>
+          ))}
+        </div>
+      )}
+      {view === 'personal' && <>
+      <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="leave-balances">
           <h2 id="leave-balances" className="section-title">{t('balances')}</h2>
           {(balances.isLoading || balances.isError) && <Feedback tone={balances.isError ? 'error' : 'status'} className="mt-3">{balances.isError ? leaveError(balances.error, t) : t('loading')}</Feedback>}
           {rows.length > 0 && (
             <TableFrame label={t('balances')} className="mt-4">
-              <table className="w-full border-collapse text-secondary">
+              <table className="w-full border-collapse text-sm tabular-nums">
                 <thead><tr className="border-b border-rule text-ink-muted">
                   <th scope="col" className="px-2 py-3 text-start">{t('type')}</th>
                   <th scope="col" className="px-2 py-3 text-end">{t('year')}</th>
@@ -184,7 +198,8 @@ export function LeaveScreen() {
         ))}</ul>}
         {mine.hasNextPage && <Button className="mt-3" disabled={mine.isFetchingNextPage} onClick={() => void mine.fetchNextPage()}>{t('moreRequests')}</Button>}
       </section>
-      {canReview && (
+      </>}
+      {view === 'reviews' && canReview && (
         <section aria-labelledby="leave-review" className="mt-8 border-t border-rule pt-6">
           <h2 id="leave-review" className="section-title">{t('review')}</h2>
           {pending.isLoading && <Feedback className="mt-3">{t('loading')}</Feedback>}
@@ -210,7 +225,7 @@ export function LeaveScreen() {
           {pending.hasNextPage && <Button className="mt-3" disabled={pending.isFetchingNextPage} onClick={() => void pending.fetchNextPage()}>{t('morePending')}</Button>}
         </section>
       )}
-      <LeaveManagementPanels canReview={canReview} canAdjust={canAdjustBalances} canManageTypes={canCreateType} types={types.data ?? []} />
+      {(view === 'calendar' || view === 'administration') && <LeaveManagementPanels mode={view} canReview={canReview && view === 'calendar'} canAdjust={canAdjustBalances && view === 'administration'} canManageTypes={canCreateType && view === 'administration'} types={types.data ?? []} />}
     </>
   );
 }
@@ -229,7 +244,12 @@ function RequestSummary({ request }: { request: LeaveRequestResponse }) {
     <div className="min-w-0 space-y-1 break-words text-secondary">
       <p className="font-semibold">{leaveTypeName(request.leaveType, t('unknownType'))}</p>
       <p>{dates}, {t('days', { count: request.days })}</p>
-      <p className="font-semibold text-ink-muted">{t(request.status === 'PENDING' ? request.stage : request.status)}</p>
+      {request.status === 'PENDING' && request.stage === 'HR' ? (
+        <ol aria-label={t('reviewSequence')} className="space-y-1">
+          <li>{t('managerApproved')}</li>
+          <li className="font-semibold">{t('HR')}</li>
+        </ol>
+      ) : <p className="font-semibold text-ink-muted">{t(request.status === 'PENDING' ? request.stage : request.status)}</p>}
       {request.reason && <p className="whitespace-pre-wrap text-ink-muted">{t('reasonText', { reason: request.reason })}</p>}
       {request.decisionNote && <p className="whitespace-pre-wrap text-ink-muted">{t('noteText', { note: request.decisionNote })}</p>}
     </div>

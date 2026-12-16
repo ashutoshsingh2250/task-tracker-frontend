@@ -89,6 +89,7 @@ test('a manager advances a pending request to HR and sees the updated stage', as
   });
 
   await page.goto('/leave');
+  await page.getByRole('button', { name: 'Reviews', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dev Singh' })).toBeVisible();
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await page.getByLabel('Note (optional)').fill('Coverage arranged');
@@ -136,8 +137,10 @@ test('tenant admin manages approved leave visibility, balances, and leave type l
   } }));
   await page.route('**/api/v1/leave/requests/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/leave/requests/pending', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  let adjustmentPosts = 0;
   await page.route('**/api/v1/leave/balances/employee-1**', async (route) => {
     if (route.request().method() === 'POST') {
+      adjustmentPosts += 1;
       expect(route.request().postDataJSON()).toEqual({ leaveTypeId: 'annual', year: 2026, days: 2, note: 'Correction' });
       manualDays += 2;
       await route.fulfill({ json: { userId: 'employee-1', leaveTypeId: 'annual', year: 2026, balanceDays: 14, usedDays: 2, availableDays: 12, creditedDays: 12, manualDays, leaveType: { name: type.name } } });
@@ -159,16 +162,25 @@ test('tenant admin manages approved leave visibility, balances, and leave type l
   });
 
   await page.goto('/leave');
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  const calendar = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Team leave calendar' }) });
   await expect(page.getByRole('heading', { name: 'Team leave calendar' })).toBeVisible();
   await expect(page.getByText('Leave types and reasons stay private.')).toBeVisible();
-  await expect(page.getByText(/Dec 22, 2026 · Half day/)).toBeVisible();
+  await expect(calendar.getByText('Dec 22, 2026 · First half')).toBeVisible();
+  await expect(calendar).not.toContainText('Annual leave');
+  await expect(calendar).not.toContainText('Family visit');
+  await page.getByRole('button', { name: 'Administration', exact: true }).click();
   const adjustments = page.getByRole('region', { name: 'Adjust leave balances' });
   await adjustments.getByRole('combobox').selectOption('employee-1');
   await expect(adjustments.getByRole('cell', { name: '10', exact: true })).toBeVisible();
   await page.getByLabel('Days to add or remove').fill('2');
   await page.getByLabel('Adjustment note (optional)').fill('Correction');
   await page.getByRole('button', { name: 'Save adjustment' }).click();
+  await expect(page.getByText('Dev Singh · 2026 · Annual leave · +2')).toBeVisible();
+  expect(adjustmentPosts).toBe(0);
+  await page.getByRole('button', { name: 'Confirm adjustment' }).click();
   await expect(page.getByText('Leave balance adjusted.')).toBeVisible();
+  expect(adjustmentPosts).toBe(1);
   await expect(adjustments.getByRole('cell', { name: '12', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Edit type' }).click();
   await page.getByLabel('Name', { exact: true }).last().fill('Annual leave updated');
@@ -178,4 +190,46 @@ test('tenant admin manages approved leave visibility, balances, and leave type l
   await page.getByRole('button', { name: 'Confirm deactivation' }).click();
   await expect(page.getByText('Leave type deactivated.')).toBeVisible();
   await expect(page.getByText('(inactive)')).toBeVisible();
+});
+
+test('the directory second page loads and a failed adjustment can be retried once', async ({ page, baseURL }) => {
+  await login(page, baseURL!, ['leave:read', 'leave:approve'], 'TENANT_ADMIN');
+  let posts = 0;
+  await page.route('**/api/v1/users/directory**', (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor');
+    if (cursor === 'page-2') return route.fulfill({ json: { items: [{ id: 'employee-2', name: 'Meera Das' }], nextCursor: null } });
+    return route.fulfill({ json: { items: [{ id: 'employee-1', name: 'Dev Singh' }], nextCursor: 'page-2' } });
+  });
+  await page.route('**/api/v1/leave/requests/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/leave/requests/pending', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/leave/balances/employee-1**', async (route) => {
+    if (route.request().method() === 'POST') {
+      posts += 1;
+      if (posts === 1) return route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Error' }) });
+      return route.fulfill({ json: { userId: 'employee-1', leaveTypeId: 'annual', year: 2026, balanceDays: 14, usedDays: 2, availableDays: 12, creditedDays: 12, manualDays: 2, leaveType: { name: type.name } } });
+    }
+    return route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.route('**/api/v1/leave/balances/employee-2**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+
+  await page.goto('/leave');
+  await page.getByRole('button', { name: 'Administration', exact: true }).click();
+  await page.getByRole('button', { name: 'Load more people' }).click();
+  await expect(page.getByRole('option', { name: 'Meera Das' })).toBeAttached();
+  const adjustments = page.getByRole('region', { name: 'Adjust leave balances' });
+  const person = adjustments.getByRole('combobox', { name: 'Person' });
+  await person.selectOption('employee-1');
+  await page.getByLabel('Days to add or remove').fill('2');
+  await page.getByRole('button', { name: 'Save adjustment' }).click();
+  await page.getByRole('button', { name: 'Confirm adjustment' }).click();
+  await expect(adjustments.getByRole('alert')).toContainText('could not be completed');
+  await expect(page.getByLabel('Days to add or remove')).toHaveValue('2');
+  await person.selectOption('employee-2');
+  await expect(adjustments.getByRole('alert')).toHaveCount(0);
+  await person.selectOption('employee-1');
+  await expect(page.getByLabel('Days to add or remove')).toHaveValue('2');
+  await page.getByRole('button', { name: 'Save adjustment' }).click();
+  await page.getByRole('button', { name: 'Confirm adjustment' }).click();
+  await expect(page.getByText('Leave balance adjusted.')).toBeVisible();
+  expect(posts).toBe(2);
 });
