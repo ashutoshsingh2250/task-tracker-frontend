@@ -162,6 +162,7 @@ export function LeaveManagementPanels({ mode, canReview, canAdjust, canManageTyp
 
 function LeaveTypeManager({ types }: { types: LeaveTypeResponse[] }) {
   const t = useTranslations('Leave');
+  const format = useFormatter();
   const client = useQueryClient();
   const [editing, setEditing] = useState<LeaveTypeResponse | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -209,5 +210,5 @@ function LeaveTypeManager({ types }: { types: LeaveTypeResponse[] }) {
     </li>)}</ul>}
   </section>;
 
-  function formatNumber(value: number) { return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value); }
+  function formatNumber(value: number) { return format.number(value, { maximumFractionDigits: 2 }); }
 }

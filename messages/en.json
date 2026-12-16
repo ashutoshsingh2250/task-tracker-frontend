@@ -40,6 +40,8 @@
     "profileError": "Workspace access could not be loaded. Refresh and try again.",
     "noAdmin": "Your account has no administration sections. Ask a workspace administrator if you need access.",
     "language": "Language",
+    "english": "English",
+    "hindi": "Hindi",
     "groupWorkspace": "Workspace",
     "groupOrganization": "Organization",
     "groupPeople": "People",

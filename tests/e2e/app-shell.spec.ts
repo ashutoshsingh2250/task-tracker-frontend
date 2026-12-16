@@ -114,6 +114,29 @@ test('keyboard users can skip the navigation and persist a theme across reloads'
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
+test('account language preference updates rendered pages and persists across navigation', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/notifications');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
+  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Hindi' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Notifications');
+  await page.goto('/today');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
+});
+
+test('an invalid language cookie falls back to English instead of an unsupported locale', async ({ page, baseURL }) => {
+  await page.context().setExtraHTTPHeaders({ 'Accept-Language': 'fr-FR,fr;q=0.9' });
+  await page.context().addCookies([{ name: 'task-tracker-locale', value: 'fr', url: baseURL! }]);
+  await page.goto('/t/acme/login');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});
+
 test('Team requires explicit requests for sensitive attendance details and review notes for flagged punches', async ({ page, baseURL }) => {
   let correctionPending = true;
   await mockWorkspace(page, baseURL!, ['attendance:read', 'attendance:approve'], [{
