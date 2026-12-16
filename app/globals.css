@@ -1,103 +1,133 @@
 @import "tailwindcss";
 
-/* Design tokens from docs/DESIGN.md Sections 3, 4, and 7. Components use these through Tailwind utilities only. */
+/* Workline tokens. paper, ink, ink-muted, rule, and signal stay as aliases. */
 /* Noto Sans Devanagari follows each primary face so Hindi glyphs render; Latin text and numerals keep the primary face. */
+/* ink-on-signal is on-primary, not heading ink, so slider handle text stays readable on a signal fill. */
 :root {
   color-scheme: light;
 
-  --paper: #e9edf2;
-  --surface: #f7f9fb;
-  --ink-on-signal: #131b2b;
-  --ink: var(--ink-on-signal);
-  --ink-muted: #5b6578;
-  --rule: #c9d1dd;
-  --signal: #ffb020;
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --navigation: #111c34;
+  --navigation-selected: #253353;
+  --navigation-text: #ffffff;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --on-primary: #ffffff;
+  --primary-subtle: #eef2ff;
+  --heading: #101828;
+  --body: #344054;
+  --secondary: #475569;
+  --divider: #e2e8f0;
+  --control-border: #758196;
+  --focus: #4338ca;
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --information: #1d4ed8;
 
-  --in-field: #1f7a5c;
-  --late: #b5530f;
-  --flagged: #b3261e;
-  --flagged-contrast: var(--surface);
+  --paper: var(--canvas);
+  --ink: var(--heading);
+  --ink-muted: var(--secondary);
+  --rule: var(--divider);
+  --signal: var(--primary);
+  --ink-on-signal: var(--on-primary);
 
-  /* Named work-tool palette: quiet paper surfaces, legible ink, and one action signal. */
-  --status-todo: var(--ink-muted);
-  --status-progress: #155c9a;
-  --status-review: #6b4e00;
-  --status-done: #1f7a5c;
-  --priority-low: var(--ink-muted);
-  --priority-medium: #155c9a;
-  --priority-high: #b5530f;
-  --priority-urgent: #b3261e;
+  --in-field: var(--success);
+  --late: var(--warning);
+  --flagged: var(--danger);
+  --flagged-contrast: var(--on-primary);
+
+  --status-todo: var(--secondary);
+  --status-progress: var(--information);
+  --status-review: var(--warning);
+  --status-done: var(--success);
+  --priority-low: var(--secondary);
+  --priority-medium: var(--information);
+  --priority-high: var(--warning);
+  --priority-urgent: var(--danger);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius-control: 2px;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --radius-control: 7px;
+  --radius-panel: 10px;
+  --radius-dialog: 14px;
+  --radius-status: 5px;
   --radius-track: 999px;
   --elevation-panel: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   --density-row-comfortable: 3.5rem;
   --density-row-compact: 2.5rem;
+  --tracking-brand: 0;
 
   --duration-hover: 150ms;
   --duration-state: 300ms;
   --duration-max: 400ms;
 }
 
+html:lang(en) {
+  --tracking-brand: -0.02em;
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0e1420;
-  --surface: #161e2d;
-  --ink: #e8edf5;
-  --ink-muted: #8d98ac;
-  --rule: #2a3547;
-  --in-field: var(--status-done);
-  --late: var(--priority-high);
-  --flagged: var(--priority-urgent);
-  --status-progress: #83b9e8;
-  --status-review: #f0c75e;
-  --status-done: #74c7a8;
-  --priority-medium: #83b9e8;
-  --priority-high: #ffb078;
-  --priority-urgent: #ff8d87;
+  --canvas: #0c1220;
+  --surface: #151e2e;
+  --navigation: #080f1d;
+  --navigation-selected: #202e49;
+  --navigation-text: #ffffff;
+  --primary: #a5b4fc;
+  --primary-hover: #c7d2fe;
+  --on-primary: #101828;
+  --primary-subtle: #252b50;
+  --heading: #f1f5f9;
+  --body: #d8e2f0;
+  --secondary: #b8c4d8;
+  --divider: #2d3b52;
+  --control-border: #8495b0;
+  --focus: #c7d2fe;
+  --success: #6ee7b7;
+  --warning: #fcd34d;
+  --danger: #fca5a5;
+  --information: #93c5fd;
 }
 
 @theme inline {
   --color-*: initial;
+  --color-canvas: var(--canvas);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-navigation: var(--navigation);
+  --color-navigation-selected: var(--navigation-selected);
+  --color-navigation-text: var(--navigation-text);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-heading: var(--heading);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-divider: var(--divider);
   --color-rule: var(--rule);
+  --color-control-border: var(--control-border);
+  --color-focus: var(--focus);
   --color-signal: var(--signal);
   --color-ink-on-signal: var(--ink-on-signal);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-information: var(--information);
   --color-in-field: var(--in-field);
   --color-late: var(--late);
   --color-flagged: var(--flagged);
   --color-flagged-contrast: var(--flagged-contrast);
-
-  --font-*: initial;
-  --font-display: var(--font-schibsted), var(--font-devanagari), sans-serif;
-  --font-body: var(--font-instrument), var(--font-devanagari), sans-serif;
-
-  --text-*: initial;
-  --text-meta: 0.75rem;
-  --text-xs: var(--text-meta);
-  --text-sm: var(--text-secondary);
-  --text-base: var(--text-body);
-  --text-xl: var(--text-section);
-  --text-2xl: var(--text-title);
-  --text-secondary: 0.875rem;
-  --text-body: 1rem;
-  --text-section: 1.25rem;
-  --text-title: 1.75rem;
-  --text-readout: 3.5rem;
-
-  --tracking-display: -0.02em;
-
-  --radius-panel: 2px;
   --color-status-todo: var(--status-todo);
   --color-status-progress: var(--status-progress);
   --color-status-review: var(--status-review);
@@ -106,16 +136,62 @@
   --color-priority-medium: var(--priority-medium);
   --color-priority-high: var(--priority-high);
   --color-priority-urgent: var(--priority-urgent);
+
+  --font-*: initial;
+  --font-display: var(--font-manrope), var(--font-devanagari), sans-serif;
+  --font-body: var(--font-inter), var(--font-devanagari), sans-serif;
+  --font-sans: var(--font-body);
+
+  --text-*: initial;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.125rem;
+  --text-secondary: 0.875rem;
+  --text-secondary--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-subsection: 1.125rem;
+  --text-subsection--line-height: 1.5rem;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.75rem;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.25rem;
+  --text-readout: 3.5rem;
+  --text-readout--line-height: 4rem;
+  --text-xs: var(--text-meta);
+  --text-xs--line-height: 1.125rem;
+  --text-sm: var(--text-secondary);
+  --text-sm--line-height: 1.25rem;
+  --text-base: var(--text-body);
+  --text-base--line-height: 1.5rem;
+  --text-xl: var(--text-section);
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: var(--text-title);
+  --text-2xl--line-height: 2.25rem;
+
+  --tracking-display: var(--tracking-brand);
+
+  --radius-panel: 10px;
+  --radius-control: 7px;
+  --radius-dialog: 14px;
+  --radius-status: 5px;
 }
 
 body {
   background-color: var(--paper);
-  color: var(--ink);
+  color: var(--body);
   font-family: var(--font-body);
 }
 
+:where(h1, h2, h3, h4) {
+  color: var(--heading);
+}
+
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -134,7 +210,7 @@ body {
   .app-frame {
     max-inline-size: 90rem;
     margin-inline: auto;
-    padding-inline: clamp(1rem, 3vw, 2.5rem);
+    padding-inline: 16px;
   }
 
   .app-content {
@@ -155,17 +231,38 @@ body {
     text-underline-offset: 0.25rem;
   }
 
+  .wordmark {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .readout {
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: 3rem;
+    line-height: 3.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tracking-brand);
+  }
+
   .section-title {
+    color: var(--heading);
     font-family: var(--font-display);
     font-size: var(--text-section);
+    line-height: 1.75rem;
     font-weight: 600;
-    letter-spacing: var(--tracking-display);
+    letter-spacing: var(--tracking-brand);
   }
 
   .form-control {
     min-block-size: 2.75rem;
     max-inline-size: 100%;
-    border: 1px solid var(--ink-muted);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-control);
     background: var(--surface);
     padding-inline: 0.75rem;
@@ -204,7 +301,16 @@ body {
 }
 
 @media (width >= 64rem) {
+  .app-frame {
+    padding-inline: 32px;
+  }
+
   .app-content {
     padding-block-end: 2rem;
+  }
+
+  .readout {
+    font-size: 3.5rem;
+    line-height: 4rem;
   }
 }

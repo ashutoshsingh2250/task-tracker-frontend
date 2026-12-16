@@ -26,7 +26,7 @@ describe('SlideTrack', () => {
     render(<SlideTrack action="IN" label="Slide to check in" handleLabel="In" onComplete={onComplete} />);
     const slider = screen.getByRole('slider', { name: 'Check in' });
     const handle = slider.querySelector('[aria-hidden="true"].absolute.top-1\\/2');
-    expect(handle).toHaveClass('h-11', 'w-11', 'rounded-full', 'shrink-0', '-translate-y-1/2');
+    expect(handle).toHaveClass('h-11', 'w-11', 'rounded-full', 'shrink-0', '-translate-y-1/2', 'bg-signal', 'text-ink-on-signal');
     expect(handle).toHaveStyle({ insetInlineStart: 'clamp(0.375rem, calc(0% - 1.5rem), calc(100% - 3rem))' });
   });
   it('does not complete while disabled or busy', async () => {

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { adminDestination, availableAdminDestinations, canViewTeam, matchesDestination, moreDestinations, primaryDestinations } from './app-navigation';
+import { BrandMark } from './brand-mark';
 import { MfaManagementLink } from './mfa-management-link';
 import { SignOutButton } from './sign-out-context';
 import { ThemeToggle } from './theme-toggle';
@@ -26,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className="fixed inset-y-0 start-0 z-20 hidden w-56 flex-col border-e border-rule bg-surface lg:flex">
         <div className="border-b border-rule px-5 py-3">
-          <Link href="/today" className="flex min-h-11 items-center font-display text-section font-bold tracking-display">{app('name')}</Link>
+          <Link href="/today" className="flex min-h-11 items-center gap-2"><BrandMark size={32} className="text-primary" /><span className="wordmark">{app('name')}</span></Link>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label={t('primary')}>
           <ul className="space-y-1">
@@ -38,9 +39,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0 lg:ps-56">
         <header className="border-b border-rule bg-surface">
           <div className="app-frame flex min-h-16 items-center justify-between gap-2 py-1">
-            <div className="min-w-0">
-              <p className="text-meta text-ink-muted">{t('workspace')}</p>
-              {data?.name && <p className="break-words text-secondary font-semibold">{data.name}</p>}
+            <div className="flex min-w-0 items-center gap-2">
+              <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary lg:hidden"><BrandMark size={24} /></Link>
+              <div className="min-w-0">
+                <p className="text-meta text-ink-muted">{t('workspace')}</p>
+                {data?.name && <p className="break-words text-secondary font-semibold">{data.name}</p>}
+              </div>
             </div>
             <div className="flex shrink-0 flex-wrap justify-end gap-x-2">
               <ThemeToggle />

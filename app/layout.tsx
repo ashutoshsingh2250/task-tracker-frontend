@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Noto_Sans_Devanagari, Schibsted_Grotesk } from "next/font/google";
+import { Inter, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AppProviders } from "../components/app-providers";
 import { themeInitScript } from "../lib/theme";
 import "./globals.css";
 
-const displayFont = Schibsted_Grotesk({
+const displayFont = Manrope({
   subsets: ["latin"],
   weight: ["600", "700"],
-  variable: "--font-schibsted",
+  variable: "--font-manrope",
 });
 
-const bodyFont = Instrument_Sans({
+const bodyFont = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-instrument",
+  variable: "--font-inter",
 });
 
 const devanagariFont = Noto_Sans_Devanagari({
@@ -42,8 +42,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${displayFont.variable} ${bodyFont.variable} ${devanagariFont.variable}`}
     >
-      <body className="min-h-dvh antialiased">
+      <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-dvh antialiased">
         <AppProviders locale={locale} messages={messages}>{children}</AppProviders>
       </body>
     </html>

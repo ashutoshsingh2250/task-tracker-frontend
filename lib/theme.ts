@@ -1,9 +1,9 @@
 const storageKey = 'task-tracker-theme';
 
 export const themeInitScript = `try {
-  if (localStorage.getItem(${JSON.stringify(storageKey)}) === 'dark') {
-    document.documentElement.dataset.theme = 'dark';
-  }
+  var dark = localStorage.getItem(${JSON.stringify(storageKey)}) === 'dark';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 } catch {}`;
 
 export function subscribeTheme(callback: () => void) {
@@ -36,4 +36,5 @@ export function setDarkTheme(dark: boolean) {
 function applyTheme(dark: boolean) {
   if (dark) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { BrandMark } from '../../../../components/brand-mark';
 import { LoginForm } from '../../../../features/auth/components/login-form';
 
 export const instant = false;
@@ -10,7 +11,7 @@ export default async function LoginPage({ params }: PageProps<'/t/[slug]/login'>
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.75fr)]">
       <section className="flex flex-col justify-between border-e border-rule bg-paper p-6 sm:p-10 lg:p-14">
-        <Link href="/" className="w-fit font-display text-xl font-bold tracking-display">Task Tracker</Link>
+        <Link href="/" className="flex w-fit items-center gap-2"><BrandMark size={32} className="text-primary" /><span className="wordmark">Task Tracker</span></Link>
         <div className="my-16 max-w-xl">
           <p className="text-sm text-ink-muted">Pune Plant 2, operations</p>
           <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-display sm:text-5xl">Keep the shift moving.</h1>
