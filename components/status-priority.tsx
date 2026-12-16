@@ -11,6 +11,17 @@ const statusStyle: Record<StatusCategory, string> = {
   blocked: 'border-flagged text-flagged',
 };
 
+export function StatusBadge({ tone, children }: { tone: 'success' | 'warning' | 'danger' | 'information' | 'neutral'; children: ReactNode }) {
+  const toneClass = {
+    success: 'text-success',
+    warning: 'text-warning',
+    danger: 'text-danger',
+    information: 'text-information',
+    neutral: 'text-ink-muted',
+  }[tone];
+  return <span className={`inline-flex min-h-6 items-center rounded-status border border-current px-2 text-meta font-semibold ${toneClass}`}>{children}</span>;
+}
+
 export function StatusMark({ category, children }: { category: StatusCategory; children: ReactNode }) {
   return (
     <span className={`inline-flex min-h-6 items-center gap-2 border-s-2 px-2 text-xs font-semibold ${statusStyle[category]}`}>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from './button';
 
 type PageHeaderProps = {
   id?: string;
@@ -40,4 +41,52 @@ export function TableFrame({ children, label, className = '' }: { children: Reac
       {children}
     </div>
   );
+}
+
+export function Panel({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="rounded-panel border border-rule bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="section-title">{title}</h2>{actions}</div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+export function Section({ id, title, children, actions }: { id: string; title: string; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="border-t border-rule pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={id} className="section-title">{title}</h2>{actions}</div>
+      {children}
+    </section>
+  );
+}
+
+export function Divider() {
+  return <hr className="border-rule" />;
+}
+
+export function Toolbar({ label, children }: { label: string; children: ReactNode }) {
+  return <div role="toolbar" aria-label={label} className="flex flex-wrap items-center gap-2">{children}</div>;
+}
+
+export function Pagination({ hasMore, loading = false, label, onLoadMore }: { hasMore: boolean; loading?: boolean; label: string; onLoadMore: () => void }) {
+  if (!hasMore) return null;
+  return <Button className="mt-3" pending={loading} onClick={onLoadMore}>{label}</Button>;
+}
+
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div>
+      <Feedback tone="empty">{children}</Feedback>
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
+export function Alert({ tone = 'status', children, className = '' }: { tone?: 'status' | 'error'; children: ReactNode; className?: string }) {
+  return <Feedback tone={tone} className={className}>{children}</Feedback>;
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden="true" className={`h-4 bg-rule ${className}`} />;
 }

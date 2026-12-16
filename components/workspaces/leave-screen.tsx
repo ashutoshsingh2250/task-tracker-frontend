@@ -13,7 +13,7 @@ import { LeaveManagementPanels } from './leave-management-panels';
 import type { LeaveDecisionDto, LeaveRequestResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
-import { Feedback, PageHeader, TableFrame } from '../page-surface';
+import { Feedback, PageHeader, Pagination, TableFrame } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
 
 type Decision = 'approve' | 'reject' | 'cancel';
@@ -153,7 +153,7 @@ export function LeaveScreen() {
             </TableFrame>
           )}
           {balances.isSuccess && !rows.length && <Feedback tone="empty" className="mt-3">{t('noBalances')}</Feedback>}
-          {balances.hasNextPage && <Button className="mt-3" disabled={balances.isFetchingNextPage} onClick={() => void balances.fetchNextPage()}>{t('moreBalances')}</Button>}
+          {balances.hasNextPage && <Pagination hasMore loading={balances.isFetchingNextPage} label={t('moreBalances')} onLoadMore={() => void balances.fetchNextPage()} />}
         </section>
         <section aria-labelledby="leave-new">
           <h2 id="leave-new" className="section-title">{t('request')}</h2>
