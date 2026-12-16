@@ -1586,14 +1586,18 @@ export const timesheetsWeekControllerWeek = <ThrowOnError extends boolean = fals
     ...options
 });
 
-export const timesheetsWeekControllerSubmit = <ThrowOnError extends boolean = false>(options?: Options<TimesheetsWeekControllerSubmitData, ThrowOnError>): RequestResult<TimesheetsWeekControllerSubmitResponses, TimesheetsWeekControllerSubmitErrors, ThrowOnError> => (options?.client ?? client).post<TimesheetsWeekControllerSubmitResponses, TimesheetsWeekControllerSubmitErrors, ThrowOnError>({
+export const timesheetsWeekControllerSubmit = <ThrowOnError extends boolean = false>(options: Options<TimesheetsWeekControllerSubmitData, ThrowOnError>): RequestResult<TimesheetsWeekControllerSubmitResponses, TimesheetsWeekControllerSubmitErrors, ThrowOnError> => (options.client ?? client).post<TimesheetsWeekControllerSubmitResponses, TimesheetsWeekControllerSubmitErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: '__Host-tt_session',
             type: 'apiKey'
         }],
     url: '/api/v1/timesheets/submit',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 export const timesheetsWeekControllerSettings = <ThrowOnError extends boolean = false>(options?: Options<TimesheetsWeekControllerSettingsData, ThrowOnError>): RequestResult<TimesheetsWeekControllerSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<TimesheetsWeekControllerSettingsResponses, unknown, ThrowOnError>({

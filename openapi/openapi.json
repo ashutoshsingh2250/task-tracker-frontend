@@ -6259,18 +6259,17 @@
     "/api/v1/timesheets/submit": {
       "post": {
         "operationId": "TimesheetsWeekController_submit",
-        "parameters": [
-          {
-            "name": "week",
-            "required": false,
-            "in": "query",
-            "description": "The week, named by its Monday, YYYY-MM-DD. Default: the current week.",
-            "schema": {
-              "format": "date",
-              "type": "string"
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeekSubmitQueryDto"
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
             "description": "The week's open entries move to SUBMITTED.",
@@ -13368,6 +13367,16 @@
           "totalMinutes",
           "overruns"
         ]
+      },
+      "WeekSubmitQueryDto": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "description": "The week, named by its Monday, YYYY-MM-DD. Default: the current week."
+          }
+        }
       },
       "WeekSubmitResponse": {
         "type": "object",

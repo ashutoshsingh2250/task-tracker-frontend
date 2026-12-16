@@ -2181,6 +2181,13 @@ export type WeekResponse = {
     overruns: Array<string>;
 };
 
+export type WeekSubmitQueryDto = {
+    /**
+     * The week, named by its Monday, YYYY-MM-DD. Default: the current week.
+     */
+    week?: string;
+};
+
 export type WeekSubmitResponse = {
     week: string;
     status: 'SUBMITTED';
@@ -5709,14 +5716,9 @@ export type TimesheetsWeekControllerWeekResponses = {
 export type TimesheetsWeekControllerWeekResponse = TimesheetsWeekControllerWeekResponses[keyof TimesheetsWeekControllerWeekResponses];
 
 export type TimesheetsWeekControllerSubmitData = {
-    body?: never;
+    body: WeekSubmitQueryDto;
     path?: never;
-    query?: {
-        /**
-         * The week, named by its Monday, YYYY-MM-DD. Default: the current week.
-         */
-        week?: string;
-    };
+    query?: never;
     url: '/api/v1/timesheets/submit';
 };
 
