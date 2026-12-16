@@ -23,7 +23,7 @@ export function OfflineTodayFallback() {
   }, []);
 
   return (
-    <main className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6 text-ink sm:px-6 lg:px-8">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-6 text-ink lg:px-8">
       <PageHeader title={t('title')} description={t('offlineReady')} />
       <section className="mt-8 max-w-xl" aria-labelledby="offline-today-title">
         <h2 id="offline-today-title" className="section-title">{t('offlineCachedTitle')}</h2>
@@ -31,11 +31,11 @@ export function OfflineTodayFallback() {
         {count === null ? <Feedback tone="error" className="mt-6">{t('offlineStorageUnavailable')}</Feedback> : <p role="status" className="mt-6 border-s-2 border-signal ps-3 text-sm">{count ? t('pendingPunches', { count }) : t('offlineNoPending')}</p>}
         <p className="mt-4 text-sm text-ink-muted">{t('offlineAttendanceNotCached')}</p>
       </section>
-      <nav aria-label={t('primaryNavigation')} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-rule bg-surface sm:hidden">
-        <span aria-current="page" className="flex min-h-14 items-center justify-center border-b-2 border-signal px-2 text-xs font-semibold">{t('todayTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs text-ink-muted">{t('tasksTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs text-ink-muted">{t('leaveTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs text-ink-muted">{t('moreTab')}</span>
+      <nav aria-label={t('primaryNavigation')} className="mt-auto grid grid-cols-4 border-t border-rule bg-navigation text-navigation-text sm:hidden">
+        <span aria-current="page" className="flex min-h-14 items-center justify-center px-2 text-xs font-semibold">{t('todayTab')}</span>
+        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('tasksTab')}</span>
+        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('leaveTab')}</span>
+        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('moreTab')}</span>
       </nav>
     </main>
   );

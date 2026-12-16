@@ -32,17 +32,21 @@ export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse 
 
   return <section aria-labelledby="shift-timeline-heading" className="mt-6">
     <h3 id="shift-timeline-heading" className="mb-2 text-secondary font-bold">{t('shiftTimeline')}</h3>
+    <p className="sr-only">{t('timelineAccessible', { count: markers.length })}</p>
     {schedule.shift
       ? <p className="text-meta text-ink-muted">{t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}{schedule.shift.breakMinutes > 0 ? `, ${t('shiftBreak', { count: schedule.shift.breakMinutes })}` : ''}</p>
       : <p className="text-meta text-ink-muted">{t('noShift')}</p>}
-    {markers.length > 0 && <div role="img" aria-label={t('timelineAccessible', { count: markers.length })} className="relative mt-3 h-10 overflow-hidden border border-rule bg-surface">
+    {markers.length > 0 && <div className="relative mt-3 h-11 overflow-hidden border border-rule bg-surface">
       {band && <span aria-hidden="true" className="absolute inset-y-0 bg-ink-muted/20" style={band} />}
-      {markers.map((marker) => <span
+      {markers.map((marker) => <button
         key={marker.id}
-        aria-hidden="true"
-        className={`absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 ${marker.tone === 'flagged' ? `h-3 w-3 ${markerTone[marker.tone]}` : `h-7 w-0.5 ${markerTone[marker.tone]}`}`}
+        type="button"
+        className="absolute top-0 z-10 flex h-11 w-11 -translate-x-1/2 items-center justify-center"
         style={{ left: `${marker.position}%` }}
-      />)}
+        aria-label={t('timelineMarker', { action: t(marker.type === 'IN' ? 'checkIn' : 'checkOut'), time: localTime(marker.occurredAt), status: statusLabel(marker.status, t) })}
+      >
+        <span aria-hidden="true" className={marker.tone === 'flagged' ? `h-3 w-3 ${markerTone[marker.tone]}` : `h-7 w-0.5 ${markerTone[marker.tone]}`} />
+      </button>)}
     </div>}
     {schedule.shift && markers.length > 0 && <div className="mt-1 flex justify-between gap-3 text-meta tabular-nums text-ink-muted"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>}
     {markers.length > 0 && <ul aria-label={t('timelinePunchList')} className="ruled-list mt-3">

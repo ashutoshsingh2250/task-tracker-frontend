@@ -53,7 +53,8 @@ describe('TodayScreen', () => {
     });
     renderToday();
     expect(await screen.findByText('Attendance')).toBeVisible();
-    expect(screen.getByText('In since 07:30')).toBeVisible();
+    expect(screen.getByText('07:30')).toBeVisible();
+    expect(screen.getByText('Checked in')).toBeVisible();
     expect(screen.getByText('Check loading bay')).toBeVisible();
     expect(await screen.findByText('9 days available')).toBeVisible();
     expect(screen.getByText('2 flagged punches need review')).toBeVisible();
