@@ -32,14 +32,14 @@ test("protected route redirects to a tenant login with a safe return path", asyn
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/attendance?from=today");
 });
 
-test("tenant login rejects external return destinations after sign-in", async ({ page }) => {
+test("tenant login rejects external return destinations after sign-in", async ({ page, baseURL }) => {
   await page.route("**/api/v1/auth/login", async (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "set-cookie": "tt_session=test-session; Path=/; SameSite=Lax" }, body: JSON.stringify({ mfaRequired: false }) }));
   await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
   await page.goto("/t/acme/login?returnTo=https%3A%2F%2Fevil.example%2Fsteal");
   await page.getByLabel("Email or phone").fill("staff@example.test");
   await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page).toHaveURL(new URL('/today', baseURL!).toString());
 });
 
 test("roles admin loads system roles as read-only", async ({ page }) => {
@@ -130,7 +130,7 @@ test("MFA stays public while consent and account security routes are protected",
   await expect(page).toHaveURL(/\/t\/acme\/login\?returnTo=/);
 });
 
-test("login, MFA, consent, and authenticated return work as one journey", async ({ page }) => {
+test("login, MFA, consent, and authenticated return work as one journey", async ({ page, baseURL }) => {
   let mfaVerified = false;
   let consentRecorded = false;
   await page.route("**/api/v1/**", async (route) => {
@@ -157,11 +157,11 @@ test("login, MFA, consent, and authenticated return work as one journey", async 
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/t/default/consent");
   await page.getByLabel("Verification code").fill("123456");
   await page.getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/t/default/consent");
+  await expect(page).toHaveURL(new URL('/t/default/consent', baseURL!).toString());
   await expect(page.getByRole("heading", { name: "How attendance data is used" })).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/today");
+  await expect(page).toHaveURL(new URL('/today', baseURL!).toString());
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Set up multi-factor authentication" })).toHaveCount(0);
   expect(mfaVerified).toBe(true);
