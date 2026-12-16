@@ -67,4 +67,35 @@ describe('TaskWorkspace list', () => {
     expect(screen.getByRole('link', { name: 'Create task' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Load more tasks' })).toBeVisible();
   });
+
+  it('keeps inactive statuses off the board and shows an empty live column', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) return response(profile);
+      if (url.includes('/tasks/board')) return response({ columns: [
+        { status: { id: 'live', name: 'Quality review', category: 'REVIEW', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [], nextCursor: null },
+        { status: { id: 'retired', name: 'Retired', category: 'DONE', position: 1, active: false, createdAt: '', updatedAt: '' }, items: [], nextCursor: null },
+      ] });
+      return response({ items: [], nextCursor: null });
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<NextIntlClientProvider locale="en" messages={en}><QueryClientProvider client={client}><TaskWorkspace initialView="board" /></QueryClientProvider></NextIntlClientProvider>);
+    expect(await screen.findByRole('region', { name: /Quality review/ })).toBeVisible();
+    expect(screen.getByText('No tasks in this column.')).toBeVisible();
+    expect(screen.queryByText('Retired')).not.toBeInTheDocument();
+  });
+
+  it('labels the calendar month in the app locale and keeps an undated group', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) return response(profile);
+      if (url.includes('/tasks/board')) return response({ columns: [] });
+      return response({ items: [{ ...task, dueAt: null, overdue: false }], nextCursor: null });
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<NextIntlClientProvider locale="en" messages={en}><QueryClientProvider client={client}><TaskWorkspace initialView="calendar" /></QueryClientProvider></NextIntlClientProvider>);
+    expect(await screen.findByRole('heading', { name: 'No due date' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /2026/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeVisible();
+  });
 });
