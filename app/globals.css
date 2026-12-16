@@ -7,7 +7,8 @@
 
   --paper: #e9edf2;
   --surface: #f7f9fb;
-  --ink: #131b2b;
+  --ink-on-signal: #131b2b;
+  --ink: var(--ink-on-signal);
   --ink-muted: #5b6578;
   --rule: #c9d1dd;
   --signal: #ffb020;
@@ -71,6 +72,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-rule: var(--rule);
   --color-signal: var(--signal);
+  --color-ink-on-signal: var(--ink-on-signal);
   --color-in-field: var(--in-field);
   --color-late: var(--late);
   --color-flagged: var(--flagged);

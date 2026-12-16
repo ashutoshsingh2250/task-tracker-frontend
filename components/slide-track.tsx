@@ -81,7 +81,7 @@ export function SlideTrack({ action, disabled = false, busy = false, label, hand
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => { setDragging(false); setValue(0); }}
-      className={`relative flex h-14 w-full touch-pan-y select-none items-center overflow-hidden rounded-full border border-rule bg-surface ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
+      className={`relative flex h-14 w-full lg:h-16 touch-pan-y select-none items-center overflow-hidden rounded-full border border-rule bg-surface ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
       data-motion={dragging ? 'dragging' : 'idle'}
     >
       <span aria-hidden="true" className="absolute inset-y-0 start-0 bg-signal/25 transition-[width] duration-150" style={{ width: `${value}%` }} />
@@ -90,7 +90,7 @@ export function SlideTrack({ action, disabled = false, busy = false, label, hand
       </span>
       <span
         aria-hidden="true"
-        className="absolute top-1/2 start-1.5 z-20 grid h-11 w-11 shrink-0 -translate-y-1/2 place-items-center rounded-full bg-signal p-0 text-xs font-bold text-ink transition-[inset-inline-start] duration-150 sm:h-12 sm:w-12"
+        className="absolute top-1/2 start-1.5 z-20 grid h-11 w-11 shrink-0 -translate-y-1/2 place-items-center rounded-full bg-signal p-0 text-xs font-bold text-ink-on-signal transition-[inset-inline-start] duration-150 sm:h-12 sm:w-12"
         style={{ insetInlineStart: `clamp(0.375rem, calc(${Math.min(value, 100)}% - 1.5rem), calc(100% - 3rem))` }}
       >
         {handleLabel}
