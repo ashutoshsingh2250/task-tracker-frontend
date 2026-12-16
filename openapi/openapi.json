@@ -7508,6 +7508,74 @@
           "notifications"
         ]
       }
+    },
+    "/api/v1/operator/tenants": {
+      "get": {
+        "operationId": "OperatorController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OperatorTenant"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator": []
+          }
+        ],
+        "tags": [
+          "Operator"
+        ]
+      },
+      "post": {
+        "operationId": "OperatorController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionTenantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionedTenant"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator": []
+          }
+        ],
+        "tags": [
+          "Operator"
+        ]
+      },
+      "servers": [
+        {
+          "url": "http://127.0.0.1:4010"
+        }
+      ]
     }
   },
   "info": {
@@ -7525,6 +7593,10 @@
         "in": "cookie",
         "name": "__Host-tt_session",
         "description": "Named tt_session in local development (NODE_ENV=development), where it is not Secure."
+      },
+      "operator": {
+        "type": "http",
+        "scheme": "bearer"
       }
     },
     "schemas": {
@@ -14362,6 +14434,75 @@
       "DeletePushSubscriptionDto": {
         "type": "object",
         "properties": {}
+      },
+      "OperatorTenant": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "timezone"
+        ]
+      },
+      "ProvisionTenantDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "adminName": {
+            "type": "string"
+          },
+          "adminEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "timezone",
+          "adminName",
+          "adminEmail"
+        ]
+      },
+      "ProvisionedTenant": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "invitationQueued": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "timezone",
+          "invitationQueued"
+        ]
       }
     }
   }

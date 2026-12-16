@@ -6,6 +6,13 @@ const OFFLINE_FALLBACK_PATH = '/offline-today';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === '/operator') {
+    if (request.headers.get('host') !== '127.0.0.1:3000') return new NextResponse(null, { status: 404 });
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'no-store');
+    response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+    return response;
+  }
   if (pathname === OFFLINE_FALLBACK_PATH) return NextResponse.next();
   const tenantMatch = pathname.match(/^\/t\/([^/]+)(\/.*)?$/);
   const tenantSlug = tenantMatch?.[1];

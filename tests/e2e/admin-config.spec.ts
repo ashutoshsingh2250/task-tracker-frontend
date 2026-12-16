@@ -10,7 +10,7 @@ async function mockAdminApi(page: Page) {
   await page.route('**/api/v1/sites?**', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{ id: 'site-1', name: 'North Site', timezone: 'Asia/Kolkata', address: null, legalEntityId: null, deletedAt: null }], nextCursor: null }) }));
   await page.route('**/api/v1/attendance-policy', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(policy) }));
   await page.route('**/api/v1/sites/site-1/attendance-policy', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ siteId: 'site-1', tenant: policy.effective, overrides: {}, effective: policy.effective }) }));
-  await page.route('**/api/v1/sites/site-1/geofences?active=false', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.route('**/api/v1/sites/site-1/geofences?limit=100', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) }));
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
 }
 

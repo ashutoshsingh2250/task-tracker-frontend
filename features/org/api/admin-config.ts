@@ -22,7 +22,7 @@ export const updateTenantAttendancePolicy = (input: UpdateAttendancePolicyDto) =
 export const getSiteAttendancePolicy = (siteId: string) => apiRequest<SiteAttendancePolicyResponse>(`/api/v1/sites/${encodeURIComponent(siteId)}/attendance-policy`);
 export const updateSiteAttendancePolicy = (siteId: string, input: UpdateAttendancePolicyDto) => apiRequest<SiteAttendancePolicyResponse>(`/api/v1/sites/${encodeURIComponent(siteId)}/attendance-policy`, { method: 'PATCH', body: input });
 
-export const listGeofences = (siteId: string) => apiRequest<GeofencePage>(`/api/v1/sites/${encodeURIComponent(siteId)}/geofences?active=false`);
+export const listGeofences = (siteId: string) => apiRequest<GeofencePage>(`/api/v1/sites/${encodeURIComponent(siteId)}/geofences?limit=100`);
 export const createGeofence = (siteId: string, input: { name: string; center: { lat: number; lng: number }; radiusM?: number }) => apiRequest<GeofenceResponse>(`/api/v1/sites/${encodeURIComponent(siteId)}/geofences`, { method: 'POST', body: input });
 export const updateGeofence = (siteId: string, geofenceId: string, input: { name?: string; center?: { lat: number; lng: number }; radiusM?: number }) => apiRequest<GeofenceResponse>(`/api/v1/sites/${encodeURIComponent(siteId)}/geofences/${encodeURIComponent(geofenceId)}`, { method: 'PATCH', body: input });
 export const deactivateGeofence = (siteId: string, geofenceId: string) => apiRequest<void>(`/api/v1/sites/${encodeURIComponent(siteId)}/geofences/${encodeURIComponent(geofenceId)}`, { method: 'DELETE' });

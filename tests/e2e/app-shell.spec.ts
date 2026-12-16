@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = []) {
+async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = [], completeSetup = false) {
   const identity = { userId: 'user-1', tenantId: 'tenant-1' };
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { ...identity, sessionId: 'session-1' } }));
@@ -24,10 +24,15 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   await page.route('**/api/v1/shifts?**', (route) => route.fulfill({ json: { items: [{ id: 'shift-1', name: 'Day shift' }], nextCursor: null } }));
   await page.route('**/api/v1/users?**', (route) => {
     const status = new URL(route.request().url()).searchParams.get('status');
-    const items = status === 'ACTIVE' ? [{ id: 'user-1', name: 'Asha', employeeCode: null, status, site: null, team: null }]
-      : [{ id: 'user-2', name: 'Ravi', employeeCode: null, status, site: null, team: null }];
+    const items = status === 'ACTIVE' ? (completeSetup
+      ? Array.from({ length: 10 }, (_, index) => ({ id: `user-${index + 1}`, name: `Person ${index + 1}`, employeeCode: null, status, site: { id: 'site-1', name: 'North site' }, team: null }))
+      : [{ id: 'user-1', name: 'Asha', employeeCode: null, status, site: null, team: null }])
+      : completeSetup ? [] : [{ id: 'user-2', name: 'Ravi', employeeCode: null, status, site: null, team: null }];
     return route.fulfill({ json: { items, nextCursor: null } });
   });
+  await page.route('**/api/v1/shift-assignments?**', (route) => route.fulfill({ json: {
+    items: completeSetup ? [{ id: 'assignment-1', userId: 'user-2', shiftId: 'shift-1', effectiveFrom: '2026-12-01', effectiveTo: null }] : [], nextCursor: null,
+  } }));
   await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: {
     site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [],
   } }));
@@ -189,10 +194,19 @@ test('Team requires explicit requests for sensitive attendance details and revie
   }
 });
 
-test('Tenant Admin sees setup progress based on site, geofence, shift, and employee configuration', async ({ page, baseURL }) => {
+test('Tenant Admin sees the next unfinished setup step from Today', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!, ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'], [{
     scope: 'TENANT', systemKey: 'TENANT_ADMIN', permissions: ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'],
   }]);
+  await page.goto('/today');
+  const continueSetup = page.getByRole('link', { name: 'Continue setup' });
+  await expect(continueSetup).toHaveAttribute('href', '/admin/users');
+});
+
+test('Tenant Admin sees setup completion only after adding ten people and assigning a shift', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!, ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'], [{
+    scope: 'TENANT', systemKey: 'TENANT_ADMIN', permissions: ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'],
+  }], true);
   await page.goto('/admin');
   await expect(page.getByRole('heading', { level: 2, name: 'Your workspace is ready' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open Today to record a check-in' })).toHaveAttribute('href', '/today');

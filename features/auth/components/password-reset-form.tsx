@@ -28,6 +28,7 @@ type ConfirmValues = z.infer<typeof confirmSchema>;
 export function PasswordResetForm({ tenantSlug }: { tenantSlug: string }) {
   const t = useTranslations('PasswordReset');
   const searchParams = useSearchParams();
+  const invitation = searchParams.get('invite') === '1';
   const [requested, setRequested] = useState(searchParams.has('code'));
   const [resetComplete, setResetComplete] = useState(false);
   const [confirmationError, setConfirmationError] = useState('');
@@ -79,8 +80,8 @@ export function PasswordResetForm({ tenantSlug }: { tenantSlug: string }) {
     <main className="grid min-h-dvh place-items-center bg-paper p-4">
       <section className="w-full max-w-lg border border-rule bg-surface p-6 sm:p-9">
         {resetComplete ? null : <Link href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="text-sm text-ink-muted underline underline-offset-4">{t('backToSignIn')}</Link>}
-        <h1 className="mt-7 font-display text-title font-bold">{resetComplete ? t('successTitle') : requested ? t('setPassword') : t('requestCode')}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{resetComplete ? t('success') : requested ? t('confirmHint') : t('requestHint')}</p>
+        <h1 className="mt-7 font-display text-title font-bold">{resetComplete ? t('successTitle') : requested ? t('setPassword') : invitation ? t('inviteTitle') : t('requestCode')}</h1>
+        <p className="mt-2 text-sm leading-6 text-ink-muted">{resetComplete ? t('success') : requested ? t('confirmHint') : invitation ? t('inviteHint', { slug: tenantSlug }) : t('requestHint')}</p>
 
         {resetComplete ? (
           <Link href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="mt-6 inline-flex min-h-11 items-center justify-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface">{t('backToSignIn')}</Link>

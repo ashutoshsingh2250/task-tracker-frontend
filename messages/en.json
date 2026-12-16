@@ -45,6 +45,27 @@
     "resetHint": "Forgot your password?",
     "resetLink": "Request a reset code."
   },
+  "Operator": {
+    "title": "Tenant operator console",
+    "lock": "Lock console",
+    "create": "Create a workspace",
+    "name": "Workspace name",
+    "slug": "Workspace slug",
+    "timezone": "Time zone",
+    "adminName": "Tenant admin name",
+    "adminEmail": "Tenant admin email",
+    "slugHint": "Use lowercase letters, numbers, and hyphens.",
+    "key": "Operator access key",
+    "submit": "Create workspace",
+    "connect": "Unlock and load workspaces",
+    "duplicate": "That workspace slug is already in use.",
+    "denied": "The operator key was not accepted.",
+    "invalid": "Check the workspace details and try again.",
+    "failed": "The operator service could not complete the request.",
+    "queued": "Workspace {slug} was created and its invitation was queued.",
+    "unqueued": "Workspace {slug} was created, but its invitation could not be queued. Use Forgot password on its sign-in page.",
+    "directory": "Workspaces ({count})"
+  },
   "PasswordReset": {
     "loading": "Loading password reset…",
     "backToSignIn": "Back to sign in",
@@ -70,7 +91,9 @@
     "invalidCode": "The code could not be accepted. Check it and try again.",
     "connectionError": "The service could not be reached. Check your connection and try again.",
     "successTitle": "Password updated",
-    "success": "Your password has been updated. Sign in with your new password."
+    "success": "Your password has been updated. Sign in with your new password.",
+    "inviteTitle": "Set your tenant admin password",
+    "inviteHint": "You were invited to {slug}. Choose a password to finish setting up your account."
   },
   "Mfa": {
     "loading": "Loading verification…",
@@ -847,10 +870,14 @@
     "site": "a worksite",
     "geofence": "an attendance geofence",
     "shift": "a shift",
-    "people": "your first employee",
+    "people": "at least ten team members",
     "review": "Review",
     "start": "Start",
-    "firstPunch": "Open Today to record a check-in"
+    "firstPunch": "Open Today to record a check-in",
+    "assignment": "an active shift assignment",
+    "continueSetup": "Continue setup",
+    "peopleProgress": "{count} of 10 team members added",
+    "reviewPolicies": "Review workspace settings"
   },
   "Shifts": {
     "title": "Shifts",

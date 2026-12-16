@@ -20,6 +20,12 @@ test("password reset request advances after the empty 202 success response", asy
   await expect(page.getByLabel("Reset code")).toBeVisible();
 });
 
+test("tenant admin invitation explains password setup for the invited workspace", async ({ page }) => {
+  await page.goto("/t/north-shop/login/reset?invite=1");
+  await expect(page.getByRole("heading", { name: "Set your tenant admin password" })).toBeVisible();
+  await expect(page.getByText("You were invited to north-shop. Choose a password to finish setting up your account.")).toBeVisible();
+});
+
 test("protected route redirects to a tenant login with a safe return path", async ({ page }) => {
   await page.goto("/attendance?from=today");
   await expect(page).toHaveURL(/\/t\/default\/login\?returnTo=/);
