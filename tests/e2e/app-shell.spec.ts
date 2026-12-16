@@ -83,9 +83,9 @@ test('Today displays the shift timeline without narrow viewport overflow', async
   await page.goto('/today');
   await expect(page.getByRole('heading', { name: 'Shift timeline' })).toBeVisible();
   await expect(page.getByText('Day shift, 09:00–17:00')).toBeVisible();
-  for (const width of [360, 768, 1280, 2560]) {
+  for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);
   }
 });
 
@@ -233,9 +233,9 @@ test('Team requires explicit requests for sensitive attendance details and revie
   await approveCorrection.click();
   await expect(page.getByRole('status').filter({ hasText: 'Attendance correction approved.' })).toBeVisible();
   await expect(page.getByText('No attendance corrections are waiting for review.')).toBeVisible();
-  for (const width of [360, 768, 1280, 2560]) {
+  for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);
   }
 });
 
@@ -282,6 +282,7 @@ test('Tenant Admin sees setup completion only after adding ten people and assign
 });
 
 test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL, isMobile }) => {
+  test.setTimeout(60_000);
   await mockWorkspace(page, baseURL!);
   await page.goto('/reports');
   await expect(page.getByText('Choose a valid date range or year.')).toBeVisible();
@@ -291,9 +292,11 @@ test('wide tables scroll locally without overflowing the shell at supported widt
   if (isMobile) await page.getByRole('button', { name: 'Show report' }).click();
   const tableFrame = page.getByRole('region', { name: 'Attendance register' });
   await expect(tableFrame.getByRole('table')).toBeVisible();
-  for (const width of [360, 768, 1280, 2560]) {
+  for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     if (width >= 640 && width < 1024) {
+      const close = page.getByRole('button', { name: 'Close navigation' });
+      if (await close.isVisible()) await close.click();
       const opener = page.getByRole('button', { name: 'Open navigation' });
       if (await opener.isVisible()) await opener.click();
     }
@@ -305,7 +308,7 @@ test('wide tables scroll locally without overflowing the shell at supported widt
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);
     if (width === 360) {
       expect(await tableFrame.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
       await tableFrame.focus();
