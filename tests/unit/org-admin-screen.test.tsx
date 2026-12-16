@@ -35,32 +35,31 @@ describe('OrgAdminScreen', () => {
   });
   it('shows the org tree and management sections', async () => {
     renderScreen();
-    expect(await screen.findByText('Acme Manufacturing')).toBeVisible();
-    expect(await screen.findByText('North Group')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Sites' }));
-    expect(await screen.findByRole('heading', { name: 'Sites' })).toBeVisible();
+    expect(await screen.findByText(/Acme Manufacturing/)).toBeVisible();
+    expect(await screen.findByRole('button', { name: /North Group/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add legal entity' })).toBeVisible();
   });
   it('creates a legal entity and refreshes lists', async () => {
     const user = userEvent.setup(); renderScreen();
-    await user.click(await screen.findByRole('button', { name: 'Legal entities' }));
-    await user.click(screen.getByRole('button', { name: 'Add Legal entities' }));
+    await user.click(await screen.findByRole('button', { name: 'Add legal entity' }));
     await user.type(screen.getByLabelText('Name'), 'South Group');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/legal-entities', expect.objectContaining({ method: 'POST' })));
     expect(await screen.findByRole('status')).toHaveTextContent('Organization unit saved.');
+    expect(screen.getByLabelText('Name')).toHaveValue('South Group');
   });
-  it('shows a safe message for a backend conflict', async () => {
+  it('shows a safe message for a duplicate name', async () => {
     fetchMock.mockImplementation((input, init) => {
       const url = new URL(String(input), 'http://localhost');
       if (url.pathname === '/api/v1/legal-entities' && init?.method === 'POST') return response({ type: 'urn:task-tracker:problem:org-name-taken', title: 'Conflict' }, 409);
       return handler(input, init);
     });
     const user = userEvent.setup(); renderScreen();
-    await user.click(await screen.findByRole('button', { name: 'Legal entities' }));
-    await user.click(screen.getByRole('button', { name: 'Add Legal entities' }));
+    await user.click(await screen.findByRole('button', { name: 'Add legal entity' }));
     await user.type(screen.getByLabelText('Name'), 'North Group');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('This change conflicts with current organization data. Refresh and try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another unit under the same parent already uses this name.');
+    expect(screen.getByLabelText('Name')).toHaveValue('North Group');
   });
   it('shows dependency blockers from a failed deactivation', async () => {
     fetchMock.mockImplementation((input, init) => {
@@ -68,10 +67,25 @@ describe('OrgAdminScreen', () => {
       if (url.pathname === '/api/v1/legal-entities/ent-1' && init?.method === 'DELETE') return response({ type: 'urn:task-tracker:problem:org-unit-in-use', title: 'In use', blockers: [{ kind: 'sites', count: 2 }] }, 409);
       return handler(input, init);
     });
-    vi.stubGlobal('confirm', vi.fn(() => true));
     const user = userEvent.setup(); renderScreen();
-    await user.click(await screen.findByRole('button', { name: 'Legal entities' }));
+    await user.click(await screen.findByRole('button', { name: /North Group/ }));
     await user.click(screen.getByRole('button', { name: 'Deactivate' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('2 sites');
+  });
+  it('keeps a locked site timezone and explains the server refusal', async () => {
+    fetchMock.mockImplementation((input, init) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname === '/api/v1/sites/site-1' && init?.method === 'PATCH') return response({ type: 'urn:task-tracker:problem:site-timezone-locked', title: 'Locked' }, 409);
+      if (url.pathname === '/api/v1/sites') return response({ items: [{ id: 'site-1', name: 'North Site', legalEntityId: 'ent-1', address: null, timezone: 'Asia/Kolkata', createdAt: '', updatedAt: '' }], nextCursor: null });
+      return handler(input, init);
+    });
+    const user = userEvent.setup(); renderScreen();
+    await user.click(await screen.findByRole('button', { name: /North Site/ }));
+    const timezone = screen.getByLabelText('Timezone');
+    await user.clear(timezone);
+    await user.type(timezone, 'UTC');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The timezone cannot change after attendance has been recorded at this site.');
+    expect(timezone).toHaveValue('UTC');
   });
 });

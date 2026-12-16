@@ -82,12 +82,42 @@ test("organization admin loads the tree and creates legal entities", async ({ pa
   await expect(page.getByRole("heading", { name: "Organization" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to Admin" })).toHaveAttribute("href", "/admin");
   await expect(page.getByText("North Group")).toBeVisible();
-  await page.getByRole("button", { name: "Legal entities" }).click();
-  await page.getByRole("button", { name: "Add Legal entities" }).click();
+  await page.getByRole("button", { name: "Add legal entity" }).click();
   await page.getByLabel("Name").fill("South Group");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toContainText("Organization unit saved.");
   expect(created).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("organization hierarchy expands from the keyboard and explains a blocked deactivation", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
+  await page.route("**/api/v1/auth/me", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["org:read", "org:write"], grants: [] }) }));
+  await page.route("**/api/v1/org-tree", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ legalEntities: [], sites: [], departments: [], teams: [] }) }));
+  await page.route("**/api/v1/legal-entities**", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ id: "entity-1", name: "North Group", createdAt: "", updatedAt: "" }], nextCursor: null }) }));
+  await page.route("**/api/v1/departments**", async (route) => {
+    if (route.request().method() === "DELETE") {
+      await route.fulfill({ status: 409, contentType: "application/problem+json", body: JSON.stringify({ type: "urn:task-tracker:problem:org-unit-in-use", title: "In use", blockers: [{ kind: "teams", count: 1 }] }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ id: "dept-1", name: "Operations", parentId: null, createdAt: "", updatedAt: "" }, { id: "dept-2", name: "Packing", parentId: "dept-1", createdAt: "", updatedAt: "" }], nextCursor: null }) });
+  });
+  for (const unit of ["sites", "teams", "users/directory"]) {
+    await page.route(`**/api/v1/${unit}**`, async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) }));
+  }
+  await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
+  await page.goto("/admin/org");
+  const operations = page.locator("summary").filter({ hasText: "Operations" });
+  await expect(operations).toBeVisible();
+  await expect(page.getByText("Packing")).toBeVisible();
+  await operations.press("Enter");
+  await expect(page.getByText("Packing")).toHaveCount(0);
+  await operations.press("Enter");
+  await expect(page.getByText("Packing")).toBeVisible();
+  await page.getByRole("button", { name: "Edit Operations" }).click();
+  await page.getByRole("button", { name: "Deactivate" }).click();
+  await expect(page.getByRole("dialog")).toContainText("1 team");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
 test("MFA stays public while consent and account security routes are protected", async ({ page }) => {

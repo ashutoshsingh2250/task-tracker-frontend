@@ -42,9 +42,11 @@ describe('OrgTree', () => {
     const user = userEvent.setup();
     renderTree();
     await screen.findByText('North Group');
-    await user.click(screen.getByRole('button', { name: /North Group/ }));
+    const summary = screen.getByText('North Group').closest('summary');
+    if (!summary) throw new Error('missing summary');
+    await user.click(summary);
     expect(screen.queryByText('North Site')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /North Group/ }));
+    await user.click(summary);
     expect(await screen.findByText('North Site')).toBeVisible();
   });
 });

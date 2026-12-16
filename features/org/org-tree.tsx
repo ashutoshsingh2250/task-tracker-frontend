@@ -2,28 +2,75 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { loadOrgTree, orgKeys } from './api/org';
 import type { OrgTreeDepartment, OrgTreeResponse } from '../../lib/api/generated/types.gen';
 
-type TreeProps = { data: OrgTreeResponse };
-
-function renderDepartmentNode(department: OrgTreeDepartment, expanded: Record<string, boolean>, toggle: (id: string) => void, t: ReturnType<typeof useTranslations<'OrgAdmin.tree'>>): React.ReactNode {
-  const open = expanded[`department-${department.id}`] ?? true;
-  return <li key={department.id} className="border-s border-rule ps-4"><button type="button" aria-expanded={open} onClick={() => toggle(`department-${department.id}`)} className="flex min-h-11 w-full items-center gap-3 border-b border-rule py-2 text-start focus-visible:outline-2 focus-visible:outline-signal"><span aria-hidden="true" className="w-4">{open ? '−' : '+'}</span><span className="font-semibold">{department.name}</span><span className="text-xs text-ink-muted">{t('department')}</span></button>{open && <ul className="ms-3 divide-y divide-rule">{department.departments.map((child) => renderDepartmentNode(child, expanded, toggle, t))}{department.teams.map((team) => <li key={team.id} className="min-h-11 border-s border-rule py-3 ps-7"><span className="font-medium">{team.name}</span><span className="ms-3 text-xs text-ink-muted">{t('team')}</span></li>)}</ul>}</li>;
+export function UnitDisclosure({ label, defaultOpen = true, selected = false, onSelect, children }: {
+  label: ReactNode;
+  defaultOpen?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  function toggle(event: MouseEvent<HTMLDetailsElement>) {
+    const summary = event.currentTarget.firstElementChild;
+    if (!(summary instanceof HTMLElement) || !summary.contains(event.target as Node)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen((value) => !value);
+    onSelect?.();
+  }
+  return (
+    <details open={open} onClick={toggle}>
+      <summary aria-current={selected ? 'true' : undefined} className={`flex min-h-11 cursor-pointer list-none items-center gap-3 px-1 py-2 focus-visible:outline-2 focus-visible:outline-signal [&::-webkit-details-marker]:hidden ${selected ? 'bg-primary-subtle' : ''}`}>{label}</summary>
+      {open ? <div className="ms-4 border-s border-rule">{children}</div> : null}
+    </details>
+  );
 }
 
-export function OrgTreeView({ data }: TreeProps) {
-  const t = useTranslations('OrgAdmin.tree');
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const toggle = (id: string) => setExpanded((current) => ({ ...current, [id]: !(current[id] ?? true) }));
-  const renderSites = (sites: OrgTreeResponse['legalEntities'][number]['sites']) => sites.map((site) => { const open = expanded[`site-${site.id}`] ?? false; return <li key={site.id} className="border-s border-rule ps-4"><button type="button" aria-expanded={open} onClick={() => toggle(`site-${site.id}`)} className="flex min-h-11 w-full items-center gap-3 border-b border-rule py-2 text-start focus-visible:outline-2 focus-visible:outline-signal"><span aria-hidden="true" className="w-4">{open ? '−' : '+'}</span><span className="font-semibold">{site.name}</span><span className="text-xs text-ink-muted">{site.timezone}</span></button>{open && <p className="border-s border-rule py-2 ps-8 text-sm text-ink-muted">{t('site')}</p>}</li>; });
-  const renderDepartment = (department: OrgTreeDepartment) => renderDepartmentNode(department, expanded, toggle, t);
+function Leaf({ name, meta }: { name: string; meta: string }) {
+  return <li className="flex min-h-11 items-center gap-3 px-3"><span className="font-medium">{name}</span><span className="text-xs text-ink-muted">{meta}</span></li>;
+}
 
+function DepartmentBranch({ department }: { department: OrgTreeDepartment }) {
+  const t = useTranslations('OrgAdmin.tree');
+  const nested = department.departments.length + department.teams.length > 0;
+  const label = <><span className="font-semibold">{department.name}</span><span className="text-xs text-ink-muted">{t('department')}</span></>;
+  if (!nested) return <li className="flex min-h-11 items-center gap-3 px-1">{label}</li>;
+  return (
+    <li>
+      <UnitDisclosure label={label}>
+        <ul>
+          {department.departments.map((child) => <DepartmentBranch key={child.id} department={child} />)}
+          {department.teams.map((team) => <Leaf key={team.id} name={team.name} meta={t('team')} />)}
+        </ul>
+      </UnitDisclosure>
+    </li>
+  );
+}
+
+export function OrgTreeView({ data }: { data: OrgTreeResponse }) {
+  const t = useTranslations('OrgAdmin.tree');
+  const empty = data.legalEntities.length + data.sites.length + data.departments.length + data.teams.length === 0;
   return (
     <section aria-labelledby="org-tree-title">
       <h2 id="org-tree-title" className="font-display text-section font-semibold">{t('title')}</h2>
-      {data.legalEntities.length + data.sites.length + data.departments.length + data.teams.length === 0 ? <p className="mt-4 border-y border-rule py-6 text-sm text-ink-muted">{t('empty')}</p> : <ul className="mt-4 divide-y divide-rule border-y border-rule">{data.legalEntities.map((entity) => { const open = expanded[`entity-${entity.id}`] ?? true; return <li key={entity.id}><button type="button" aria-expanded={open} onClick={() => toggle(`entity-${entity.id}`)} className="flex min-h-12 w-full items-center gap-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-signal"><span aria-hidden="true" className="w-4">{open ? '−' : '+'}</span><span className="font-semibold">{entity.name}</span><span className="text-xs text-ink-muted">{t('legalEntity')}</span></button>{open && <ul className="ms-5 divide-y divide-rule">{renderSites(entity.sites)}</ul>}</li>; })}{renderSites(data.sites)}{data.departments.map(renderDepartment)}{data.teams.map((team) => <li key={team.id} className="min-h-11 border-s border-rule py-3 ps-7"><span className="font-medium">{team.name}</span><span className="ms-3 text-xs text-ink-muted">{t('team')}</span></li>)}</ul>}
+      {empty ? <p className="mt-4 border-y border-rule py-6 text-sm text-ink-muted">{t('empty')}</p> : (
+        <ul className="mt-4 border-y border-rule">
+          {data.legalEntities.map((entity) => (
+            <li key={entity.id}>
+              <UnitDisclosure label={<><span className="font-semibold">{entity.name}</span><span className="text-xs text-ink-muted">{t('legalEntity')}</span></>}>
+                <ul>{entity.sites.map((site) => <Leaf key={site.id} name={site.name} meta={site.timezone} />)}</ul>
+              </UnitDisclosure>
+            </li>
+          ))}
+          {data.sites.map((site) => <Leaf key={site.id} name={site.name} meta={site.timezone} />)}
+          {data.departments.map((department) => <DepartmentBranch key={department.id} department={department} />)}
+          {data.teams.map((team) => <Leaf key={team.id} name={team.name} meta={t('team')} />)}
+        </ul>
+      )}
     </section>
   );
 }
