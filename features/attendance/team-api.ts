@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../lib/api/http';
 import type {
-  FlaggedPunchPage, LiveBoardPage, PunchReviewResultResponse, RegisterPage, ReviewPunchDto,
+  CreateShiftDto, FlaggedPunchPage, LiveBoardPage, PunchReviewResultResponse, RegisterPage, ReviewPunchDto,
+  ShiftPage, ShiftResponse,
 } from '../../lib/api/generated/types.gen';
 
 export const teamKeys = {
@@ -50,3 +51,15 @@ export function useFlaggedPunches(enabled: boolean) {
 export function reviewPunch(punchId: string, body: ReviewPunchDto) {
   return apiRequest<PunchReviewResultResponse>(`/api/v1/attendance/punches/${encodeURIComponent(punchId)}/review`, { method: 'POST', body });
 }
+
+export const shiftKeys = {
+  all: ['attendance', 'shifts'] as const,
+  list: ['attendance', 'shifts', 'list'] as const,
+  assignments: ['attendance', 'shifts', 'assignments'] as const,
+};
+
+export const listShifts = () => apiRequest<ShiftPage>('/api/v1/shifts?limit=100');
+export const createShift = (body: CreateShiftDto) => apiRequest<ShiftResponse>('/api/v1/shifts', { method: 'POST', body });
+export const deactivateShift = (id: string) => apiRequest<void>(`/api/v1/shifts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const createShiftAssignments = (body: { userIds: string[]; shiftId: string; effectiveFrom: string; effectiveTo?: string }) =>
+  apiRequest<{ createdCount: number }>('/api/v1/shift-assignments/bulk', { method: 'POST', body });

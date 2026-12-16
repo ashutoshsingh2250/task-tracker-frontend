@@ -1,0 +1,103 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useMemo, useState, type FormEvent } from 'react';
+import { createShift, createShiftAssignments, deactivateShift, listShifts, shiftKeys } from '../../features/attendance/team-api';
+import { listUsers, userKeys } from '../../features/users/api/users';
+import type { CreateShiftDto, ShiftResponse } from '../../lib/api/generated/types.gen';
+import { ApiError } from '../../lib/api/http';
+import { Button } from '../button';
+import { Feedback, PageHeader } from '../page-surface';
+import { useAuthMe } from '../use-auth-me';
+
+const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+function todayInput() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+export function ShiftsAdminScreen() {
+  const t = useTranslations('Shifts');
+  const format = useFormatter();
+  const profile = useAuthMe();
+  const client = useQueryClient();
+  const shifts = useQuery({ queryKey: shiftKeys.list, queryFn: listShifts });
+  const people = useQuery({ queryKey: userKeys.list({ status: 'ACTIVE' }), queryFn: () => listUsers({ status: 'ACTIVE' }) });
+  const invited = useQuery({ queryKey: userKeys.list({ status: 'INVITED' }), queryFn: () => listUsers({ status: 'INVITED' }) });
+  const [selectedShift, setSelectedShift] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [effectiveFrom, setEffectiveFrom] = useState(todayInput);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  const mutationError = (cause: unknown) => {
+    setError(cause instanceof ApiError && cause.status === 409 ? t('conflict') : cause instanceof ApiError && cause.status === 403 ? t('permissionDenied') : t('requestError'));
+    setNotice('');
+  };
+
+  const refresh = async () => Promise.all([
+    client.invalidateQueries({ queryKey: shiftKeys.all }),
+    client.invalidateQueries({ queryKey: userKeys.all }),
+    client.invalidateQueries({ queryKey: ['admin', 'settings'] }),
+  ]);
+  const create = useMutation({ mutationFn: createShift, onSuccess: async () => { setNotice(t('created')); setError(''); await refresh(); }, onError: mutationError });
+  const assign = useMutation({ mutationFn: createShiftAssignments, onSuccess: async (result) => { setNotice(t('assigned', { count: result.createdCount })); setError(''); setSelectedUsers([]); await refresh(); }, onError: mutationError });
+  const remove = useMutation({ mutationFn: deactivateShift, onSuccess: async () => { setNotice(t('deactivated')); setError(''); await refresh(); }, onError: mutationError });
+
+  const activePeople = useMemo(() => [...(people.data?.items ?? []), ...(invited.data?.items ?? [])]
+    .filter((person, index, all) => person.id !== profile.data?.userId && all.findIndex((candidate) => candidate.id === person.id) === index), [invited.data, people.data, profile.data?.userId]);
+
+  function submitShift(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const workingDays = days.filter((day) => data.get(`day-${day}`) === 'on');
+    if (!workingDays.length) { setError(t('chooseDay')); return; }
+    const body: CreateShiftDto = {
+      name: String(data.get('name')).trim(), startTime: String(data.get('startTime')), endTime: String(data.get('endTime')),
+      breakMinutes: Number(data.get('breakMinutes')), graceMinutes: Number(data.get('graceMinutes')), workingDays,
+      overtimeThresholdMinutes: Number(data.get('overtimeThresholdMinutes')),
+    };
+    setError(''); setNotice(''); create.mutate(body);
+  }
+
+  const options = new Map<string, string>();
+  for (const person of activePeople) options.set(person.id, `${person.name}${person.employeeCode ? ` (${person.employeeCode})` : ''}`);
+
+  return <>
+    <PageHeader title={t('title')} description={t('description')} />
+    {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
+    {notice && <Feedback className="mt-4">{notice}</Feedback>}
+    <section className="mt-7" aria-labelledby="shift-create-title">
+      <h2 id="shift-create-title" className="mb-3 text-section font-bold">{t('create')}</h2>
+      <form className="grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2" onSubmit={submitShift}>
+        <label className="grid gap-1 text-secondary font-semibold">{t('name')}<input required name="name" maxLength={100} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('start')}<input required name="startTime" type="time" className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('end')}<input required name="endTime" type="time" className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('break')}<input name="breakMinutes" type="number" min={0} max={959} defaultValue={0} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('grace')}<input name="graceMinutes" type="number" min={0} max={120} defaultValue={0} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('overtime')}<input name="overtimeThresholdMinutes" type="number" min={0} max={480} defaultValue={0} className="form-control" /></label>
+        <fieldset className="sm:col-span-2"><legend className="mb-2 text-secondary font-semibold">{t('workingDays')}</legend><div className="flex flex-wrap gap-x-4 gap-y-2">{days.map((day) => <label key={day} className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name={`day-${day}`} defaultChecked={day !== 'SAT' && day !== 'SUN'} />{t(day)}</label>)}</div></fieldset>
+        <div className="sm:col-span-2"><Button variant="primary" type="submit" disabled={create.isPending}>{create.isPending ? t('saving') : t('saveShift')}</Button></div>
+      </form>
+    </section>
+
+    <section className="mt-7" aria-labelledby="shift-list-title">
+      <h2 id="shift-list-title" className="mb-3 text-section font-bold">{t('shifts')}</h2>
+      {shifts.isPending ? <Feedback>{t('loading')}</Feedback> : shifts.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : shifts.data.items.length === 0 ? <Feedback tone="empty">{t('noShifts')}</Feedback> : <ul className="ruled-list">
+        {shifts.data.items.map((shift: ShiftResponse) => <li key={shift.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{shift.name}</p><p className="text-meta text-ink-muted">{shift.startTime} to {shift.endTime}{shift.overnight ? `, ${t('overnight')}` : ''}, {shift.workingDays.map((day) => t(day)).join(', ')}</p></div><Button variant="danger" disabled={remove.isPending} onClick={() => { setError(''); setNotice(''); remove.mutate(shift.id); }}>{t('deactivate')}</Button></li>)}
+      </ul>}
+    </section>
+
+    <section className="mt-7" aria-labelledby="shift-assign-title">
+      <h2 id="shift-assign-title" className="mb-3 text-section font-bold">{t('assign')}</h2>
+      {shifts.isError || people.isError || invited.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : shifts.isPending || people.isPending || invited.isPending ? <Feedback>{t('loading')}</Feedback> : shifts.data.items.length === 0 || activePeople.length === 0 ? <Feedback tone="empty">{t('peopleUnavailable')}</Feedback> : <form className="grid max-w-3xl gap-4 border-y border-rule py-4" onSubmit={(event) => { event.preventDefault(); if (selectedUsers.length && selectedShift) assign.mutate({ userIds: selectedUsers, shiftId: selectedShift, effectiveFrom }); }}>
+        <label className="grid gap-1 text-secondary font-semibold">{t('shift')}<select required className="form-control" value={selectedShift} onChange={(event) => setSelectedShift(event.target.value)}><option value="">{t('chooseShift')}</option>{shifts.data.items.map((shift) => <option key={shift.id} value={shift.id}>{shift.name}</option>)}</select></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('effectiveFrom')}<input required className="form-control" type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} /></label>
+        <fieldset><legend className="mb-2 text-secondary font-semibold">{t('people')}</legend><div className="grid max-h-64 gap-1 overflow-auto border-y border-rule">{activePeople.map((person) => <label key={person.id} className="flex min-h-11 items-center gap-3 px-2"><input type="checkbox" checked={selectedUsers.includes(person.id)} onChange={(event) => setSelectedUsers((current) => event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id))} /><span>{options.get(person.id)}{person.status === 'INVITED' ? `, ${t('invited')}` : ''}</span></label>)}</div></fieldset>
+        <Button variant="primary" type="submit" disabled={!selectedUsers.length || assign.isPending}>{assign.isPending ? t('saving') : t('assignSelected', { count: selectedUsers.length })}</Button>
+      </form>}
+    </section>
+    <p className="mt-6 text-meta text-ink-muted">{t('dateNote', { date: format.dateTime(new Date(`${effectiveFrom}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' }) })}</p>
+  </>;
+}

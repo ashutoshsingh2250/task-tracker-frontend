@@ -14,6 +14,15 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
     asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
   } }));
   await page.route('**/api/v1/leave/balances/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/sites?**', (route) => route.fulfill({ json: { items: [{ id: 'site-1', name: 'North site', timezone: 'UTC' }], nextCursor: null } }));
+  await page.route('**/api/v1/sites/site-1/geofences**', (route) => route.fulfill({ json: { items: [{ id: 'fence-1', name: 'Main gate', active: true }], nextCursor: null } }));
+  await page.route('**/api/v1/shifts?**', (route) => route.fulfill({ json: { items: [{ id: 'shift-1', name: 'Day shift' }], nextCursor: null } }));
+  await page.route('**/api/v1/users?**', (route) => {
+    const status = new URL(route.request().url()).searchParams.get('status');
+    const items = status === 'ACTIVE' ? [{ id: 'user-1', name: 'Asha', employeeCode: null, status, site: null, team: null }]
+      : [{ id: 'user-2', name: 'Ravi', employeeCode: null, status, site: null, team: null }];
+    return route.fulfill({ json: { items, nextCursor: null } });
+  });
   await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: {
     site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [],
   } }));
@@ -49,6 +58,13 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   const content = page.getByRole('main');
   await expect(content.getByRole('link', { name: 'Audit log' })).toBeVisible();
   await expect(content.getByRole('link', { name: 'Roles and permissions' })).toHaveCount(0);
+});
+
+test('the app root opens the Today workspace instead of a placeholder', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
 });
 
 test('keyboard users can skip the navigation and persist a theme across reloads', async ({ page, baseURL }) => {
@@ -108,6 +124,15 @@ test('Team shows scoped attendance views and requires a review note before resol
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+});
+
+test('Tenant Admin sees setup progress based on site, geofence, shift, and employee configuration', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!, ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'], [{
+    scope: 'TENANT', systemKey: 'TENANT_ADMIN', permissions: ['org:read', 'org:write', 'attendance:read', 'attendance:configure', 'geofences:write', 'users:read', 'users:write'],
+  }]);
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { level: 2, name: 'Your workspace is ready' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Today to record a check-in' })).toHaveAttribute('href', '/today');
 });
 
 test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL }) => {
