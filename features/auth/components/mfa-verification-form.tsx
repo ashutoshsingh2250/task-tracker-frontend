@@ -68,18 +68,18 @@ export function MfaVerificationForm() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-paper p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-md border border-rule bg-surface p-6 sm:p-9">
-        <h1 className="font-display text-title font-bold">{t('title')}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{recoveryMode ? t('recoveryHint') : t('authenticatorHint')}</p>
-        <label htmlFor="mfa-code" className="mt-7 block text-sm font-semibold">{recoveryMode ? t('recoveryCode') : t('code')}</label>
-        <input id="mfa-code" autoComplete={recoveryMode ? 'off' : 'one-time-code'} inputMode={recoveryMode ? 'text' : 'numeric'} aria-invalid={Boolean(errors.code)} aria-describedby={errors.code ? 'mfa-code-error' : undefined} {...register('code')} className="mt-2 h-12 w-full border border-rule bg-paper px-3 tabular-nums" />
-        {errors.code && <p id="mfa-code-error" className="mt-1 text-sm text-flagged">{errors.code.message ?? t('invalidCode')}</p>}
-        {errors.root?.server && <p role="alert" className="mt-4 border-s-2 border-flagged bg-paper p-3 text-sm text-flagged">{errors.root.server.message}</p>}
-        <button type="button" onClick={() => { setRecoveryMode((current) => !current); reset(); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{recoveryMode ? t('useAuthenticator') : t('useRecovery')}</button>
-        <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6 w-full">{isSubmitting ? t('submitting') : t('submit')}</Button>
-        <button type="button" onClick={signOut} disabled={signingOut} className="mt-4 min-h-11 text-sm font-semibold underline underline-offset-4">{signingOut ? sessionT('signingOut') : t('signOut')}</button>
-      </form>
-    </main>
+    <form onSubmit={onSubmit}>
+      <h1 className="font-display text-title font-bold">{t('title')}</h1>
+      <p className="mt-2 text-sm leading-6 text-ink-muted">{recoveryMode ? t('recoveryHint') : t('authenticatorHint')}</p>
+      <div className="mt-7 flex items-baseline justify-between gap-3">
+        <label htmlFor="mfa-code" className="text-sm font-semibold">{recoveryMode ? t('recoveryCode') : t('code')}</label>
+        {errors.code && <p id="mfa-code-error" role="alert" className="text-sm text-flagged">{errors.code.message ?? t('invalidCode')}</p>}
+      </div>
+      <input id="mfa-code" autoComplete={recoveryMode ? 'off' : 'one-time-code'} inputMode={recoveryMode ? 'text' : 'numeric'} aria-invalid={Boolean(errors.code)} aria-describedby={errors.code ? 'mfa-code-error' : undefined} {...register('code')} className="form-control mt-1 w-full font-normal" />
+      {errors.root?.server && <p role="alert" className="mt-4 border-s-2 border-flagged bg-paper p-3 text-sm text-flagged">{errors.root.server.message}</p>}
+      <button type="button" onClick={() => { setRecoveryMode((current) => !current); reset(); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{recoveryMode ? t('useAuthenticator') : t('useRecovery')}</button>
+      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6 w-full">{isSubmitting ? t('submitting') : t('submit')}</Button>
+      <button type="button" onClick={signOut} disabled={signingOut} className="mt-4 min-h-11 text-sm font-semibold underline underline-offset-4">{signingOut ? sessionT('signingOut') : t('signOut')}</button>
+    </form>
   );
 }

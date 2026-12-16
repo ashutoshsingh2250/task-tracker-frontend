@@ -45,18 +45,18 @@ export function ConsentForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-2xl border border-rule bg-surface p-6 sm:p-10">
+    <form onSubmit={onSubmit}>
       <h1 className="font-display text-title font-bold">{t('title')}</h1>
-      <p className="mt-4 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('locationPurpose')}</p>
-      <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('attendancePurpose')}</p>
-      <p className="mt-3 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('privacyNotice')}</p>
+      <p className="mt-4 text-sm leading-6 text-ink-muted">{t('locationPurpose')}</p>
+      <p className="mt-3 text-sm leading-6 text-ink-muted">{t('attendancePurpose')}</p>
+      <p className="mt-3 text-sm leading-6 text-ink-muted">{t('privacyNotice')}</p>
       <label className="mt-7 flex min-h-12 items-start gap-3 border-y border-rule py-4 text-sm leading-6">
-        <input type="checkbox" aria-invalid={Boolean(errors.accepted)} {...register('accepted')} className="mt-1 size-5 accent-ink" />
+        <input type="checkbox" aria-invalid={Boolean(errors.accepted)} aria-describedby={errors.accepted ? 'consent-error' : undefined} {...register('accepted')} className="mt-1 size-5 accent-primary" />
         <span>{t('acceptLabel')}</span>
       </label>
-      {errors.accepted && <p role="alert" className="mt-2 text-sm text-flagged">{errors.accepted.message}</p>}
+      {errors.accepted && <p id="consent-error" role="alert" className="mt-2 text-sm text-flagged">{errors.accepted.message}</p>}
       {error && <p role="alert" className="mt-4 text-sm text-flagged">{error}</p>}
-      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6">{isSubmitting ? t('submitting') : t('continue')}</Button>
+      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6 w-full">{isSubmitting ? t('submitting') : t('continue')}</Button>
     </form>
   );
 }

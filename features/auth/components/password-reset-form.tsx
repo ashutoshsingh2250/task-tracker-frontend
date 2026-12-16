@@ -77,41 +77,51 @@ export function PasswordResetForm({ tenantSlug }: { tenantSlug: string }) {
     }
   });
 
-  return (
-    <main className="grid min-h-dvh place-items-center bg-paper p-4">
-      <section className="w-full max-w-lg border border-rule bg-surface p-6 sm:p-9">
-        {resetComplete ? null : <Link href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="text-sm text-ink-muted underline underline-offset-4">{t('backToSignIn')}</Link>}
-        <h1 className="mt-7 font-display text-title font-bold">{resetComplete ? t('successTitle') : requested ? t('setPassword') : invitation ? t('inviteTitle') : t('requestCode')}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{resetComplete ? t('success') : requested ? t('confirmHint') : invitation ? t('inviteHint', { slug: tenantSlug }) : t('requestHint')}</p>
+  const requestErrors = requestForm.formState.errors;
+  const confirmErrors = confirmForm.formState.errors;
 
-        {resetComplete ? (
-          <ActionLink variant="primary" href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="mt-6">{t('backToSignIn')}</ActionLink>
-        ) : !requested ? (
-          <form onSubmit={requestCode} className="mt-6">
-            <label htmlFor="reset-identifier" className="block text-sm font-semibold">{t('identifier')}</label>
-            <input id="reset-identifier" autoComplete="username" {...requestForm.register('identifier')} className="mt-2 h-12 w-full border border-rule bg-paper px-3" />
-            {requestForm.formState.errors.identifier && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
-            {requestForm.formState.errors.root?.server && <p role="alert" className="mt-4 text-sm text-flagged">{requestForm.formState.errors.root.server.message}</p>}
-            <Button type="submit" variant="primary" disabled={requestForm.formState.isSubmitting} className="mt-6 w-full">{requestForm.formState.isSubmitting ? t('sending') : t('sendCode')}</Button>
-          </form>
-        ) : (
-          <form onSubmit={confirmReset} className="mt-6">
-            <p role="status" aria-live="polite" className="mb-5 border-s-2 border-status-progress bg-paper p-3 text-sm text-ink-muted">{t('requestAccepted')}</p>
-            <label htmlFor="reset-identifier-confirm" className="block text-sm font-semibold">{t('identifier')}</label>
-            <input id="reset-identifier-confirm" autoComplete="username" {...confirmForm.register('identifier')} className="mt-2 h-12 w-full border border-rule bg-paper px-3" />
-            <label htmlFor="reset-code" className="mt-5 block text-sm font-semibold">{t('code')}</label>
-            <input id="reset-code" autoComplete="one-time-code" inputMode="numeric" {...confirmForm.register('code')} className="mt-2 h-12 w-full border border-rule bg-paper px-3 tabular-nums" />
-            <label htmlFor="new-password" className="mt-5 block text-sm font-semibold">{t('newPassword')}</label>
-            <PasswordInput id="new-password" autoComplete="new-password" {...confirmForm.register('newPassword')} className="h-12 w-full border border-rule bg-paper px-3" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
-            {confirmForm.formState.errors.newPassword && <p className="mt-1 text-sm text-flagged">{t('passwordLength')}</p>}
-            <label htmlFor="confirm-password" className="mt-5 block text-sm font-semibold">{t('confirmPassword')}</label>
-            <PasswordInput id="confirm-password" autoComplete="new-password" {...confirmForm.register('confirmPassword')} className="h-12 w-full border border-rule bg-paper px-3" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
-            {confirmForm.formState.errors.confirmPassword && <p className="mt-1 text-sm text-flagged">{t('passwordMismatch')}</p>}
-            {confirmationError && <p role="status" className="mt-4 text-sm text-flagged">{confirmationError}</p>}
-            <Button type="submit" variant="primary" disabled={confirmForm.formState.isSubmitting} className="mt-6 w-full">{confirmForm.formState.isSubmitting ? t('saving') : t('savePassword')}</Button>
-          </form>
-        )}
-      </section>
-    </main>
+  return (
+    <>
+      {resetComplete ? null : <Link href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4">{t('backToSignIn')}</Link>}
+      <h1 className={`${resetComplete ? '' : 'mt-4'} font-display text-title font-bold`}>{resetComplete ? t('successTitle') : requested ? t('setPassword') : invitation ? t('inviteTitle') : t('requestCode')}</h1>
+      <p className="mt-2 text-sm leading-6 text-ink-muted">{resetComplete ? t('success') : requested ? t('confirmHint') : invitation ? t('inviteHint', { slug: tenantSlug }) : t('requestHint')}</p>
+
+      {resetComplete ? (
+        <ActionLink variant="primary" href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="mt-6 w-full">{t('backToSignIn')}</ActionLink>
+      ) : !requested ? (
+        <form onSubmit={requestCode} className="mt-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="reset-identifier" className="text-sm font-semibold">{t('identifier')}</label>
+            {requestErrors.identifier && <p id="reset-identifier-error" role="alert" className="text-sm text-flagged">{t('required')}</p>}
+          </div>
+          <input id="reset-identifier" autoComplete="username" {...requestForm.register('identifier')} aria-invalid={Boolean(requestErrors.identifier)} aria-describedby={requestErrors.identifier ? 'reset-identifier-error' : undefined} className="form-control mt-1 w-full font-normal" />
+          {requestErrors.root?.server && <p role="alert" className="mt-4 text-sm text-flagged">{requestErrors.root.server.message}</p>}
+          <Button type="submit" variant="primary" disabled={requestForm.formState.isSubmitting} className="mt-6 w-full">{requestForm.formState.isSubmitting ? t('sending') : t('sendCode')}</Button>
+        </form>
+      ) : (
+        <form onSubmit={confirmReset} className="mt-6">
+          <p role="status" aria-live="polite" className="mb-5 border-s-2 border-status-progress bg-paper p-3 text-sm text-ink-muted">{t('requestAccepted')}</p>
+          <label htmlFor="reset-identifier-confirm" className="text-sm font-semibold">{t('identifier')}</label>
+          <input id="reset-identifier-confirm" autoComplete="username" {...confirmForm.register('identifier')} className="form-control mt-1 w-full font-normal" />
+          <div className="mt-5 flex items-baseline justify-between gap-3">
+            <label htmlFor="reset-code" className="text-sm font-semibold">{t('code')}</label>
+            {confirmErrors.code && <p id="reset-code-error" role="alert" className="text-sm text-flagged">{t('required')}</p>}
+          </div>
+          <input id="reset-code" autoComplete="one-time-code" inputMode="numeric" {...confirmForm.register('code')} aria-invalid={Boolean(confirmErrors.code)} aria-describedby={confirmErrors.code ? 'reset-code-error' : undefined} className="form-control mt-1 w-full font-normal" />
+          <div className="mt-5 flex items-baseline justify-between gap-3">
+            <label htmlFor="new-password" className="text-sm font-semibold">{t('newPassword')}</label>
+            {confirmErrors.newPassword && <p id="new-password-error" role="alert" className="text-sm text-flagged">{t('passwordLength')}</p>}
+          </div>
+          <PasswordInput id="new-password" autoComplete="new-password" {...confirmForm.register('newPassword')} aria-invalid={Boolean(confirmErrors.newPassword)} aria-describedby={confirmErrors.newPassword ? 'new-password-error' : undefined} className="form-control w-full font-normal" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
+          <div className="mt-5 flex items-baseline justify-between gap-3">
+            <label htmlFor="confirm-password" className="text-sm font-semibold">{t('confirmPassword')}</label>
+            {confirmErrors.confirmPassword && <p id="confirm-password-error" role="alert" className="text-sm text-flagged">{t('passwordMismatch')}</p>}
+          </div>
+          <PasswordInput id="confirm-password" autoComplete="new-password" {...confirmForm.register('confirmPassword')} aria-invalid={Boolean(confirmErrors.confirmPassword)} aria-describedby={confirmErrors.confirmPassword ? 'confirm-password-error' : undefined} className="form-control w-full font-normal" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
+          {confirmationError && <p role="alert" className="mt-4 text-sm text-flagged">{confirmationError}</p>}
+          <Button type="submit" variant="primary" disabled={confirmForm.formState.isSubmitting} className="mt-6 w-full">{confirmForm.formState.isSubmitting ? t('saving') : t('savePassword')}</Button>
+        </form>
+      )}
+    </>
   );
 }

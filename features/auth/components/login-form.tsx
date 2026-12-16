@@ -67,18 +67,30 @@ export function LoginForm({ tenantSlug }: { tenantSlug: string }) {
   });
 
   return (
-    <form onSubmit={onSubmit} className="w-full max-w-md">
-      <h2 className="font-display text-title font-bold">{t('signIn')}</h2>
+    <form onSubmit={onSubmit}>
+      <h1 className="font-display text-title font-bold">{t('signIn')}</h1>
       <p className="mt-2 text-sm text-ink-muted">{t('signInHint')}</p>
-      <label htmlFor="tenant" className="mt-8 block text-sm font-semibold">{t('workspace')}</label>
-      <input id="tenant" autoComplete="organization" {...register('tenantSlug')} className="mt-2 h-12 w-full border border-rule bg-paper px-3" aria-invalid={Boolean(errors.tenantSlug)} />
-      {errors.tenantSlug && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
-      <label htmlFor="identifier" className="mt-5 block text-sm font-semibold">{t('identifier')}</label>
-      <input id="identifier" autoComplete="username" {...register('identifier')} className="mt-2 h-12 w-full border border-rule bg-paper px-3" aria-invalid={Boolean(errors.identifier)} />
-      {errors.identifier && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
-      <label htmlFor="password" className="mt-5 block text-sm font-semibold">{t('password')}</label>
-      <PasswordInput id="password" autoComplete="current-password" {...register('password')} aria-invalid={Boolean(errors.password)} className="h-12 w-full border border-rule bg-paper px-3" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
-      {errors.password && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
+      <div className="mt-8">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="tenant" className="text-sm font-semibold">{t('workspace')}</label>
+          {errors.tenantSlug && <p id="tenant-error" role="alert" className="text-sm text-flagged">{t('required')}</p>}
+        </div>
+        <input id="tenant" autoComplete="organization" {...register('tenantSlug')} aria-invalid={Boolean(errors.tenantSlug)} aria-describedby={errors.tenantSlug ? 'tenant-error' : undefined} className="form-control mt-1 w-full font-normal" />
+      </div>
+      <div className="mt-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="identifier" className="text-sm font-semibold">{t('identifier')}</label>
+          {errors.identifier && <p id="identifier-error" role="alert" className="text-sm text-flagged">{t('required')}</p>}
+        </div>
+        <input id="identifier" autoComplete="username" {...register('identifier')} aria-invalid={Boolean(errors.identifier)} aria-describedby={errors.identifier ? 'identifier-error' : undefined} className="form-control mt-1 w-full font-normal" />
+      </div>
+      <div className="mt-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="password" className="text-sm font-semibold">{t('password')}</label>
+          {errors.password && <p id="password-error" role="alert" className="text-sm text-flagged">{t('required')}</p>}
+        </div>
+        <PasswordInput id="password" autoComplete="current-password" {...register('password')} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined} className="form-control w-full font-normal" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
+      </div>
       {errors.root?.server && <p role="alert" className="mt-4 border-s-2 border-flagged bg-paper p-3 text-sm text-flagged">{errors.root.server.message}</p>}
       <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-7 w-full">
         {isSubmitting ? t('signingIn') : t('signIn')}

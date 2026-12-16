@@ -103,6 +103,7 @@
     "requestCode": "Reset your password",
     "requestHint": "Enter your work email or phone number. If it matches an account, we’ll send a reset code.",
     "identifier": "Email or phone",
+    "required": "This field is required.",
     "sendCode": "Send reset code",
     "sending": "Requesting code…",
     "genericError": "We could not process the request. Try again shortly.",
