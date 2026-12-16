@@ -13,6 +13,7 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
     asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
   } }));
+  await page.route('**/api/v1/leave/balances/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: {
     site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [],
   } }));

@@ -18,8 +18,9 @@ const today = {
   punchState: { status: 'PRESENT', workedMinutes: 125, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null },
   flaggedCount: 2,
   dueTasks: [{ id: 'task-1', title: 'Check loading bay', dueAt: '2026-12-13T11:00:00.000Z', priority: 'HIGH' }],
-  leave: [{ type: 'Annual leave', balance: 12, used: 3, remaining: 9 }],
+  leave: [{ type: 'Annual leave', balance: 12, used: 3, remaining: 99 }],
 };
+const leave = { items: [{ leaveTypeId: 'annual', year: 2026, leaveType: { name: 'Annual leave' }, availableDays: 9 }], nextCursor: null };
 const context = {
   site: { id: 'site-1', name: 'North site', address: null, timezone: 'Asia/Kolkata' },
   team: null,
@@ -38,12 +39,16 @@ describe('TodayScreen', () => {
   beforeEach(() => fetchMock.mockReset());
 
   it('shows the scoped day, task, leave, and attendance data', async () => {
-    fetchMock.mockImplementation((input) => String(input).includes('/reports/today') ? response(today) : response(context));
+    fetchMock.mockImplementation((input) => {
+      if (String(input).includes('/reports/today')) return response(today);
+      if (String(input).includes('/leave/balances/mine')) return response(leave);
+      return response(context);
+    });
     renderToday();
     expect(await screen.findByText('Attendance')).toBeVisible();
     expect(screen.getByText('In since 07:30')).toBeVisible();
     expect(screen.getByText('Check loading bay')).toBeVisible();
-    expect(screen.getByText('9 days available')).toBeVisible();
+    expect(await screen.findByText('9 days available')).toBeVisible();
     expect(screen.getByText('2 flagged punches need review')).toBeVisible();
     expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
   });
@@ -59,6 +64,7 @@ describe('TodayScreen', () => {
     fetchMock.mockImplementation((input, init) => {
       if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
       return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
     });
@@ -89,6 +95,7 @@ describe('TodayScreen', () => {
     fetchMock.mockImplementation((input, init) => {
       if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/punches/sync')) {
         const request = JSON.parse(String(init?.body));
         return response({ results: request.items.map((item: { idempotencyKey: string }) => ({ idempotencyKey: item.idempotencyKey, replayed: false, punch: { type: 'IN', status: 'FLAGGED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {} })) });

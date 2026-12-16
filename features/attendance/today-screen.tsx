@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { leaveTypeName, useLeaveBalances } from '../leave/api';
 import { SlideTrack } from '../../components/slide-track';
 import { ApiError, apiRequest } from '../../lib/api/http';
 import type { AttendanceDayResponse, MyContextResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, TodayResponse } from '../../lib/api/generated/types.gen';
@@ -116,6 +117,7 @@ export function TodayScreen() {
     };
   }, [refreshQueue, syncQueue]);
 
+  const leaveBalances = useLeaveBalances();
   const todayQuery = useQuery({ queryKey: ['reports', 'today'], queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
   const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
   const punchMutation = useMutation({
@@ -161,6 +163,8 @@ export function TodayScreen() {
 
   const data = todayQuery.data;
   const context = contextQuery.data;
+  const leaveYear = Number(data.date.slice(0, 4));
+  const personalLeave = leaveBalances.data?.pages.flatMap((page) => page.items).filter((balance) => balance.year === leaveYear) ?? [];
   const openSession = Boolean(data.punchState?.firstIn && !data.punchState.lastOut);
   const nextAction = openSession ? 'OUT' : 'IN';
   const timezone = context.site?.timezone;
@@ -184,7 +188,18 @@ export function TodayScreen() {
           {pendingCount > 0 && isOnline && !syncing && <Button onClick={() => void syncQueue()} className="mt-3">{t('syncNow')}</Button>}
           {data.flaggedCount > 0 && <p className="mt-4 text-sm text-flagged">{t('flaggedCount', { count: data.flaggedCount })}</p>}
         </section>
-        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 section-title">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline">{task.title}</Link><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<h2 className="mt-8 border-b border-rule pb-3 section-title">{t('leave')}</h2>{data.leave.length ? <ul className="divide-y divide-rule">{data.leave.map((item, index) => <li key={`${item.type}-${index}`} className="flex min-h-14 items-center justify-between gap-4 py-3 text-sm"><span className="min-w-0 truncate font-medium">{item.type}</span><span className="shrink-0 tabular-nums text-ink-muted">{t('daysRemaining', { count: item.remaining })}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noLeave')}</p>}</section>
+        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 section-title">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline">{task.title}</Link><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<div className="mt-8 flex items-center justify-between gap-3 border-b border-rule">
+          <h2 className="section-title">{t('leave')}</h2>
+          <Link href="/leave" className="shell-action inline-flex items-center">{t('viewLeave')}</Link>
+        </div>
+        {leaveBalances.isError ? <p className="py-4 text-secondary text-ink-muted">{t('leaveUnavailable')}</p>
+          : leaveBalances.isPending ? <p className="py-4 text-secondary text-ink-muted">{t('loading')}</p>
+          : personalLeave.length ? <ul className="divide-y divide-rule">
+            {personalLeave.map((item) => <li key={item.leaveTypeId} className="flex min-h-14 items-center justify-between gap-4 py-3 text-secondary">
+              <span className="min-w-0 break-words font-medium">{leaveTypeName(item.leaveType, t('unknownLeaveType'))}</span>
+              <span className="shrink-0 tabular-nums text-ink-muted">{t('daysRemaining', { count: item.availableDays })}</span>
+            </li>)}
+          </ul> : <p className="py-4 text-secondary text-ink-muted">{t('noLeave')}</p>}</section>
       </div>
     </div>
   );
