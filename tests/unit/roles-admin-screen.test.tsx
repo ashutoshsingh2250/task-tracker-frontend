@@ -42,6 +42,7 @@ function handlerFor({
   onUpdateRole = vi.fn(),
   onAssign = vi.fn(),
   onRemove = vi.fn(),
+  permissions = ['roles:manage'],
 }: {
   roleList?: RoleResponse[];
   assignments?: Array<{ id: string; userId: string; role: RoleResponse; scope: string; scopeId: string | null }>;
@@ -49,10 +50,12 @@ function handlerFor({
   onUpdateRole?: (body: unknown) => void;
   onAssign?: (body: unknown) => void;
   onRemove?: () => void;
+  permissions?: string[];
 } = {}) {
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://localhost');
     const method = init?.method ?? 'GET';
+    if (url.pathname === '/api/v1/auth/me') return json({ userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', permissions, grants: [] });
     if (url.pathname === '/api/v1/admin/roles' && method === 'GET') return json(roleList);
     if (url.pathname === '/api/v1/admin/permissions') return json({ permissions: ['attendance:read', 'roles:manage', 'users:read'] });
     if (url.pathname === '/api/v1/users/directory') return json(people);
@@ -93,7 +96,7 @@ describe('RolesAdminScreen', () => {
     const intro = await screen.findByText('Define the permissions a role carries, then assign it to a person at the scope where that access applies.');
     const header = screen.getByRole('heading', { name: 'Roles and permissions' }).parentElement?.parentElement;
     expect(header).toContainElement(intro);
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Create a role' }));
+    expect(header).toContainElement(await screen.findByRole('button', { name: 'Create a role' }));
   });
   it('lists system and custom roles and keeps system roles immutable', async () => {
     fetchMock.mockImplementation(handlerFor());
@@ -142,7 +145,7 @@ describe('RolesAdminScreen', () => {
     }));
     const user = userEvent.setup();
     renderScreen();
-    await user.type(screen.getByLabelText('Find a person'), 'Alex');
+    await user.type(await screen.findByLabelText('Find a person'), 'Alex');
     await user.selectOptions(screen.getByLabelText('Person'), 'user-1');
     await screen.findByRole('option', { name: 'Shift reviewer' });
     await user.selectOptions(screen.getByLabelText('Role'), 'custom-role');
@@ -172,5 +175,13 @@ describe('RolesAdminScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Save role' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('This change conflicts with current workspace access. Refresh the list and try again.');
     expect(screen.getByRole('alert')).not.toHaveTextContent('Private role data');
+  });
+
+  it('hides role changes when the signed-in grant is not role management', async () => {
+    fetchMock.mockImplementation(handlerFor({ permissions: ['settings:write'] }));
+    renderScreen();
+    expect(await screen.findByText('Your current access does not include role management.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Create a role' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Find a person')).not.toBeInTheDocument();
   });
 });

@@ -17,6 +17,7 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
     if (request.method() === 'GET') return route.fulfill({ json: statuses });
     if (request.method() === 'POST') {
       const body = request.postDataJSON() as { name: string; category: TaskStatusResponse['category']; position: number };
+      expect(body.position).toBe(1);
       statuses.splice(body.position, 0, { id: 'review', ...body, active: true, createdAt: '', updatedAt: '' });
       statuses.forEach((status, position) => { status.position = position; });
       return route.fulfill({ status: 201, json: statuses.find((status) => status.id === 'review') });
@@ -35,7 +36,7 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
   await page.goto('/admin/task-statuses');
   await page.getByLabel('Status name').first().fill('Review');
   await page.getByLabel('Category').first().selectOption('REVIEW');
-  await page.getByLabel('Board position').first().fill('1');
+  await page.getByLabel('Board position').first().fill('2');
   await page.getByRole('button', { name: 'Save status' }).click();
   let row = page.getByRole('listitem').filter({ hasText: 'Review' });
   await expect(row).toBeVisible();
@@ -51,4 +52,19 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
   await row.getByRole('button', { name: 'Confirm deactivation' }).click();
   await expect(row).toContainText('Inactive');
   await expect(row.getByRole('button', { name: 'Deactivate' })).toHaveCount(0);
+});
+
+test('a conflicting status reorder stays on the page without the server detail', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL! }]);
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { userId: 'admin-1', tenantId: 'tenant-1', sessionId: 'session-1' } }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', permissions: ['settings:write'], grants: [] } }));
+  await page.route('**/api/v1/task-statuses**', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [{ id: 'todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }] });
+    return route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ type: 'https://task-tracker.example/problems/task-status-name-taken', title: 'Conflict', detail: 'secret status row' }) });
+  });
+  await page.goto('/admin/task-statuses');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('listitem').filter({ has: page.locator('input[name="name"]') }).getByRole('button', { name: 'Save status' }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText('A live status already uses that name.');
+  await expect(page.locator('p[role="alert"]')).not.toContainText('secret status row');
 });

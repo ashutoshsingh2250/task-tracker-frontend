@@ -12,6 +12,11 @@ import { Feedback, PageHeader } from '../page-surface';
 
 const categories = ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'] as const;
 
+function apiPosition(value: FormDataEntryValue | null) {
+  const place = Number(value);
+  return Number.isInteger(place) && place > 0 ? place - 1 : 0;
+}
+
 export function TaskStatusesAdminScreen() {
   const t = useTranslations('TaskStatuses');
   const client = useQueryClient();
@@ -26,7 +31,7 @@ export function TaskStatusesAdminScreen() {
     client.invalidateQueries({ queryKey: taskKeys.all }),
   ]);
   const mutationError = (cause: unknown) => {
-    const code = cause instanceof ApiError ? cause.problem?.type?.split(':').at(-1) : undefined;
+    const code = cause instanceof ApiError ? cause.problem?.type?.split(/[:/]/).at(-1) : undefined;
     setMessage('');
     setError(code === 'task-status-name-taken' ? t('nameTaken') : code === 'task-status-limit-reached' ? t('limitReached')
       : code === 'task-status-in-use' ? t('inUse') : code === 'task-status-category-required' ? t('requiredCategory')
@@ -42,7 +47,7 @@ export function TaskStatusesAdminScreen() {
     const name = String(data.get('name') ?? '').trim();
     if (!name) return;
     setMessage(''); setError('');
-    create.mutate({ name, category: data.get('category') as TaskStatusResponse['category'], position: Number(data.get('position')) });
+    create.mutate({ name, category: data.get('category') as TaskStatusResponse['category'], position: apiPosition(data.get('position')) });
   }
 
   function submitUpdate(event: FormEvent<HTMLFormElement>, status: TaskStatusResponse) {
@@ -51,7 +56,7 @@ export function TaskStatusesAdminScreen() {
     const name = String(data.get('name') ?? '').trim();
     if (!name) return;
     setMessage(''); setError('');
-    update.mutate({ id: status.id, input: { name, category: data.get('category') as TaskStatusResponse['category'], position: Number(data.get('position')) } });
+    update.mutate({ id: status.id, input: { name, category: data.get('category') as TaskStatusResponse['category'], position: apiPosition(data.get('position')) } });
   }
 
   return <>
@@ -61,7 +66,7 @@ export function TaskStatusesAdminScreen() {
       <form ref={createForm} onSubmit={submitCreate} className="mt-3 grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2">
         <label className="text-secondary font-semibold">{t('name')}<input name="name" required maxLength={40} className="form-control mt-2 block w-full font-normal" /></label>
         <label className="text-secondary font-semibold">{t('category')}<select name="category" defaultValue="TODO" className="form-control mt-2 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-        <label className="text-secondary font-semibold">{t('position')}<input key={statuses.data?.length ?? 0} name="position" type="number" min={0} defaultValue={statuses.data?.length ?? 0} className="form-control mt-2 block w-full font-normal" /></label>
+        <label className="text-secondary font-semibold">{t('position')}<input key={statuses.data?.length ?? 0} name="position" type="number" min={1} defaultValue={(statuses.data?.length ?? 0) + 1} className="form-control mt-2 block w-full font-normal" /><span className="mt-1 block text-meta font-normal text-ink-muted">{t('positionHint')}</span></label>
         <div className="flex items-end"><Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? t('saving') : t('save')}</Button></div>
       </form>
     </section>
@@ -71,11 +76,11 @@ export function TaskStatusesAdminScreen() {
       <h2 id="status-list-title" className="section-title">{t('list')}</h2>
       {statuses.isPending ? <Feedback className="mt-3">{t('loading')}</Feedback>
         : statuses.isError ? <Feedback className="mt-3" tone="error">{t('requestError')}</Feedback>
-        : <ul className="ruled-list mt-3">{statuses.data.map((status) => <li key={status.id} className="py-3">
+        : <ul className="ruled-list mt-3">{[...statuses.data].sort((left, right) => left.position - right.position).map((status) => <li key={status.id} className="py-3">
           {editing?.id === status.id ? <form onSubmit={(event) => submitUpdate(event, status)} className="grid gap-3 sm:grid-cols-[1fr_1fr_7rem_auto_auto]">
             <label className="text-meta font-semibold">{t('name')}<input name="name" defaultValue={status.name} required maxLength={40} className="form-control mt-1 block w-full font-normal" /></label>
             <label className="text-meta font-semibold">{t('category')}<select name="category" defaultValue={status.category} className="form-control mt-1 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-            <label className="text-meta font-semibold">{t('position')}<input name="position" type="number" min={0} defaultValue={status.position} className="form-control mt-1 block w-full font-normal" /></label>
+            <label className="text-meta font-semibold">{t('position')}<input name="position" type="number" min={1} defaultValue={status.position + 1} className="form-control mt-1 block w-full font-normal" /></label>
             <Button type="submit" variant="primary" disabled={update.isPending}>{t('save')}</Button><Button onClick={() => setEditing(null)}>{t('cancel')}</Button>
           </form> : <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold">{status.name}{!status.active && <span className="ms-2 text-meta text-ink-muted">{t('inactiveLabel')}</span>}</p><p className="text-meta text-ink-muted">{t(`category_${status.category}`)} · {t('positionValue', { position: status.position + 1 })}</p></div>

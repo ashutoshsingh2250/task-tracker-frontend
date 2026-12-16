@@ -51,3 +51,33 @@ test('attendance policy names the selected site and an inherited override', asyn
   await expect(page.getByText('Inherited from the tenant policy.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tenant attendance policy' })).toBeVisible();
 });
+
+test('workspace settings save grouped fields and explain a locked timezone', async ({ page }) => {
+  await mockAdminApi(page);
+  let saved: { timezone?: string; locale?: string; accent?: { color?: string }; session?: { idleMinutes?: number } } | undefined;
+  await page.route('**/api/v1/admin/tenant-settings', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      saved = route.request().postDataJSON();
+      if (saved?.timezone === 'UTC') return route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ type: 'https://task-tracker.example/problems/tenant-timezone-locked', title: 'Locked', detail: 'private attendance rows' }) });
+      return route.fulfill({ json: settings });
+    }
+    return route.fallback();
+  });
+  await page.goto('/admin/settings');
+  await expect(page.getByRole('group', { name: 'Branding' })).toBeVisible();
+  await expect(page.getByText('12–128 characters, and not your email. This rule is set by the workspace and is not edited here.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => saved?.accent).toEqual({ color: 'signal' });
+  expect(saved).toMatchObject({ timezone: 'Asia/Kolkata', locale: 'en', session: { idleMinutes: 60, absoluteHours: 24, maxConcurrent: 5 } });
+  await page.getByLabel('Timezone').fill('UTC');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText('The timezone cannot change after attendance has been recorded.');
+  await expect(page.locator('p[role="alert"]')).not.toContainText('private attendance rows');
+});
+
+test('a logo outside the upload rules stays on the page', async ({ page }) => {
+  await mockAdminApi(page);
+  await page.goto('/admin/settings');
+  await page.locator('input[type=file]').setInputFiles({ name: 'logo.txt', mimeType: 'text/plain', buffer: Buffer.from('nope') });
+  await expect(page.locator('p[role="alert"]')).toContainText('Choose a PNG, JPEG, or WebP logo up to 2 MiB.');
+});

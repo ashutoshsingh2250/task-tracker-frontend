@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { AdminLocalNav } from '../admin-local-nav';
+import { useAuthMe } from '../use-auth-me';
 import type { CreateRoleDto, RoleResponse, RoleScope } from '../../lib/api/generated/types.gen';
 import type { Permission } from '../../features/admin/api/roles';
 import { ApiError } from '../../lib/api/http';
@@ -25,6 +26,16 @@ import {
 } from '../../features/admin/api/roles';
 
 type Target = { id: string; name: string };
+const permissionDomains = ['users', 'attendance', 'geofences', 'tasks', 'leave', 'timesheets', 'reports', 'roles', 'audit', 'settings', 'billing', 'org'] as const;
+
+function permissionGroups(permissions: readonly string[]) {
+  const groups = new Map<string, string[]>();
+  for (const permission of permissions) {
+    const domain = permission.split(':')[0] || permission;
+    groups.set(domain, [...(groups.get(domain) ?? []), permission]);
+  }
+  return [...groups.entries()];
+}
 
 function displayError(cause: unknown, t: ReturnType<typeof useTranslations<'RolesAdmin'>>) {
   if (cause instanceof ApiError && cause.status === 403) return t('permissionDenied');
@@ -34,6 +45,8 @@ function displayError(cause: unknown, t: ReturnType<typeof useTranslations<'Role
 
 export function RolesAdminScreen() {
   const t = useTranslations('RolesAdmin');
+  const profile = useAuthMe();
+  const canManage = profile.data?.permissions.includes('roles:manage') === true;
   const queryClient = useQueryClient();
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -155,7 +168,7 @@ export function RolesAdminScreen() {
     <section aria-labelledby="roles-admin-title">
       <PageHeader id="roles-admin-title" title={t('title')} description={t('intro')}
         before={<AdminLocalNav current="roles" />}
-        actions={<Button variant="primary" onClick={startCreate}>{t('createRole')}</Button>} />
+        actions={canManage ? <Button variant="primary" onClick={startCreate}>{t('createRole')}</Button> : undefined} />
 
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {rolesQuery.isError && <p role="alert" className="mt-4 text-sm text-flagged">{errorText(rolesQuery.error)}</p>}
@@ -187,7 +200,7 @@ export function RolesAdminScreen() {
         <section aria-labelledby="role-detail-title" className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-2">
             <h2 id="role-detail-title" className="section-title">{isCreating ? t('newRole') : selectedRole?.name ?? t('selectRole')}</h2>
-            {selectedRole && !selectedRole.isSystem && !editing && <Button type="button" onClick={() => startEdit(selectedRole)}>{t('editRole')}</Button>}
+            {selectedRole && !selectedRole.isSystem && !editing && canManage && <Button type="button" onClick={() => startEdit(selectedRole)}>{t('editRole')}</Button>}
           </div>
 
           {isCreating || (selectedRole && editing) ? (
@@ -203,16 +216,14 @@ export function RolesAdminScreen() {
               <fieldset>
                 <legend className="text-sm font-semibold">{t('permissions')}</legend>
                 <p className="mt-1 text-sm text-ink-muted">{t('permissionHint')}</p>
-                {permissionsQuery.data && <ul className="mt-3 grid gap-x-5 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
-                  {permissionsQuery.data.permissions.map((permission) => (
+                {permissionsQuery.data && permissionGroups(permissionsQuery.data.permissions).map(([domain, permissions]) => <fieldset key={domain} className="mt-4"><legend className="text-sm font-semibold">{permissionDomains.includes(domain as typeof permissionDomains[number]) ? t(`domain_${domain}` as 'domain_roles') : domain}</legend><ul className="mt-2 grid gap-x-5 gap-y-1 sm:grid-cols-2">{permissions.map((permission) => (
                     <li key={permission}>
                       <label className="flex min-h-11 items-center gap-3 border-b border-rule py-2 text-sm">
-                        <input type="checkbox" checked={selectedPermissions.includes(permission)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current, permission] : current.filter((entry) => entry !== permission))} className="size-5 accent-ink" />
+                        <input type="checkbox" checked={selectedPermissions.includes(permission as Permission)} onChange={(event) => setSelectedPermissions((current) => event.target.checked ? [...current, permission as Permission] : current.filter((entry) => entry !== permission))} className="size-5 accent-ink" />
                         <span>{permission}</span>
                       </label>
                     </li>
-                  ))}
-                </ul>}
+                  ))}</ul></fieldset>)}
               </fieldset>
               {saveRole.isError && <p role="alert" className="text-sm text-flagged">{errorText(saveRole.error)}</p>}
               <div className="flex flex-wrap gap-3">
@@ -224,7 +235,7 @@ export function RolesAdminScreen() {
             <>
               <p className="mt-3 text-sm leading-6 text-ink-muted">{selectedRole.isSystem ? t('systemRoleNote') : t('customRoleNote')}</p>
               <h3 className="mt-5 border-b border-rule pb-2 text-sm font-semibold">{t('grantedPermissions')}</h3>
-              {selectedRole.permissions.length ? <ul className="mt-2 flex flex-wrap gap-2">{selectedRole.permissions.map((permission) => <li key={permission} className="border border-rule bg-surface px-2 py-1 text-sm">{permission}</li>)}</ul> : <p className="mt-2 text-sm text-ink-muted">{t('noPermissions')}</p>}
+              {selectedRole.permissions.length ? permissionGroups(selectedRole.permissions).map(([domain, permissions]) => <div key={domain} className="mt-3"><p className="text-meta font-semibold text-ink-muted">{permissionDomains.includes(domain as typeof permissionDomains[number]) ? t(`domain_${domain}` as 'domain_roles') : domain}</p><ul className="mt-2 flex flex-wrap gap-2">{permissions.map((permission) => <li key={permission} className="border border-rule bg-surface px-2 py-1 text-sm">{permission}</li>)}</ul></div>) : <p className="mt-2 text-sm text-ink-muted">{t('noPermissions')}</p>}
               <p className="mt-5 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('scopeNote')}</p>
             </>
           ) : <p className="py-5 text-sm text-ink-muted">{t('selectRoleHint')}</p>}
@@ -234,6 +245,8 @@ export function RolesAdminScreen() {
       <section className="mt-9 border-t-2 border-ink pt-5" aria-labelledby="assignments-title">
         <h2 id="assignments-title" className="section-title">{t('assignments')}</h2>
         <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('assignmentHint')}</p>
+        {!profile.isPending && !canManage && <Feedback className="mt-4">{t('restricted')}</Feedback>}
+        {canManage && <>
         <div className="mt-4 grid gap-4 md:grid-cols-[minmax(14rem,1fr)_minmax(12rem,1fr)]">
           <label className="block text-sm font-semibold">{t('findPerson')}
             <input type="search" value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelectedUserId(''); }} placeholder={t('searchPeople')} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal" />
@@ -276,11 +289,12 @@ export function RolesAdminScreen() {
           {assignmentsQuery.isLoading ? <p className="mt-2 text-sm text-ink-muted">{t('loading')}</p> : assignmentsQuery.isError ? <p role="alert" className="mt-2 text-sm text-flagged">{errorText(assignmentsQuery.error)}</p> : assignmentsQuery.data?.length ? (
             <ul className="mt-2 ruled-list">
               {assignmentsQuery.data.map((assignment) => <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <span><span className="font-semibold">{assignment.role.name}</span><span className="ms-3 text-sm text-ink-muted">{targetName(assignment.scope, assignment.scopeId)}</span></span>
+                <span><span className="font-semibold">{assignment.role.name}</span><span className="ms-3 text-sm text-ink-muted">{assignment.scopeId ? `${t(`scope_${assignment.scope}` as 'scope_TENANT')} · ${targetName(assignment.scope, assignment.scopeId)}` : targetName(assignment.scope, assignment.scopeId)}</span></span>
                 <Button type="button" disabled={deleteAssignment.isPending} onClick={() => { setNotice(''); deleteAssignment.mutate(assignment.id); }}>{t('removeAssignment')}</Button>
               </li>)}
             </ul>
           ) : <p className="mt-2 text-sm text-ink-muted">{t('noAssignments')}</p>}
+        </>}
         </>}
       </section>
     </section>
