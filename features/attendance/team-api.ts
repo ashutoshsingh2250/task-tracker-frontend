@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../lib/api/http';
 import type {
-  CreateShiftDto, FlaggedPunchPage, LiveBoardPage, PendingRegularizationPage, PunchReviewResultResponse,
-  RegularizationDecisionResponse, RegisterPage, ReviewPunchDto, ShiftPage, ShiftResponse,
+  CreateShiftDto, DayMapResponse, FlaggedPunchPage, LiveBoardPage, PendingRegularizationPage, PunchReviewResultResponse,
+  RegularizationDecisionResponse, RegisterPage, ReviewPunchDto, SelfieViewResponse, ShiftPage, ShiftResponse,
 } from '../../lib/api/generated/types.gen';
 
 export const teamKeys = {
@@ -51,6 +51,14 @@ export function useFlaggedPunches(enabled: boolean) {
 export function reviewPunch(punchId: string, body: ReviewPunchDto) {
   return apiRequest<PunchReviewResultResponse>(`/api/v1/attendance/punches/${encodeURIComponent(punchId)}/review`, { method: 'POST', body });
 }
+
+export const getDayMap = (userId: string, workDate: string) => {
+  const query = new URLSearchParams({ userId, workDate });
+  return apiRequest<DayMapResponse>(`/api/v1/attendance/day-map?${query.toString()}`);
+};
+
+export const getPunchSelfieUrl = (punchId: string) =>
+  apiRequest<SelfieViewResponse>(`/api/v1/attendance/punches/${encodeURIComponent(punchId)}/selfie`);
 
 export const regularizationKeys = {
   pending: ['attendance', 'regularization', 'pending'] as const,

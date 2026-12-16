@@ -2,8 +2,8 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { decideRegularization, regularizationKeys, reviewPunch, teamKeys, useAttendanceRegister, useFlaggedPunches, useLiveBoard, usePendingRegularizations } from '../../features/attendance/team-api';
+import { useEffect, useState } from 'react';
+import { decideRegularization, getDayMap, getPunchSelfieUrl, regularizationKeys, reviewPunch, teamKeys, useAttendanceRegister, useFlaggedPunches, useLiveBoard, usePendingRegularizations } from '../../features/attendance/team-api';
 import type { RegisterEntryResponse as RegisterRow } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
@@ -37,6 +37,13 @@ export function TeamScreen() {
   const [comment, setComment] = useState<Record<string, string>>({});
   const [correctionComment, setCorrectionComment] = useState<Record<string, string>>({});
   const [confirmReplace, setConfirmReplace] = useState<Record<string, boolean>>({});
+  const [dayMap, setDayMap] = useState<Awaited<ReturnType<typeof getDayMap>> | null>(null);
+  const [dayMapSelection, setDayMapSelection] = useState<{ userId: string; workDate: string } | null>(null);
+  const [dayMapError, setDayMapError] = useState('');
+  const [dayMapPending, setDayMapPending] = useState(false);
+  const [selfie, setSelfie] = useState<{ punchId: string; url: string; expiresAt: string } | null>(null);
+  const [selfiePending, setSelfiePending] = useState('');
+  const [selfieError, setSelfieError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const review = useMutation({
@@ -76,6 +83,39 @@ export function TeamScreen() {
       setFeedback('');
     },
   });
+  useEffect(() => {
+    if (!selfie) return;
+    const timer = window.setTimeout(() => setSelfie(null), Math.max(0, new Date(selfie.expiresAt).getTime() - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [selfie]);
+
+  async function showDayMap(userId: string, workDate: string) {
+    setDayMap(null);
+    setDayMapError('');
+    setDayMapPending(true);
+    setDayMapSelection({ userId, workDate });
+    try {
+      setDayMap(await getDayMap(userId, workDate));
+    } catch {
+      setDayMapError(t('requestError'));
+    } finally {
+      setDayMapPending(false);
+    }
+  }
+
+  async function requestSelfie(punchId: string) {
+    setSelfie(null);
+    setSelfieError('');
+    setSelfiePending(punchId);
+    try {
+      const result = await getPunchSelfieUrl(punchId);
+      setSelfie({ punchId, url: result.url, expiresAt: result.expiresAt });
+    } catch {
+      setSelfieError(t('selfieError'));
+    } finally {
+      setSelfiePending('');
+    }
+  }
 
   const boardItems = board.data?.pages.flatMap((page) => page.items) ?? [];
   const registerItems = register.data?.pages.flatMap((page) => page.items) ?? [];
@@ -125,11 +165,12 @@ export function TeamScreen() {
       <h2 id="team-review-heading" className="mb-3 text-section font-bold">{t('review')}</h2>
       {!canReview ? <Feedback tone="empty">{t('reviewUnavailable')}</Feedback> : flags.isPending ? <Feedback>{t('loading')}</Feedback> : flags.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : flaggedItems.length === 0 ? <Feedback tone="empty">{t('noFlagged')}</Feedback> : <ul className="ruled-list">
         {flaggedItems.map((punch) => <li key={punch.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
-          <div><p className="font-semibold">{punch.user.name}, {t(punch.type === 'IN' ? 'checkIn' : 'checkOut')}</p><p className="mt-1 text-meta text-ink-muted">{format.dateTime(new Date(punch.serverTime), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}{punch.site?.name ? `, ${punch.site.name}` : ''}</p><p className="mt-1 text-secondary">{punch.flags.join(', ')}</p></div>
+          <div><p className="font-semibold">{punch.user.name}, {t(punch.type === 'IN' ? 'checkIn' : 'checkOut')}</p><p className="mt-1 text-meta text-ink-muted">{format.dateTime(new Date(punch.serverTime), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}{punch.site?.name ? `, ${punch.site.name}` : ''}</p><p className="mt-1 text-secondary">{punch.flags.join(', ')}</p><div className="mt-2 flex flex-wrap gap-2">{punch.workDate && <Button disabled={dayMapPending && dayMapSelection?.userId === punch.user.id && dayMapSelection.workDate === punch.workDate} onClick={() => void showDayMap(punch.user.id, punch.workDate!)}>{t('viewDayMap')}</Button>}{punch.hasSelfie && <Button disabled={selfiePending === punch.id} onClick={() => void requestSelfie(punch.id)}>{selfiePending === punch.id ? t('loading') : t('requestSelfie')}</Button>}</div>{selfie?.punchId === punch.id && <p className="mt-2 text-meta"><a className="ledger-link" href={selfie.url} target="_blank" rel="noopener noreferrer">{t('openSelfie')}</a> {t('selfieExpires', { time: format.dateTime(new Date(selfie.expiresAt), { timeStyle: 'short', hourCycle: 'h23' }) })}</p>}{selfieError && <p role="alert" className="mt-2 text-meta text-flagged">{selfieError}</p>}</div>
           <div className="grid content-start gap-2"><label className="grid gap-1 text-meta font-semibold">{t('reviewComment')}<input className="min-h-11 rounded-panel border border-rule bg-surface px-3 text-secondary" maxLength={500} minLength={3} value={comment[punch.id] ?? ''} onChange={(event) => setComment((current) => ({ ...current, [punch.id]: event.target.value }))} /></label><div className="flex flex-wrap gap-2"><Button variant="primary" disabled={review.isPending || (comment[punch.id]?.trim().length ?? 0) < 3} onClick={() => review.mutate({ punchId: punch.id, decision: 'ACKNOWLEDGED' })}>{t('acknowledge')}</Button><Button variant="danger" disabled={review.isPending || (comment[punch.id]?.trim().length ?? 0) < 3} onClick={() => review.mutate({ punchId: punch.id, decision: 'REJECTED' })}>{t('reject')}</Button></div></div>
         </li>)}
         {flags.hasNextPage && <li className="py-3"><Button disabled={flags.isFetchingNextPage} onClick={() => void flags.fetchNextPage()}>{t('loadMore')}</Button></li>}
       </ul>}
+      {dayMapSelection && <section aria-labelledby="day-map-heading" className="mt-4 border-y border-rule py-4"><div className="flex flex-wrap items-center justify-between gap-3"><h3 id="day-map-heading" className="text-secondary font-bold">{t('dayMap')}</h3><Button onClick={() => { setDayMapSelection(null); setDayMap(null); setDayMapError(''); }}>{t('closeDayMap')}</Button></div>{dayMapPending ? <Feedback className="mt-3">{t('loading')}</Feedback> : dayMapError ? <Feedback tone="error" className="mt-3">{dayMapError}</Feedback> : dayMap && <><p className="mt-2 text-meta text-ink-muted">{t('dayMapTimezone', { timezone: dayMap.timezone })}</p><ul className="ruled-list mt-3">{dayMap.punches.map((punch) => <li key={punch.id} className="py-3"><p className="font-semibold">{t(punch.type === 'IN' ? 'checkIn' : 'checkOut')}, {format.dateTime(new Date(punch.serverTime), { timeStyle: 'short', hourCycle: 'h23' })}, {t(`punchStatus_${punch.status}`)}</p>{punch.position && <p className="mt-1 text-meta text-ink-muted">{t('coordinates', { lat: format.number(punch.position.lat, { maximumFractionDigits: 6 }), lng: format.number(punch.position.lng, { maximumFractionDigits: 6 }) })}</p>}<p className="mt-1 text-meta text-ink-muted">{punch.flags.join(', ') || t('noFlags')}</p></li>)}</ul><h4 className="mt-4 text-secondary font-semibold">{t('geofences')}</h4><ul className="ruled-list mt-2">{dayMap.geofences.map((fence) => <li key={fence.id} className="py-2 text-secondary">{fence.name}, {t('coordinates', { lat: format.number(fence.center.lat, { maximumFractionDigits: 6 }), lng: format.number(fence.center.lng, { maximumFractionDigits: 6 }) })}, {t('radiusMetres', { count: fence.radiusM })}</li>)}</ul></>}</section>}
     </section>
 
     <section className="mt-8" aria-labelledby="team-corrections-heading">

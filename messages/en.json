@@ -806,7 +806,22 @@
     "approveCorrection": "Approve correction",
     "rejectCorrection": "Reject correction",
     "correctionApproved": "Attendance correction approved.",
-    "correctionRejected": "Attendance correction rejected."
+    "correctionRejected": "Attendance correction rejected.",
+    "viewDayMap": "View day location details",
+    "dayMap": "Punch location details",
+    "closeDayMap": "Close location details",
+    "dayMapTimezone": "Worksite timezone: {timezone}. This view is recorded in the audit log.",
+    "coordinates": "Coordinates {lat}, {lng}",
+    "geofences": "Active geofences",
+    "radiusMetres": "{count, number} metres",
+    "noFlags": "No review flags",
+    "punchStatus_ACCEPTED": "Accepted",
+    "punchStatus_FLAGGED": "Flagged",
+    "punchStatus_REJECTED": "Rejected",
+    "requestSelfie": "Request secure selfie link",
+    "openSelfie": "Open punch selfie",
+    "selfieExpires": "Link expires at {time}",
+    "selfieError": "The selfie link could not be issued. It may be unavailable or rate limited."
   },
   "Setup": {
     "title": "Set up your workspace",

@@ -806,7 +806,22 @@
     "approveCorrection": "सुधार मंज़ूर करें",
     "rejectCorrection": "सुधार अस्वीकार करें",
     "correctionApproved": "उपस्थिति सुधार मंज़ूर किया गया।",
-    "correctionRejected": "उपस्थिति सुधार अस्वीकार किया गया।"
+    "correctionRejected": "उपस्थिति सुधार अस्वीकार किया गया।",
+    "viewDayMap": "दिन के स्थान की जानकारी देखें",
+    "dayMap": "पंच के स्थान की जानकारी",
+    "closeDayMap": "स्थान की जानकारी बंद करें",
+    "dayMapTimezone": "कार्यस्थल का समय क्षेत्र: {timezone}। यह दृश्य ऑडिट लॉग में दर्ज होता है।",
+    "coordinates": "निर्देशांक {lat}, {lng}",
+    "geofences": "सक्रिय जियोफ़ेंस",
+    "radiusMetres": "{count, number} मीटर",
+    "noFlags": "समीक्षा के लिए कोई संकेत नहीं",
+    "punchStatus_ACCEPTED": "स्वीकृत",
+    "punchStatus_FLAGGED": "चिह्नित",
+    "punchStatus_REJECTED": "अस्वीकृत",
+    "requestSelfie": "सुरक्षित सेल्फ़ी लिंक माँगें",
+    "openSelfie": "पंच सेल्फ़ी खोलें",
+    "selfieExpires": "लिंक {time} पर समाप्त होगा",
+    "selfieError": "सेल्फ़ी लिंक जारी नहीं हो सका। यह अनुपलब्ध हो सकता है या अनुरोध सीमा पूरी हो सकती है।"
   },
   "Setup": {
     "title": "अपना कार्यक्षेत्र सेट अप करें",

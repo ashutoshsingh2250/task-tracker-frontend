@@ -88,7 +88,7 @@ test('keyboard users can skip the navigation and persist a theme across reloads'
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
-test('Team shows scoped attendance views and requires a review note before resolving a flagged punch', async ({ page, baseURL }) => {
+test('Team requires explicit requests for sensitive attendance details and review notes for flagged punches', async ({ page, baseURL }) => {
   let correctionPending = true;
   await mockWorkspace(page, baseURL!, ['attendance:read', 'attendance:approve'], [{
     scope: 'TENANT', permissions: ['attendance:read', 'attendance:approve'],
@@ -99,9 +99,23 @@ test('Team shows scoped attendance views and requires a review note before resol
   } }));
   await page.route('**/api/v1/attendance/register**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/attendance/flagged-punches**', (route) => route.fulfill({ json: {
-    items: [{ id: 'punch-1', user: { id: 'user-2', name: 'Ravi Kumar', employeeCode: 'E-2' }, type: 'IN', serverTime: '2026-12-14T08:00:00.000Z', workDate: '2026-12-14', flags: ['OUTSIDE_GEOFENCE'], accuracyM: null, distanceM: null, withinGeofence: false, hasSelfie: false, site: { id: 'site-1', name: 'North site' } }],
+    items: [{ id: 'punch-1', user: { id: 'user-2', name: 'Ravi Kumar', employeeCode: 'E-2' }, type: 'IN', serverTime: '2026-12-14T08:00:00.000Z', workDate: '2026-12-14', flags: ['OUTSIDE_GEOFENCE'], accuracyM: null, distanceM: null, withinGeofence: false, hasSelfie: true, site: { id: 'site-1', name: 'North site' } }],
     nextCursor: null,
   } }));
+  let dayMapRequests = 0;
+  let selfieRequests = 0;
+  await page.route('**/api/v1/attendance/day-map**', async (route) => {
+    dayMapRequests += 1;
+    await route.fulfill({ json: {
+      userId: 'user-2', workDate: '2026-12-14', siteId: 'site-1', timezone: 'UTC',
+      punches: [{ id: 'punch-1', type: 'IN', occurredAt: '2026-12-14T08:00:00.000Z', serverTime: '2026-12-14T08:00:00.000Z', status: 'FLAGGED', flags: ['OUTSIDE_GEOFENCE'], rejectionReason: null, source: 'WEB', position: { lat: 12.9716, lng: 77.5946 }, accuracyM: 12, distanceM: 50, withinGeofence: false, geofenceId: null, hasSelfie: true, review: null }],
+      geofences: [{ id: 'fence-1', name: 'Main gate', center: { lat: 12.972, lng: 77.595 }, radiusM: 100, active: true }],
+    } });
+  });
+  await page.route('**/api/v1/attendance/punches/punch-1/selfie', async (route) => {
+    selfieRequests += 1;
+    await route.fulfill({ json: { url: 'https://files.example.test/signed-selfie', expiresAt: '2026-12-16T09:01:00.000Z' } });
+  });
   await page.route('**/api/v1/attendance/punches/punch-1/review', async (route) => {
     expect(route.request().postDataJSON()).toEqual({ decision: 'ACKNOWLEDGED', comment: 'Reviewed on site' });
     await route.fulfill({ json: { review: { id: 'review-1', punchId: 'punch-1', userId: 'user-2', reviewerId: 'user-1', decision: 'ACKNOWLEDGED', comment: 'Reviewed on site', createdAt: '2026-12-14T09:00:00.000Z' }, day: null } });
@@ -130,6 +144,16 @@ test('Team shows scoped attendance views and requires a review note before resol
     await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
   }
   await expect(page.getByRole('cell', { name: 'Ravi Kumar' })).toBeVisible();
+  expect(dayMapRequests).toBe(0);
+  expect(selfieRequests).toBe(0);
+  await page.getByRole('button', { name: 'View day location details' }).click();
+  await expect(page.getByRole('heading', { name: 'Punch location details' })).toBeVisible();
+  await expect(page.getByText(/Coordinates 12\.9716, 77\.5946/)).toBeVisible();
+  expect(dayMapRequests).toBe(1);
+  await page.getByRole('button', { name: 'Close location details' }).click();
+  await page.getByRole('button', { name: 'Request secure selfie link' }).click();
+  await expect(page.getByRole('link', { name: 'Open punch selfie' })).toHaveAttribute('href', 'https://files.example.test/signed-selfie');
+  expect(selfieRequests).toBe(1);
   const comment = page.getByLabel('Review note');
   const acknowledge = page.getByRole('button', { name: 'Acknowledge punch' });
   await expect(acknowledge).toBeDisabled();
