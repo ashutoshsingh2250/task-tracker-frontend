@@ -941,7 +941,19 @@
     "openSelfie": "पंच सेल्फ़ी खोलें",
     "selfieExpires": "लिंक {time} पर समाप्त होगा",
     "selfieError": "सेल्फ़ी लिंक जारी नहीं हो सका। यह अनुपलब्ध हो सकता है या अनुरोध सीमा पूरी हो सकती है।",
-    "accessDenied": "आपकी पहुँच में टीम की उपस्थिति शामिल नहीं है।"
+    "accessDenied": "आपकी पहुँच में टीम की उपस्थिति शामिल नहीं है।",
+    "attendanceView": "उपस्थिति दृश्य",
+    "investigate": "इस पंच की समीक्षा करें",
+    "closeReview": "समीक्षा बंद करें",
+    "reviewCorrection": "सुधार की समीक्षा करें",
+    "closeCorrection": "सुधार बंद करें",
+    "flag_LOW_ACCURACY": "कम सटीकता",
+    "flag_OUTSIDE_GEOFENCE": "जियोफ़ेंस के बाहर",
+    "flag_CLOCK_SKEW": "घड़ी का अंतर",
+    "flag_IMPOSSIBLE_TRAVEL": "असंभव यात्रा",
+    "flag_STATIC_LOCATION": "स्थिर स्थान",
+    "flag_MOCK_SUSPECTED": "नकली स्थान का संदेह",
+    "flag_OFFLINE_SYNC": "ऑफ़लाइन सिंक"
   },
   "Setup": {
     "title": "अपना कार्यक्षेत्र सेट अप करें",

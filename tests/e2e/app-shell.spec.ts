@@ -169,7 +169,22 @@ test('Team requires explicit requests for sensitive attendance details and revie
   } else {
     await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
   }
-  await expect(page.getByRole('cell', { name: 'Ravi Kumar' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Ravi Kumar' })).toBeVisible();
+  await expect(page.getByLabel('From')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Attendance register' }).click();
+  const from = page.getByLabel('From');
+  await expect(from).toBeVisible();
+  const fromValue = await from.inputValue();
+  await page.getByRole('button', { name: 'Checked in now' }).click();
+  await expect(page.getByLabel('From')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Attendance register' }).click();
+  await expect(page.getByLabel('From')).toHaveValue(fromValue);
+  expect(dayMapRequests).toBe(0);
+  expect(selfieRequests).toBe(0);
+  await page.getByRole('button', { name: 'Flagged punches to review' }).click();
+  await expect(page.getByText('Outside the geofence')).toBeVisible();
+  await page.getByRole('button', { name: 'Review this punch' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   expect(dayMapRequests).toBe(0);
   expect(selfieRequests).toBe(0);
   await page.getByRole('button', { name: 'View day location details' }).click();
@@ -186,6 +201,8 @@ test('Team requires explicit requests for sensitive attendance details and revie
   await comment.fill('Reviewed on site');
   await acknowledge.click();
   await expect(page.getByRole('status').filter({ hasText: 'Punch acknowledged.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Attendance corrections to review' }).click();
+  await page.getByRole('button', { name: 'Review correction' }).click();
   const approveCorrection = page.getByRole('button', { name: 'Approve correction' });
   await expect(approveCorrection).toBeDisabled();
   await page.getByLabel('I confirm replacing the existing correction').check();
@@ -197,6 +214,30 @@ test('Team requires explicit requests for sensitive attendance details and revie
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
+});
+
+test('Team shows a restricted review view without requesting the review queues', async ({ page, baseURL }) => {
+  let reviewRequests = 0;
+  await mockWorkspace(page, baseURL!, ['attendance:read']);
+  await page.route('**/api/v1/attendance/live-board**', (route) => route.fulfill({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Forbidden', status: 403 }) }));
+  await page.route('**/api/v1/attendance/register**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.route('**/api/v1/attendance/flagged-punches**', async (route) => {
+    reviewRequests += 1;
+    await route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.route('**/api/v1/attendance/regularization-requests/pending**', async (route) => {
+    reviewRequests += 1;
+    await route.fulfill({ json: { items: [], nextCursor: null } });
+  });
+  await page.goto('/team');
+  await expect(page.getByText('Your access does not include team attendance.')).toBeVisible();
+  await page.getByRole('button', { name: 'Attendance register' }).click();
+  await expect(page.getByText('No attendance records match these dates.')).toBeVisible();
+  await page.getByRole('button', { name: 'Flagged punches to review' }).click();
+  await expect(page.getByText('Your access does not include flagged-punch review.')).toBeVisible();
+  await page.getByRole('button', { name: 'Attendance corrections to review' }).click();
+  await expect(page.getByText('Your access does not include flagged-punch review.')).toBeVisible();
+  expect(reviewRequests).toBe(0);
 });
 
 test('Tenant Admin sees the next unfinished setup step from Today', async ({ page, baseURL }) => {

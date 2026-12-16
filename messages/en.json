@@ -941,7 +941,19 @@
     "requestSelfie": "Request secure selfie link",
     "openSelfie": "Open punch selfie",
     "selfieExpires": "Link expires at {time}",
-    "selfieError": "The selfie link could not be issued. It may be unavailable or rate limited."
+    "selfieError": "The selfie link could not be issued. It may be unavailable or rate limited.",
+    "attendanceView": "Attendance view",
+    "investigate": "Review this punch",
+    "closeReview": "Close review",
+    "reviewCorrection": "Review correction",
+    "closeCorrection": "Close correction",
+    "flag_LOW_ACCURACY": "Low accuracy",
+    "flag_OUTSIDE_GEOFENCE": "Outside the geofence",
+    "flag_CLOCK_SKEW": "Clock difference",
+    "flag_IMPOSSIBLE_TRAVEL": "Impossible travel",
+    "flag_STATIC_LOCATION": "Static location",
+    "flag_MOCK_SUSPECTED": "Suspected mock location",
+    "flag_OFFLINE_SYNC": "Synced while offline"
   },
   "Setup": {
     "title": "Set up your workspace",
