@@ -52,6 +52,7 @@ export function MfaEnrollmentForm() {
       <section className="w-full max-w-lg border border-rule bg-surface p-6 sm:p-9">
         <h1 className="font-display text-title font-bold">{t('recoveryCodesTitle')}</h1>
         <p className="mt-2 text-sm leading-6 text-ink-muted">{t('recoveryCodesHint')}</p>
+        <ol className="mt-5 space-y-2 border-s border-rule ps-4 text-sm text-ink-muted"><li>{t('stepConnect')}</li><li>{t('stepVerify')}</li><li aria-current="step" className="font-semibold text-ink">{t('stepSaveCodes')}</li></ol>
         <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={t('recoveryCodesTitle')}>
           {recoveryCodes.map((recoveryCode) => <li key={recoveryCode} className="border border-rule bg-paper p-3 font-mono text-sm">{recoveryCode}</li>)}
         </ul>
@@ -66,11 +67,13 @@ export function MfaEnrollmentForm() {
       <p className="mt-2 text-sm leading-6 text-ink-muted">{t('enrollmentHint')}</p>
       {!enrollment ? (
         <>
+          <ol className="mt-5 space-y-2 border-s border-rule ps-4 text-sm text-ink-muted"><li>{t('stepConnect')}</li><li>{t('stepVerify')}</li><li>{t('stepSaveCodes')}</li></ol>
           {error && <p role="alert" className="mt-4 text-sm text-flagged">{error}</p>}
           <Button type="button" variant="primary" onClick={beginEnrollment} disabled={starting} className="mt-6">{starting ? t('startingEnrollment') : t('startEnrollment')}</Button>
         </>
       ) : (
         <form onSubmit={confirmEnrollment} className="mt-6">
+          <ol className="mb-5 space-y-2 border-s border-rule ps-4 text-sm text-ink-muted"><li>{t('stepConnect')}</li><li aria-current="step" className="font-semibold text-ink">{t('stepVerify')}</li><li>{t('stepSaveCodes')}</li></ol>
           <p className="text-sm text-ink-muted">{t('scanQrHint')}</p>
           <a href={enrollment.otpauthUri} target="_blank" rel="noreferrer" className="mt-3 inline-block break-all text-sm font-semibold underline underline-offset-4">{t('openAuthenticator')}</a>
           <p className="mt-2 text-sm text-ink-muted">{t('authenticatorLinkFallback')}</p>

@@ -18,6 +18,12 @@ test('audit log filters and queues a CSV export', async ({ page }) => {
   await page.goto('/admin/audit');
   await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
   await expect(page.getByText('task.updated')).toBeVisible();
+  const changes = page.getByText('View changes');
+  await expect(changes).toBeVisible();
+  await expect(page.getByText('"status":"TODO"')).toBeHidden();
+  await changes.click();
+  await expect(page.getByText('"status":"TODO"')).toBeVisible();
+  await expect(page.getByText('"status":"DONE"')).toBeVisible();
   const filtered = page.waitForRequest((request) => request.url().includes('/api/v1/audit-logs?action=task.updated'));
   await page.getByLabel('Action').fill('task.updated');
   await filtered;
