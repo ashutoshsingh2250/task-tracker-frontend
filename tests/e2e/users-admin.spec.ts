@@ -12,7 +12,7 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/admin');
+  await expect(page.getByRole('link', { name: 'Back to Admin' })).toHaveAttribute('href', '/admin');
   await page.getByRole('button', { name: 'Invite person' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');
@@ -46,7 +46,7 @@ test('employee admin invites a person', async ({ page }) => {
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to workspace settings' })).toHaveAttribute('href', '/admin');
+  await expect(page.getByRole('link', { name: 'Back to Admin' })).toHaveAttribute('href', '/admin');
   await page.getByRole('button', { name: 'Invite person' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');

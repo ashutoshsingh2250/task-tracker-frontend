@@ -17,8 +17,12 @@ export const moreDestinations = [
 
 export const adminDestination = { key: 'admin', href: '/admin' } as const;
 
-const adminDestinations: { key: 'settings' | 'people' | 'organization' | 'roles' | 'audit' | 'shifts' | 'holidays' | 'taskStatuses'; href: string; permissions: Permission[] }[] = [
-  { key: 'settings', href: '/admin/settings', permissions: ['settings:write', 'geofences:write', 'attendance:configure'] },
+export type AdminDestinationKey = 'settings' | 'sitesGeofences' | 'attendancePolicy' | 'people' | 'leaveAdmin' | 'organization' | 'roles' | 'audit' | 'shifts' | 'holidays' | 'taskStatuses';
+
+const adminDestinations: { key: Exclude<AdminDestinationKey, 'leaveAdmin'>; href: string; permissions: Permission[] }[] = [
+  { key: 'settings', href: '/admin/settings?section=settings', permissions: ['settings:write'] },
+  { key: 'sitesGeofences', href: '/admin/settings?section=sites', permissions: ['geofences:write'] },
+  { key: 'attendancePolicy', href: '/admin/settings?section=policy', permissions: ['settings:write', 'attendance:configure'] },
   { key: 'people', href: '/admin/users', permissions: ['users:read', 'users:write'] },
   { key: 'shifts', href: '/admin/shifts', permissions: ['attendance:configure'] },
   { key: 'holidays', href: '/admin/holidays', permissions: ['attendance:configure'] },
@@ -28,8 +32,25 @@ const adminDestinations: { key: 'settings' | 'people' | 'organization' | 'roles'
   { key: 'audit', href: '/admin/audit', permissions: ['audit:read'] },
 ];
 
-export function availableAdminDestinations(permissions: Permission[] = []) {
-  return adminDestinations.filter((item) => item.permissions.some((permission) => permissions.includes(permission)));
+const leaveAdministration = { key: 'leaveAdmin' as const, href: '/leave?view=administration' };
+
+export const adminGroups: { title: 'groupWorkspace' | 'groupOrganization' | 'groupPeople' | 'groupAttendance' | 'groupTasks' | 'groupSecurity'; keys: readonly AdminDestinationKey[] }[] = [
+  { title: 'groupWorkspace', keys: ['settings', 'sitesGeofences', 'attendancePolicy'] },
+  { title: 'groupOrganization', keys: ['organization'] },
+  { title: 'groupPeople', keys: ['people', 'leaveAdmin'] },
+  { title: 'groupAttendance', keys: ['shifts', 'holidays'] },
+  { title: 'groupTasks', keys: ['taskStatuses'] },
+  { title: 'groupSecurity', keys: ['roles', 'audit'] },
+];
+
+export function canAdministerLeave(grants: MeResponse['grants'] = []) {
+  return grants.some((grant) => grant.scope === 'TENANT' && (grant.permissions.includes('leave:approve') || grant.permissions.includes('settings:write')));
+}
+
+export function availableAdminDestinations(permissions: Permission[] = [], grants: MeResponse['grants'] = []) {
+  const items: { key: AdminDestinationKey; href: string }[] = adminDestinations.filter((item) => item.permissions.some((permission) => permissions.includes(permission)));
+  if (canAdministerLeave(grants)) items.push(leaveAdministration);
+  return items;
 }
 
 export function canViewTeam(grants: MeResponse['grants'] = []) {
@@ -57,7 +78,7 @@ export function shellGroups(permissions: Permission[] = [], grants: MeResponse['
     { key: 'work', items: [...workDestinations] },
     { key: 'management', items: managementDestinations.filter((item) => item.key !== 'team' || canViewTeam(grants)) },
   ];
-  if (availableAdminDestinations(permissions).length) groups.push({ key: 'administration', items: [adminDestination] });
+  if (availableAdminDestinations(permissions, grants).length) groups.push({ key: 'administration', items: [adminDestination] });
   return groups.filter((group) => group.items.length);
 }
 

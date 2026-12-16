@@ -5,7 +5,7 @@ import { Feedback, PageHeader } from '../page-surface';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { AdminLocalNav } from '../admin-local-nav';
 import type { CreateRoleDto, RoleResponse, RoleScope } from '../../lib/api/generated/types.gen';
 import type { Permission } from '../../features/admin/api/roles';
 import { ApiError } from '../../lib/api/http';
@@ -154,7 +154,7 @@ export function RolesAdminScreen() {
   return (
     <section aria-labelledby="roles-admin-title">
       <PageHeader id="roles-admin-title" title={t('title')} description={t('intro')}
-        before={<Link href="/admin" className="mb-2 inline-flex min-h-11 items-center text-secondary font-semibold underline">{t('backToAdmin')}</Link>}
+        before={<AdminLocalNav current="roles" />}
         actions={<Button variant="primary" onClick={startCreate}>{t('createRole')}</Button>} />
 
       {notice && <Feedback className="mt-4">{notice}</Feedback>}

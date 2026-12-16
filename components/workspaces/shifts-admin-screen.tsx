@@ -8,6 +8,7 @@ import { listUsers, userKeys } from '../../features/users/api/users';
 import type { CreateShiftDto, ShiftResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
+import { AdminLocalNav } from '../admin-local-nav';
 import { Feedback, PageHeader } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
 
@@ -65,7 +66,7 @@ export function ShiftsAdminScreen() {
   for (const person of activePeople) options.set(person.id, `${person.name}${person.employeeCode ? ` (${person.employeeCode})` : ''}`);
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} />
+    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="shifts" />} />
     {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
     {notice && <Feedback className="mt-4">{notice}</Feedback>}
     <section className="mt-7" aria-labelledby="shift-create-title">

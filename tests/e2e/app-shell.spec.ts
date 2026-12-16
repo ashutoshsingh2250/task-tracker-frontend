@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = [], completeSetup = false) {
+async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = [], completeSetup = false, mfaEnabled = true) {
   const identity = { userId: 'user-1', tenantId: 'tenant-1' };
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { ...identity, sessionId: 'session-1' } }));
-  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled: true, permissions, grants } }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled, permissions, grants } }));
   await page.route('**/api/v1/notifications**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/notifications/preferences', (route) => route.fulfill({ json: { email: true, push: false } }));
   await page.route('**/api/v1/notifications/push/config', (route) => route.fulfill({ json: { enabled: false } }));
@@ -350,4 +350,73 @@ test('Reports switch filters, export states, and schedules without leaving the p
   await expect(page.getByText('Every 7 days')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('No scheduled reports.')).toBeVisible();
+});
+
+test('admin navigation follows permissions, direct sections, and keyboard back', async ({ page, baseURL, isMobile }) => {
+  await mockWorkspace(page, baseURL!, [], [], false, false);
+  await page.goto('/admin');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('status').filter({ hasText: 'Your account has no administration sections' })).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
+  const security = page.getByRole('link', { name: 'Set up multi-factor authentication' });
+  await expect(security).toHaveAttribute('href', '/security/mfa');
+  await expect(main.getByRole('link', { name: 'Set up multi-factor authentication' })).toHaveCount(0);
+
+  async function asUser(permissions: string[], grants: unknown[]) {
+    await page.unroute('**/api/v1/auth/me');
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: {
+      userId: 'user-1', tenantId: 'tenant-1', name: 'Asha', mfaEnabled: true, permissions, grants,
+    } }));
+  }
+
+  await asUser(['geofences:write', 'org:read'], [{ scope: 'SITE', permissions: ['geofences:write', 'org:read'] }]);
+  await page.goto('/admin');
+  await expect(main.getByRole('heading', { name: 'Workspace' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Sites and geofences' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Organization' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Security' })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'Roles and permissions' })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'Leave administration' })).toHaveCount(0);
+
+  await asUser(['org:read', 'leave:approve'], [{ scope: 'TEAM', permissions: ['org:read', 'leave:approve'] }]);
+  await page.goto('/admin');
+  await expect(main.getByRole('link', { name: 'Organization' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'People' })).toHaveCount(0);
+  await expect(main.getByRole('link', { name: 'Leave administration' })).toHaveCount(0);
+
+  await asUser(
+    ['settings:write', 'geofences:write', 'attendance:configure', 'users:read', 'org:read', 'roles:manage', 'audit:read'],
+    [{ scope: 'TENANT', permissions: ['settings:write', 'leave:approve'] }],
+  );
+  await page.goto('/admin');
+  for (const name of ['Workspace', 'Organization', 'People', 'Attendance', 'Task configuration', 'Security']) {
+    await expect(main.getByRole('heading', { name })).toBeVisible();
+  }
+  await expect(main.getByRole('link', { name: 'Leave administration' })).toHaveAttribute('href', '/leave?view=administration');
+  const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  if (isMobile) {
+    await page.goto('/today');
+    await nav.getByRole('link', { name: 'More' }).click();
+    await main.getByRole('link', { name: 'Admin' }).click();
+    await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  } else {
+    await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
+  }
+
+  await page.goto('/admin/settings?section=sites');
+  await expect(page.getByRole('button', { name: 'Sites and geofences' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Back to Admin' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
+
+  await page.goto('/admin/audit');
+  if (isMobile) await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  else await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
+
+  await page.route('**/api/v1/leave/**', (route) => route.fulfill({ json: { items: [], users: [], nextCursor: null } }));
+  await page.route('**/api/v1/leave/types**', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/users/directory**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
+  await page.goto('/leave?view=administration');
+  await expect(page.getByRole('button', { name: 'Administration', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });

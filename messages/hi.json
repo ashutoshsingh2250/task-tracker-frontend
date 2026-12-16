@@ -53,7 +53,15 @@
     "descTaskStatuses": "कार्यों पर उपयोग होने वाली स्थितियाँ।",
     "descOrganization": "साइट और विभाग।",
     "descRoles": "भूमिकाएँ और उनकी अनुमतियाँ।",
-    "descAudit": "बदलावों का रिकॉर्ड।"
+    "descAudit": "बदलावों का रिकॉर्ड।",
+    "backToAdmin": "प्रशासन पर वापस जाएँ",
+    "adminSections": "इस समूह के अनुभाग",
+    "sitesGeofences": "साइट और जियोफ़ेंस",
+    "attendancePolicy": "उपस्थिति नीति",
+    "leaveAdmin": "अवकाश प्रशासन",
+    "descSitesGeofences": "कार्यस्थल के जियोफ़ेंस।",
+    "descAttendancePolicy": "टेनेंट और साइट की उपस्थिति नियम।",
+    "descLeaveAdmin": "शेष दिन और अवकाश प्रकार।"
   },
   "Auth": {
     "signIn": "साइन इन करें",

@@ -5,7 +5,7 @@ import { PageHeader } from '../../components/page-surface';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import Link from 'next/link';
+import { AdminLocalNav } from '../../components/admin-local-nav';
 import type { CreateDepartmentDto, CreateLegalEntityDto, CreateSiteDto, CreateTeamDto, DepartmentResponse, DirectoryPageResponse, LegalEntityResponse, SiteResponse, TeamResponse, TenantSettingsResponse, UpdateDepartmentDto, UpdateLegalEntityDto, UpdateSiteDto, UpdateTeamDto } from '../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../lib/api/http';
 import { Button } from '../../components/button';
@@ -105,7 +105,7 @@ export function OrgAdminScreen() {
 
   return (
     <section aria-labelledby="org-admin-title">
-      <PageHeader id="org-admin-title" title={t('title')} description={<><span className="block">{workspaceQuery.data?.name ?? t('workspaceFallback')}</span>{t('description')}</>} before={<Link href="/admin" className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{t('backToAdmin')}</Link>} actions={tab !== 'tree' && <Button variant="primary" onClick={() => openForm(tab)}>{t('createAction', { kind: t(titleKeys[tab]) })}</Button>} />
+      <PageHeader id="org-admin-title" title={t('title')} description={<><span className="block">{workspaceQuery.data?.name ?? t('workspaceFallback')}</span>{t('description')}</>} before={<AdminLocalNav current="organization" />} actions={tab !== 'tree' && <Button variant="primary" onClick={() => openForm(tab)}>{t('createAction', { kind: t(titleKeys[tab]) })}</Button>} />
       <nav aria-label={t('sections')} className="mt-4 flex gap-2 overflow-x-auto border-b border-rule pb-3">{tabLabels.map((kind) => <button key={kind} type="button" aria-current={tab === kind ? 'page' : undefined} onClick={() => { setTab(kind); setError(''); setNotice(''); }} className={`min-h-11 shrink-0 border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:outline-signal ${tab === kind ? 'border-signal font-semibold' : 'border-transparent text-ink-muted'}`}>{kind === 'tree' ? t('tree.title') : t(titleKeys[kind])}</button>)}</nav>
       {tab !== 'tree' && <p className="mt-3 text-xs text-ink-muted">{t('activeOnly')}</p>}
       {error && <p role="alert" className="mt-3 border-s-2 border-flagged bg-surface px-3 py-2 text-sm text-flagged">{error}</p>}{notice && <p role="status" className="mt-3 text-sm text-ink-muted">{notice}</p>}

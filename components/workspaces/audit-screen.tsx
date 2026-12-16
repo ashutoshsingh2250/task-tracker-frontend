@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '../button';
+import { AdminLocalNav } from '../admin-local-nav';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 
 import { useEffect, useState } from 'react';
@@ -44,7 +45,7 @@ export function AuditScreen() {
   }
 
   return <div aria-labelledby="audit-title">
-    <PageHeader id="audit-title" title={t('title')} description={t('description')} />
+    <PageHeader id="audit-title" title={t('title')} description={t('description')} before={<AdminLocalNav current="audit" />} />
     <section aria-labelledby="filters-title" className="border-b border-rule py-5"><h2 id="filters-title" className="section-title">{t('filters')}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Filter label={t('from')} value={filters.from ?? ''} onChange={(value) => updateFilter('from', value)} type="date" />
       <Filter label={t('to')} value={filters.to ?? ''} onChange={(value) => updateFilter('to', value)} type="date" />

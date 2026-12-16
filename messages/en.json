@@ -53,7 +53,15 @@
     "descTaskStatuses": "Statuses used on tasks.",
     "descOrganization": "Sites and departments.",
     "descRoles": "Roles and what they allow.",
-    "descAudit": "Record of changes."
+    "descAudit": "Record of changes.",
+    "backToAdmin": "Back to Admin",
+    "adminSections": "Sections in this group",
+    "sitesGeofences": "Sites and geofences",
+    "attendancePolicy": "Attendance policy",
+    "leaveAdmin": "Leave administration",
+    "descSitesGeofences": "Worksite geofences.",
+    "descAttendancePolicy": "Tenant and site attendance rules.",
+    "descLeaveAdmin": "Balances and leave types."
   },
   "Auth": {
     "signIn": "Sign in",

@@ -17,3 +17,17 @@ it('shows task status administration only with tenant settings access', () => {
   expect(availableAdminDestinations(['settings:write'] as never).some((item) => item.href === '/admin/task-statuses')).toBe(true);
   expect(availableAdminDestinations(['tasks:write'] as never).some((item) => item.href === '/admin/task-statuses')).toBe(false);
 });
+
+it('splits workspace settings by permission and keeps roles out of an audit-only list', () => {
+  const siteAdmin = availableAdminDestinations(['geofences:write', 'org:read'] as never);
+  expect(siteAdmin.map((item) => item.key)).toEqual(['sitesGeofences', 'organization']);
+  const audit = availableAdminDestinations(['audit:read'] as never);
+  expect(audit.map((item) => item.key)).toEqual(['audit']);
+  expect(availableAdminDestinations(['roles:manage'] as never).some((item) => item.key === 'roles')).toBe(true);
+});
+
+it('adds leave administration only for a tenant grant', () => {
+  const href = '/leave?view=administration';
+  expect(availableAdminDestinations([], [{ scope: 'TENANT', permissions: ['leave:approve'] }] as never).some((item) => item.href === href)).toBe(true);
+  expect(availableAdminDestinations(['leave:approve'] as never, [{ scope: 'TEAM', permissions: ['leave:approve'] }] as never).some((item) => item.href === href)).toBe(false);
+});

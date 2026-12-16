@@ -7,6 +7,7 @@ import { createTaskStatus, deactivateTaskStatus, fetchTaskStatuses, taskKeys, up
 import type { TaskStatusResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
+import { AdminLocalNav } from '../admin-local-nav';
 import { Feedback, PageHeader } from '../page-surface';
 
 const categories = ['TODO', 'IN_PROGRESS', 'REVIEW', 'DONE'] as const;
@@ -54,7 +55,7 @@ export function TaskStatusesAdminScreen() {
   }
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} />
+    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="taskStatuses" />} />
     <section className="mt-6" aria-labelledby="status-create-title">
       <h2 id="status-create-title" className="section-title">{t('create')}</h2>
       <form ref={createForm} onSubmit={submitCreate} className="mt-3 grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2">

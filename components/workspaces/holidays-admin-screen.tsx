@@ -8,6 +8,7 @@ import { listSites, orgKeys } from '../../features/org/api/org';
 import type { HolidayResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
+import { AdminLocalNav } from '../admin-local-nav';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 
 export function HolidaysAdminScreen() {
@@ -64,7 +65,7 @@ export function HolidaysAdminScreen() {
   }
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} />
+    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="holidays" />} />
     <section className="mt-6" aria-labelledby="holiday-create-title">
       <h2 id="holiday-create-title" className="section-title">{t('add')}</h2>
       <form ref={createForm} onSubmit={submitCreate} className="mt-3 grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2">

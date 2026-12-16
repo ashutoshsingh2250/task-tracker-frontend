@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   createLeaveRequest, decideLeaveRequest, leaveKeys, leaveTypeName, listLeaveTypes, listMyLeaveRequests,
   listPendingLeaveRequests, useLeaveBalances,
@@ -46,7 +47,14 @@ export function LeaveScreen() {
   const canAdjustBalances = profile.data?.grants?.some((grant) => grant.scope === 'TENANT' && grant.permissions.includes('leave:approve')) === true;
   const balances = useLeaveBalances();
   const types = useQuery({ queryKey: [...leaveKeys.types, canCreateType], queryFn: () => listLeaveTypes(canCreateType) });
-  const [view, setView] = useState('personal');
+  const requested = useSearchParams().get('view');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const views = [
+    { id: 'personal', label: t('myLeave') },
+    ...(canReview ? [{ id: 'reviews', label: t('reviewsTab') }, { id: 'calendar', label: t('calendarTab') }] : []),
+    ...(canAdjustBalances || canCreateType ? [{ id: 'administration', label: t('administration') }] : []),
+  ];
+  const view = chosen ?? (views.some((item) => item.id === requested) ? requested ?? 'personal' : 'personal');
   const mine = useInfiniteQuery({
     queryKey: leaveKeys.mine, initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => listMyLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor,
@@ -58,11 +66,6 @@ export function LeaveScreen() {
   const [notice, setNotice] = useState('');
   const [formVersion, setFormVersion] = useState(0);
   const [selected, setSelected] = useState<SelectedDecision | null>(null);
-  const views = [
-    { id: 'personal', label: t('myLeave') },
-    ...(canReview ? [{ id: 'reviews', label: t('reviewsTab') }, { id: 'calendar', label: t('calendarTab') }] : []),
-    ...(canAdjustBalances || canCreateType ? [{ id: 'administration', label: t('administration') }] : []),
-  ];
 
   function refresh() {
     return Promise.all([
@@ -137,7 +140,7 @@ export function LeaveScreen() {
       {views.length > 1 && (
         <div role="group" aria-label={t('leaveView')} className="mt-6 flex flex-wrap gap-2">
           {views.map((item) => (
-            <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)} className={`min-h-11 border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${view === item.id ? 'border-primary bg-primary text-on-primary' : 'border-rule bg-surface text-ink'}`}>{item.label}</button>
+            <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setChosen(item.id)} className={`min-h-11 border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${view === item.id ? 'border-primary bg-primary text-on-primary' : 'border-rule bg-surface text-ink'}`}>{item.label}</button>
           ))}
         </div>
       )}
