@@ -11,7 +11,8 @@ import en from '../../messages/en.json';
 
 const { profile } = vi.hoisted(() => ({ profile: { name: 'Asha', permissions: [] as string[], grants: [] as Array<{ scope: string; permissions: string[] }>, mfaEnabled: true } }));
 vi.mock('../../components/use-auth-me', () => ({ useAuthMe: () => ({ data: profile }) }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/admin/audit' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/admin/audit', useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('../../i18n/locale-action', () => ({ setLocalePreference: vi.fn() }));
 
 afterEach(() => {
   cleanup();

@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { PasswordResetConfirmDto, PasswordResetRequestDto } from '../../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../../lib/api/http';
+import { ActionLink, Button } from '../../../components/button';
 import { PasswordInput } from '../../../components/password-input';
 
 const requestSchema = z.object({ tenantSlug: z.string().trim().min(1), identifier: z.string().trim().min(1) });
@@ -84,14 +85,14 @@ export function PasswordResetForm({ tenantSlug }: { tenantSlug: string }) {
         <p className="mt-2 text-sm leading-6 text-ink-muted">{resetComplete ? t('success') : requested ? t('confirmHint') : invitation ? t('inviteHint', { slug: tenantSlug }) : t('requestHint')}</p>
 
         {resetComplete ? (
-          <Link href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="mt-6 inline-flex min-h-11 items-center justify-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface">{t('backToSignIn')}</Link>
+          <ActionLink variant="primary" href={`/t/${encodeURIComponent(tenantSlug)}/login`} className="mt-6">{t('backToSignIn')}</ActionLink>
         ) : !requested ? (
           <form onSubmit={requestCode} className="mt-6">
             <label htmlFor="reset-identifier" className="block text-sm font-semibold">{t('identifier')}</label>
             <input id="reset-identifier" autoComplete="username" {...requestForm.register('identifier')} className="mt-2 h-12 w-full border border-rule bg-paper px-3" />
             {requestForm.formState.errors.identifier && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
             {requestForm.formState.errors.root?.server && <p role="alert" className="mt-4 text-sm text-flagged">{requestForm.formState.errors.root.server.message}</p>}
-            <button type="submit" disabled={requestForm.formState.isSubmitting} className="mt-6 min-h-11 w-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:opacity-55">{requestForm.formState.isSubmitting ? t('sending') : t('sendCode')}</button>
+            <Button type="submit" variant="primary" disabled={requestForm.formState.isSubmitting} className="mt-6 w-full">{requestForm.formState.isSubmitting ? t('sending') : t('sendCode')}</Button>
           </form>
         ) : (
           <form onSubmit={confirmReset} className="mt-6">
@@ -107,7 +108,7 @@ export function PasswordResetForm({ tenantSlug }: { tenantSlug: string }) {
             <PasswordInput id="confirm-password" autoComplete="new-password" {...confirmForm.register('confirmPassword')} className="h-12 w-full border border-rule bg-paper px-3" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
             {confirmForm.formState.errors.confirmPassword && <p className="mt-1 text-sm text-flagged">{t('passwordMismatch')}</p>}
             {confirmationError && <p role="status" className="mt-4 text-sm text-flagged">{confirmationError}</p>}
-            <button type="submit" disabled={confirmForm.formState.isSubmitting} className="mt-6 min-h-11 w-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:opacity-55">{confirmForm.formState.isSubmitting ? t('saving') : t('savePassword')}</button>
+            <Button type="submit" variant="primary" disabled={confirmForm.formState.isSubmitting} className="mt-6 w-full">{confirmForm.formState.isSubmitting ? t('saving') : t('savePassword')}</Button>
           </form>
         )}
       </section>

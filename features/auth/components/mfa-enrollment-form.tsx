@@ -2,10 +2,10 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { ActionLink, Button } from '../../../components/button';
 import type { MfaEnrollmentResponse, MfaCodeDto, RecoveryCodesResponse } from '../../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../../lib/api/http';
 
@@ -55,7 +55,7 @@ export function MfaEnrollmentForm() {
         <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={t('recoveryCodesTitle')}>
           {recoveryCodes.map((recoveryCode) => <li key={recoveryCode} className="border border-rule bg-paper p-3 font-mono text-sm">{recoveryCode}</li>)}
         </ul>
-        <Link href="/" className="mt-6 inline-flex min-h-11 items-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface">{t('returnHome')}</Link>
+        <ActionLink variant="primary" href="/" className="mt-6">{t('returnHome')}</ActionLink>
       </section>
     );
   }
@@ -67,7 +67,7 @@ export function MfaEnrollmentForm() {
       {!enrollment ? (
         <>
           {error && <p role="alert" className="mt-4 text-sm text-flagged">{error}</p>}
-          <button type="button" onClick={beginEnrollment} disabled={starting} className="mt-6 min-h-11 border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:opacity-55">{starting ? t('startingEnrollment') : t('startEnrollment')}</button>
+          <Button type="button" variant="primary" onClick={beginEnrollment} disabled={starting} className="mt-6">{starting ? t('startingEnrollment') : t('startEnrollment')}</Button>
         </>
       ) : (
         <form onSubmit={confirmEnrollment} className="mt-6">
@@ -80,7 +80,7 @@ export function MfaEnrollmentForm() {
           <input id="mfa-enrollment-code" autoComplete="one-time-code" inputMode="numeric" aria-invalid={Boolean(errors.code)} {...register('code')} className="mt-2 h-12 w-full border border-rule bg-paper px-3 tabular-nums" />
           {errors.code && <p className="mt-1 text-sm text-flagged">{t('invalidCode')}</p>}
           {errors.root?.server && <p role="alert" className="mt-4 text-sm text-flagged">{errors.root.server.message}</p>}
-          <button type="submit" disabled={isSubmitting} className="mt-6 min-h-11 w-full border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:opacity-55">{isSubmitting ? t('confirmingEnrollment') : t('confirmEnrollment')}</button>
+          <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6 w-full">{isSubmitting ? t('confirmingEnrollment') : t('confirmEnrollment')}</Button>
         </form>
       )}
     </section>

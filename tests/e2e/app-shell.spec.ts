@@ -220,6 +220,9 @@ test('Tenant Admin sees setup completion only after adding ten people and assign
 test('wide tables scroll locally without overflowing the shell at supported widths', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/reports');
+  await expect(page.getByText('Choose a valid date range or year.')).toBeVisible();
+  await page.getByLabel('From').fill('2026-12-01');
+  await page.getByLabel('To').fill('2026-12-14');
   const tableFrame = page.getByRole('region', { name: 'Attendance register' });
   await expect(tableFrame.getByRole('table')).toBeVisible();
   for (const width of [360, 768, 1280, 2560]) {

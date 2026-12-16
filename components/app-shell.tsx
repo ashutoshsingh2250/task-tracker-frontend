@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { breadcrumbFor, matchesDestination, shellGroups } from './app-navigation';
 import { BrandMark } from './brand-mark';
+import { LocaleSwitch } from './locale-switch';
 import { iconSize, iconStrokeWidth, navigationIcons } from './icons';
 import { MfaManagementLink } from './mfa-management-link';
 import { Drawer } from './overlay';
@@ -49,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="app-shell min-h-dvh bg-paper text-ink">
+    <div className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
         <div className="flex h-16 items-center px-3">
@@ -63,8 +64,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <RailToggle mode={mode} />
         </div>
       </aside>
-      <div className={`min-w-0 ${railPad}`}>
-        <header className="border-b border-rule bg-surface">
+      <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${railPad}`}>
+        <header className="shrink-0 border-b border-rule bg-surface">
           <div className="app-frame flex h-16 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /></Link>
@@ -79,12 +80,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main id="workspace-content" tabIndex={-1} className="app-frame app-content min-w-0 pt-6">
+        <main id="workspace-content" tabIndex={-1} className="app-frame app-content min-h-0 min-w-0 flex-1 overflow-auto pt-6">
           {visibleCrumb && <ShellBreadcrumb parentHref={visibleCrumb.parent.href} parentLabel={t(visibleCrumb.parent.key)} current={visibleCrumb.current ? (visibleCrumb.current.namespace === 'Tasks' ? tasks(visibleCrumb.current.key) : t(visibleCrumb.current.key)) : undefined} />}
           {children}
         </main>
       </div>
-      <nav className="app-tabs fixed inset-x-0 bottom-0 z-20 flex border-t border-rule bg-surface min-[640px]:hidden" aria-label={t('primary')}>
+      <nav className="app-tabs z-20 flex shrink-0 border-t border-rule bg-surface min-[640px]:hidden" aria-label={t('primary')}>
         <ul className="grid min-h-14 w-full grid-cols-4">
           {groups[0]?.items.filter((item) => item.href !== '/timesheets').map((item) => (
             <li key={item.href}><PhoneLink href={item.href} active={matchesDestination(pathname, item.href)} icon={item.key}>{t(item.key)}</PhoneLink></li>
@@ -130,6 +131,7 @@ function AccountMenu({ name, open, onOpenChange }: { name?: string; open: boolea
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => onOpenChange(!open)} className="inline-flex h-11 max-w-40 items-center truncate rounded-control px-1 text-sm font-semibold min-[1024px]:px-0">{name || t('account')}</button>
       {open && (
         <div className="absolute start-0 z-30 mt-1 grid min-w-56 gap-1 rounded-panel border border-rule bg-surface p-2">
+          <LocaleSwitch className="grid grid-cols-2 gap-1" />
           <ThemeToggle />
           <MfaManagementLink />
           <SignOutButton />

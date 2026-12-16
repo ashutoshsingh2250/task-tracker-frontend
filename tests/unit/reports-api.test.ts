@@ -8,6 +8,7 @@ afterEach(() => fetchMock.mockReset());
 
 describe('reports API', () => {
   it('validates report windows and limits params by report type', () => {
+    expect(reportParamsValid('attendance-register', {})).toBe(false);
     expect(reportParamsValid('late-early', { from: '2026-12-01', to: '2026-12-14' })).toBe(true);
     expect(reportParamsValid('late-early', { from: '2026-12-14', to: '2026-12-01' })).toBe(false);
     expect(reportParamsValid('overdue-tasks', { from: '2026-12-01' })).toBe(false);

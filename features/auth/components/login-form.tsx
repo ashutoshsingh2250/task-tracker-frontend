@@ -9,6 +9,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import type { LoginDto } from '../../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../../lib/api/http';
+import { Button } from '../../../components/button';
 import { PasswordInput } from '../../../components/password-input';
 
 const loginSchema = z.object({
@@ -79,9 +80,9 @@ export function LoginForm({ tenantSlug }: { tenantSlug: string }) {
       <PasswordInput id="password" autoComplete="current-password" {...register('password')} aria-invalid={Boolean(errors.password)} className="h-12 w-full border border-rule bg-paper px-3" showLabel={t('showPassword')} hideLabel={t('hidePassword')} />
       {errors.password && <p className="mt-1 text-sm text-flagged">{t('required')}</p>}
       {errors.root?.server && <p role="alert" className="mt-4 border-s-2 border-flagged bg-paper p-3 text-sm text-flagged">{errors.root.server.message}</p>}
-      <button type="submit" disabled={isSubmitting} className="mt-7 inline-flex min-h-11 w-full items-center justify-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:cursor-not-allowed disabled:opacity-55">
+      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-7 w-full">
         {isSubmitting ? t('signingIn') : t('signIn')}
-      </button>
+      </Button>
       <p className="mt-5 text-sm text-ink-muted">{t('resetHint')} <Link href={`/t/${encodeURIComponent(tenantSlug)}/login/reset`} className="font-semibold text-ink underline underline-offset-4">{t('resetLink')}</Link></p>
     </form>
   );

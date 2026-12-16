@@ -296,11 +296,7 @@ time {
 
 @media (width < 40rem) {
   html:has(.app-shell) {
-    scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom));
-  }
-
-  .app-content {
-    padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+    scroll-padding-block-end: 1rem;
   }
 }
 

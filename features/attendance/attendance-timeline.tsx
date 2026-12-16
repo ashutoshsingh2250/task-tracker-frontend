@@ -2,7 +2,6 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import type { MyScheduleResponse } from '../../lib/api/generated/types.gen';
-import { Feedback } from '../../components/page-surface';
 import { timelinePunches, timelineShiftBand, type TimelinePunchTone } from './timeline';
 
 const markerTone: Record<TimelinePunchTone, string> = {
@@ -27,12 +26,16 @@ export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse 
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: schedule.timezone,
   });
 
+  if (!schedule.shift && markers.length === 0) {
+    return <p className="mt-4 text-sm text-ink-muted">{t('noShift')}</p>;
+  }
+
   return <section aria-labelledby="shift-timeline-heading" className="mt-6">
     <h3 id="shift-timeline-heading" className="mb-2 text-secondary font-bold">{t('shiftTimeline')}</h3>
     {schedule.shift
       ? <p className="text-meta text-ink-muted">{t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}{schedule.shift.breakMinutes > 0 ? `, ${t('shiftBreak', { count: schedule.shift.breakMinutes })}` : ''}</p>
       : <p className="text-meta text-ink-muted">{t('noShift')}</p>}
-    <div role="img" aria-label={t('timelineAccessible', { count: markers.length })} className="relative mt-3 h-10 overflow-hidden border border-rule bg-surface">
+    {markers.length > 0 && <div role="img" aria-label={t('timelineAccessible', { count: markers.length })} className="relative mt-3 h-10 overflow-hidden border border-rule bg-surface">
       {band && <span aria-hidden="true" className="absolute inset-y-0 bg-ink-muted/20" style={band} />}
       {markers.map((marker) => <span
         key={marker.id}
@@ -40,9 +43,9 @@ export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse 
         className={`absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 ${marker.tone === 'flagged' ? `h-3 w-3 ${markerTone[marker.tone]}` : `h-7 w-0.5 ${markerTone[marker.tone]}`}`}
         style={{ left: `${marker.position}%` }}
       />)}
-    </div>
-    {schedule.shift && <div className="mt-1 flex justify-between gap-3 text-meta tabular-nums text-ink-muted"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>}
-    {markers.length === 0 ? <Feedback tone="empty" className="mt-3">{t('noTimelinePunches')}</Feedback> : <ul aria-label={t('timelinePunchList')} className="ruled-list mt-3">
+    </div>}
+    {schedule.shift && markers.length > 0 && <div className="mt-1 flex justify-between gap-3 text-meta tabular-nums text-ink-muted"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>}
+    {markers.length > 0 && <ul aria-label={t('timelinePunchList')} className="ruled-list mt-3">
       {markers.map((marker) => <li key={marker.id} className="flex min-h-11 items-center justify-between gap-3 py-2 text-secondary">
         <span className="flex min-w-0 items-center gap-2">
           <span aria-hidden="true" className={`h-3 w-3 shrink-0 ${markerTone[marker.tone]}`} />

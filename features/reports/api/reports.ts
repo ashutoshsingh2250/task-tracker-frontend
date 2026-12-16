@@ -87,8 +87,12 @@ export async function cancelSchedule(id: string) {
 }
 
 export function reportParamsValid(type: ReportType, params: ReportParams): boolean {
+  const allowed = reportParamKeys[type];
   const keys = Object.keys(params);
-  if (keys.some((key) => !reportParamKeys[type].includes(key))) return false;
+  if (keys.some((key) => !allowed.includes(key))) return false;
+  if (allowed.includes('from') && (params.from == null || String(params.from) === '')) return false;
+  if (allowed.includes('to') && (params.to == null || String(params.to) === '')) return false;
+  if (allowed.includes('year') && (params.year == null || String(params.year) === '')) return false;
   if ('from' in params && 'to' in params && String(params.to) < String(params.from)) return false;
   if ('year' in params && (!Number.isInteger(params.year) || Number(params.year) < 2000 || Number(params.year) > 2100)) return false;
   return true;

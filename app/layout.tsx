@@ -5,6 +5,8 @@ import { AppProviders } from "../components/app-providers";
 import { themeInitScript } from "../lib/theme";
 import "./globals.css";
 
+export const instant = false;
+
 const displayFont = Manrope({
   subsets: ["latin"],
   weight: ["600", "700"],

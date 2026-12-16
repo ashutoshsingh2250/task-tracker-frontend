@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { Button } from '../../../components/button';
 import { ApiError, apiRequest } from '../../../lib/api/http';
 import type { MfaVerifyDto } from '../../../lib/api/generated/types.gen';
 
@@ -76,7 +77,7 @@ export function MfaVerificationForm() {
         {errors.code && <p id="mfa-code-error" className="mt-1 text-sm text-flagged">{errors.code.message ?? t('invalidCode')}</p>}
         {errors.root?.server && <p role="alert" className="mt-4 border-s-2 border-flagged bg-paper p-3 text-sm text-flagged">{errors.root.server.message}</p>}
         <button type="button" onClick={() => { setRecoveryMode((current) => !current); reset(); }} className="mt-4 min-h-11 text-sm underline underline-offset-4">{recoveryMode ? t('useAuthenticator') : t('useRecovery')}</button>
-        <button type="submit" disabled={isSubmitting} className="mt-6 inline-flex min-h-11 w-full items-center justify-center border border-ink bg-ink px-4 py-2 text-sm font-semibold text-surface disabled:cursor-not-allowed disabled:opacity-55">{isSubmitting ? t('submitting') : t('submit')}</button>
+        <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-6 w-full">{isSubmitting ? t('submitting') : t('submit')}</Button>
         <button type="button" onClick={signOut} disabled={signingOut} className="mt-4 min-h-11 text-sm font-semibold underline underline-offset-4">{signingOut ? sessionT('signingOut') : t('signOut')}</button>
       </form>
     </main>

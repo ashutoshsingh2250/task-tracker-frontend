@@ -10,6 +10,10 @@ import { Button } from '../button';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
 
+function attendanceError(error: unknown, t: ReturnType<typeof useTranslations<'Team'>>) {
+  return error instanceof ApiError && error.status === 403 ? t('accessDenied') : t('requestError');
+}
+
 function dateInput(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -131,7 +135,7 @@ export function TeamScreen() {
 
     <section className="mt-7" aria-labelledby="team-live-heading">
       <h2 id="team-live-heading" className="mb-3 text-section font-bold">{t('live')}</h2>
-      {board.isPending ? <Feedback>{t('loading')}</Feedback> : board.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : boardItems.length === 0 ? <Feedback tone="empty">{t('noLive')}</Feedback> : <>
+      {board.isPending ? <Feedback>{t('loading')}</Feedback> : board.isError ? <Feedback tone="error">{attendanceError(board.error, t)}</Feedback> : boardItems.length === 0 ? <Feedback tone="empty">{t('noLive')}</Feedback> : <>
         <TableFrame label={t('live')}>
           <table className="w-full min-w-[34rem] border-collapse text-start text-secondary">
             <thead><tr className="border-b border-rule text-start text-meta text-ink-muted"><th className="px-3 py-2 text-start">{t('person')}</th><th className="px-3 py-2 text-start">{t('site')}</th><th className="px-3 py-2 text-start">{t('checkedIn')}</th><th className="px-3 py-2 text-start">{t('flag')}</th></tr></thead>
@@ -150,7 +154,7 @@ export function TeamScreen() {
           <label className="grid gap-1 text-meta font-semibold">{t('to')}<input className="min-h-11 rounded-panel border border-rule bg-surface px-3 text-secondary" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
         </div>
       </div>
-      {registerError ? <Feedback tone="error">{t('invalidRange')}</Feedback> : register.isPending ? <Feedback>{t('loading')}</Feedback> : register.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : registerItems.length === 0 ? <Feedback tone="empty">{t('noRegister')}</Feedback> : <>
+      {registerError ? <Feedback tone="error">{t('invalidRange')}</Feedback> : register.isPending ? <Feedback>{t('loading')}</Feedback> : register.isError ? <Feedback tone="error">{attendanceError(register.error, t)}</Feedback> : registerItems.length === 0 ? <Feedback tone="empty">{t('noRegister')}</Feedback> : <>
         <TableFrame label={t('register')}>
           <table className="w-full min-w-[44rem] border-collapse text-start text-secondary">
             <thead><tr className="border-b border-rule text-meta text-ink-muted"><th className="px-3 py-2 text-start">{t('date')}</th><th className="px-3 py-2 text-start">{t('person')}</th><th className="px-3 py-2 text-start">{t('status')}</th><th className="px-3 py-2 text-start">{t('firstIn')}</th><th className="px-3 py-2 text-start">{t('lastOut')}</th><th className="px-3 py-2 text-end">{t('worked')}</th></tr></thead>

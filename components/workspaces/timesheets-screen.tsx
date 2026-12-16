@@ -101,7 +101,7 @@ export function TimesheetsScreen() {
           <div className="flex flex-wrap gap-2">
             <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, -7))}>{t('previous')}</Button>
             <Button disabled={!week || mutation.isPending} onClick={() => changeWeek('')}>{t('current')}</Button>
-            <Button disabled={!week || !data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}>{t('next')}</Button>
+            <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}>{t('next')}</Button>
           </div>
         </div>
         {query.isPending && <Feedback className="mt-4">{t('loading')}</Feedback>}
@@ -123,7 +123,7 @@ export function TimesheetsScreen() {
                       {day?.exceeds && <p className="text-secondary text-late">{t('overrun', { logged: day.loggedMinutes, worked: day.workedMinutes })}</p>}
                     </div>
                     {(!entry || editable(entry)) && <div className="flex flex-wrap gap-2">
-                      <Button disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })}>{t(entry ? 'editEntry' : 'addEntry')}</Button>
+                      {entry ? <Button disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })}>{t('editEntry')}</Button> : <button type="button" disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'edit' })} className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4 disabled:opacity-55">{t('addEntry')}</button>}
                       {entry && <Button disabled={mutation.isPending} onClick={() => openEditor({ date, mode: 'remove' })}>{t('removeEntry')}</Button>}
                     </div>}
                   </div>
