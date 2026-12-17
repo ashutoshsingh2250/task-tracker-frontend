@@ -114,11 +114,11 @@ test('keyboard users can skip the navigation and persist a theme across reloads'
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
 });
 
-test('account language preference updates rendered pages and persists across navigation', async ({ page, baseURL }) => {
+test('header language preference updates rendered pages and persists across navigation', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/notifications');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Language' }).click();
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Hindi' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Notifications');
