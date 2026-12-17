@@ -11,7 +11,7 @@ export function MfaManagementLink() {
   if (meQuery.data?.mfaEnabled !== false) return null;
 
   return (
-    <Link href="/security/mfa" className="inline-flex min-h-11 items-center py-2 text-secondary font-semibold underline underline-offset-4">
+    <Link href="/security/mfa" className="inline-flex min-h-11 w-full items-center rounded-control px-3 py-2 text-sm font-semibold text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       {t('manageMfa')}
     </Link>
   );

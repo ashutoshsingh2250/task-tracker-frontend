@@ -158,6 +158,10 @@ export type EffectiveGrantResponse = {
 export type MeResponse = {
     userId: string;
     tenantId: string;
+    /**
+     * Display name of the authenticated user’s tenant.
+     */
+    tenantName: string;
     name: string;
     email: string;
     /**

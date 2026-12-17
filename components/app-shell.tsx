@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { ChevronDown, Languages, UserRound } from 'lucide-react';
 import { breadcrumbFor, matchesDestination, shellGroups } from './app-navigation';
 import { BrandMark } from './brand-mark';
 import { LocaleSwitch } from './locale-switch';
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mode = useSyncExternalStore(subscribeRail, getRailMode, getServerRailMode);
   const [drawer, setDrawer] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
   const groups = shellGroups(data?.permissions, data?.grants);
   const moreActive = groups.flatMap((group) => group.items).some(({ href }) => matchesDestination(pathname, href) && href !== '/today' && href !== '/tasks' && href !== '/leave')
     || matchesDestination(pathname, '/more')
@@ -66,17 +68,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${railPad}`}>
         <header className="shrink-0 border-b border-rule bg-surface">
-          <div className="app-frame flex h-16 items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="app-frame flex h-16 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /></Link>
-              <div className="min-w-0">
-                <p className="hidden text-meta text-ink-muted min-[1024px]:block">{t('workspace')}</p>
-                <AccountMenu name={data?.name} open={accountOpen} onOpenChange={setAccountOpen} />
-              </div>
+              <p title={data?.tenantName} className="truncate text-sm font-semibold text-ink">{data?.tenantName || app('name')}</p>
+              <button type="button" className="ms-auto hidden h-11 shrink-0 items-center rounded-control px-3 text-sm font-semibold min-[640px]:inline-flex min-[1024px]:hidden" onClick={() => setDrawer(true)}>{t('openNavigation')}</button>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <button type="button" className="hidden h-11 items-center rounded-control px-3 text-sm font-semibold min-[640px]:inline-flex min-[1024px]:hidden" onClick={() => setDrawer(true)}>{t('openNavigation')}</button>
-              <Link href="/notifications" aria-label={t('notifications')} className="grid h-11 w-11 place-items-center text-ink"><DestinationIcon name="notifications" /></Link>
+              <LanguageMenu open={languageOpen} onOpenChange={(open) => { setLanguageOpen(open); if (open) setAccountOpen(false); }} />
+              <ThemeToggle />
+              <Link href="/notifications" aria-label={t('notifications')} title={t('notifications')} className="grid h-11 w-11 place-items-center rounded-control text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><DestinationIcon name="notifications" /></Link>
+              <AccountMenu name={data?.name} email={data?.email} open={accountOpen} onOpenChange={(open) => { setAccountOpen(open); if (open) setLanguageOpen(false); }} />
             </div>
           </div>
         </header>
@@ -106,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function AccountMenu({ name, open, onOpenChange }: { name?: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+function AccountMenu({ name, email, open, onOpenChange }: { name?: string; email?: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useTranslations('Navigation');
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -128,15 +130,39 @@ function AccountMenu({ name, open, onOpenChange }: { name?: string; open: boolea
 
   return (
     <div ref={menuRef} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => onOpenChange(!open)} className="inline-flex h-11 max-w-40 items-center truncate rounded-control px-1 text-sm font-semibold min-[1024px]:px-0">{name || t('account')}</button>
+      <button type="button" aria-label={name || t('account')} aria-expanded={open} aria-haspopup="dialog" onClick={() => onOpenChange(!open)} className="inline-flex h-11 max-w-44 items-center gap-2 rounded-control px-2 text-sm font-semibold hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-subtle text-xs font-bold text-primary">{name?.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toLocaleUpperCase() || <UserRound size={16} />}</span>
+        <span className="hidden max-w-24 truncate sm:inline">{name || t('account')}</span>
+        <ChevronDown aria-hidden="true" size={16} className="hidden shrink-0 sm:block" />
+      </button>
       {open && (
-        <div className="absolute start-0 z-30 mt-1 grid min-w-56 gap-1 rounded-panel border border-rule bg-surface p-2">
-          <LocaleSwitch className="grid grid-cols-2 gap-1" />
-          <ThemeToggle />
-          <MfaManagementLink />
-          <SignOutButton />
+        <div role="dialog" aria-label={t('account')} className="absolute end-0 top-full z-30 mt-2 grid w-72 gap-1 rounded-panel border border-rule bg-surface p-2 shadow-lg">
+          <div className="flex min-w-0 items-center gap-3 px-2 py-3">
+            <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary-subtle text-sm font-bold text-primary">{name?.trim().split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toLocaleUpperCase() || <UserRound size={18} />}</span>
+            <div className="min-w-0"><p className="truncate text-sm font-semibold text-ink">{name || t('account')}</p>{email && <p className="truncate text-xs text-ink-muted">{email}</p>}</div>
+          </div>
+          <div className="border-t border-rule pt-1"><MfaManagementLink /><SignOutButton /></div>
         </div>
       )}
+    </div>
+  );
+}
+
+function LanguageMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useTranslations('Navigation');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) { if (event.key === 'Escape') onOpenChange(false); }
+    function onPointer(event: PointerEvent) { if (event.target instanceof Node && ref.current?.contains(event.target)) return; onOpenChange(false); }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPointer); };
+  }, [open, onOpenChange]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-label={t('language')} aria-expanded={open} aria-haspopup="dialog" title={t('language')} onClick={() => onOpenChange(!open)} className="grid h-11 w-11 place-items-center rounded-control text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Languages aria-hidden="true" size={20} strokeWidth={1.75} /></button>
+      {open && <div role="dialog" aria-label={t('language')} className="absolute end-0 top-full z-30 mt-2 w-48 rounded-panel border border-rule bg-surface p-2 shadow-lg"><LocaleSwitch className="grid gap-1" /></div>}
     </div>
   );
 }
@@ -185,7 +211,7 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
               event.currentTarget.closest('nav')?.querySelector('a')?.focus();
             }
           }}
-          className={compact ? 'sr-only' : 'form-control mt-2 w-full font-normal'}
+          className={compact ? 'sr-only' : 'form-control mt-2 w-full font-normal text-ink placeholder:text-ink-muted'}
         />
       </label>
       {visible.length === 0 && <p role="status" className="px-2 py-3 text-sm">{t('noMatches')}</p>}

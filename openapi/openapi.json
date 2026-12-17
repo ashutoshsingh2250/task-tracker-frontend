@@ -8151,6 +8151,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "tenantName": {
+            "type": "string",
+            "description": "Display name of the authenticated user’s tenant."
+          },
           "name": {
             "type": "string"
           },
@@ -8203,6 +8207,7 @@
         "required": [
           "userId",
           "tenantId",
+          "tenantName",
           "name",
           "email",
           "mfaEnabled",

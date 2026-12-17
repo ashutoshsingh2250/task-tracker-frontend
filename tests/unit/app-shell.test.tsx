@@ -9,7 +9,7 @@ import { Feedback } from '../../components/page-surface';
 import { SignOutProvider } from '../../components/sign-out-context';
 import en from '../../messages/en.json';
 
-const { profile } = vi.hoisted(() => ({ profile: { name: 'Asha', permissions: [] as string[], grants: [] as Array<{ scope: string; permissions: string[] }>, mfaEnabled: true } }));
+const { profile } = vi.hoisted(() => ({ profile: { name: 'Asha', email: 'asha@example.test', tenantName: 'Northwind Works', permissions: [] as string[], grants: [] as Array<{ scope: string; permissions: string[] }>, mfaEnabled: true } }));
 vi.mock('../../components/use-auth-me', () => ({ useAuthMe: () => ({ data: profile }) }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin/audit', useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('../../i18n/locale-action', () => ({ setLocalePreference: vi.fn() }));
@@ -47,6 +47,10 @@ it('hides the admin destination without an admin permission and places one sign-
   expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Asha' }));
+  expect(screen.getByRole('dialog', { name: 'Account' })).toBeVisible();
+  expect(screen.getByText('asha@example.test')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Language' })).toBeVisible();
+  expect(within(screen.getByRole('dialog', { name: 'Account' })).queryByRole('button', { name: 'Dark theme' })).toBeNull();
   const button = screen.getByRole('button', { name: 'Sign out' });
   expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' })).toBe(button);
   await user.click(button);
@@ -56,13 +60,11 @@ it('hides the admin destination without an admin permission and places one sign-
 it('persists theme selection and keeps color state across shell mounts', async () => {
   shell();
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Asha' }));
   await user.click(screen.getByRole('button', { name: 'Dark theme' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true'));
   expect(localStorage.getItem('task-tracker-theme')).toBe('dark');
   cleanup();
   shell();
-  await user.click(screen.getByRole('button', { name: 'Asha' }));
   expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'true');
   await user.click(screen.getByRole('button', { name: 'Dark theme' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Dark theme' })).toHaveAttribute('aria-pressed', 'false'));
@@ -83,16 +85,27 @@ it('keeps Team off a self-only attendance grant and shows it for a wider grant',
 
 it('filters destinations from the keyboard and clears the search with Escape', async () => {
   profile.permissions = ['audit:read'];
+  localStorage.setItem('task-tracker-rail', 'full');
   shell();
   const user = userEvent.setup();
   const [rail] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
   const search = within(rail).getByRole('textbox', { name: 'Find a destination' });
+  expect(search).toHaveClass('text-ink');
+  expect(screen.getByText('Northwind Works')).toBeVisible();
   await user.type(search, 'adm');
   expect(within(rail).queryByRole('link', { name: 'Today' })).toBeNull();
   await user.keyboard('{ArrowDown}');
   expect(within(rail).getByRole('link', { name: 'Admin' })).toHaveFocus();
   await user.keyboard('{Escape}');
   expect(within(rail).getByRole('link', { name: 'Today' })).toBeInTheDocument();
+});
+
+it('opens language choices from the aligned header control', async () => {
+  shell();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Language' }));
+  expect(screen.getByRole('dialog', { name: 'Language' })).toBeVisible();
+  expect(screen.getByRole('group', { name: 'Language' })).toHaveTextContent('EnglishHindi');
 });
 
 it('persists the rail width and closes the tablet drawer with Escape', async () => {

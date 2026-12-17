@@ -23,5 +23,5 @@ export function SignOutButton() {
   const state = useSignOut();
   const t = useTranslations('Session');
   if (!state) return null;
-  return <button type="button" onClick={state.signOut} disabled={state.isPending} className="shell-action disabled:opacity-55">{state.isPending ? t('signingOut') : t('signOut')}</button>;
+  return <button type="button" onClick={state.signOut} disabled={state.isPending} className="inline-flex min-h-11 w-full items-center rounded-control px-3 text-start text-sm font-semibold text-ink hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-55">{state.isPending ? t('signingOut') : t('signOut')}</button>;
 }
