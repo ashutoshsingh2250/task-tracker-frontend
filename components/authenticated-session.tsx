@@ -36,8 +36,14 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
       const loginUrl = new URL(loginPath, window.location.origin);
       loginUrl.searchParams.set('returnTo', returnTo);
       router.replace(`${loginUrl.pathname}${loginUrl.search}`);
+      return;
     }
-  }, [loginPath, pathname, router, sessionQuery.error, sessionQuery.isError, tenantSlug]);
+    if (sessionQuery.data?.hasAttendanceConsent === false && pathname !== '/consent') {
+      const consentUrl = new URL('/consent', window.location.origin);
+      consentUrl.searchParams.set('returnTo', `${pathname}${window.location.search}`);
+      router.replace(`${consentUrl.pathname}${consentUrl.search}`);
+    }
+  }, [loginPath, pathname, router, sessionQuery.data?.hasAttendanceConsent, sessionQuery.error, sessionQuery.isError, tenantSlug]);
   function finishSignOut() {
     setSignOutError('');
     queryClient.clear();
@@ -70,6 +76,9 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
         </section>
       </main>
     );
+  }
+  if (sessionQuery.data.hasAttendanceConsent === false && pathname !== '/consent') {
+    return <main className="grid min-h-dvh place-items-center bg-paper p-4 text-sm text-ink-muted">{t('checkingConsent')}</main>;
   }
 
   return (

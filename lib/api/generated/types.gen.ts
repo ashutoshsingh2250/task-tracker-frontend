@@ -27,6 +27,10 @@ export type SessionResponse = {
     userId: string;
     tenantId: string;
     sessionId: string;
+    /**
+     * Whether the signed-in user accepted the attendance location consent.
+     */
+    hasAttendanceConsent: boolean;
 };
 
 export type PasswordResetRequestDto = {

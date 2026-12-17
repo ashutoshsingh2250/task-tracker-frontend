@@ -7650,12 +7650,17 @@
           "sessionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "hasAttendanceConsent": {
+            "type": "boolean",
+            "description": "Whether the signed-in user accepted the attendance location consent."
           }
         },
         "required": [
           "userId",
           "tenantId",
-          "sessionId"
+          "sessionId",
+          "hasAttendanceConsent"
         ]
       },
       "PasswordResetRequestDto": {

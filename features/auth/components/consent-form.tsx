@@ -2,12 +2,14 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '../../../components/button';
 import type { ConsentDto } from '../../../lib/api/generated/types.gen';
+import type { SessionResponse } from '../../../lib/api/generated/types.gen';
 import { ApiError, apiRequest } from '../../../lib/api/http';
 
 const CONSENT_VERSION = 'phase1-attendance-1';
@@ -19,6 +21,7 @@ export function ConsentForm() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const [error, setError] = useState('');
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<ConsentValues>({ resolver: zodResolver(consentSchema(t('acceptRequired'))), defaultValues: { accepted: false } });
 
@@ -27,6 +30,8 @@ export function ConsentForm() {
     try {
       const body: ConsentDto = { consentVersion: CONSENT_VERSION };
       await apiRequest<void>('/api/v1/auth/consent', { method: 'POST', body });
+      const session = queryClient.getQueryData<SessionResponse>(['auth', 'session']);
+      if (session) queryClient.setQueryData<SessionResponse>(['auth', 'session'], { ...session, hasAttendanceConsent: true });
       const tenantMatch = pathname.match(/^\/t\/([^/]+)\/consent$/);
       const tenantConsentPath = tenantMatch ? `/t/${encodeURIComponent(tenantMatch[1])}/consent` : null;
       const returnTo = searchParams.get('returnTo');

@@ -33,7 +33,7 @@ describe('AuthenticatedSession', () => {
 
   it('validates the session with the backend and renders protected content', async () => {
     fetchMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }), {
+      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1', hasAttendanceConsent: true }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       }))
@@ -55,6 +55,18 @@ describe('AuthenticatedSession', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended. Sign in to continue.');
     expect(screen.queryByText('Protected workspace')).not.toBeInTheDocument();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/t/default/login?returnTo=%2F'));
+  });
+
+  it('routes a new employee to consent before rendering protected pages', async () => {
+    pathname.mockReturnValue('/today');
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1', hasAttendanceConsent: false }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }));
+    renderProtected();
+    expect(await screen.findByText('Opening the attendance consent notice…')).toBeInTheDocument();
+    expect(screen.queryByText('Protected workspace')).not.toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/consent?returnTo=%2Ftoday'));
   });
 
   it('routes MFA-pending sessions back to tenant-scoped verification before rendering content', async () => {
@@ -82,7 +94,7 @@ describe('AuthenticatedSession', () => {
 
   it('shows the MFA setup link only when the signed-in user has not enrolled', async () => {
     fetchMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }), {
+      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1', hasAttendanceConsent: true }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       }))
@@ -96,7 +108,7 @@ describe('AuthenticatedSession', () => {
 
   it('hides the MFA setup link when the signed-in user already enrolled', async () => {
     fetchMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }), {
+      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1', hasAttendanceConsent: true }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       }))
@@ -111,7 +123,7 @@ describe('AuthenticatedSession', () => {
 
   it('calls logout and clears server-state cache on success', async () => {
     fetchMock
-      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }), {
+      .mockResolvedValueOnce(new Response(JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1', hasAttendanceConsent: true }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       }))

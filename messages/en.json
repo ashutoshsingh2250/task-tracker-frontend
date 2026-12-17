@@ -185,6 +185,7 @@
   },
   "Session": {
     "checking": "Checking your session…",
+    "checkingConsent": "Opening the attendance consent notice…",
     "homeTitle": "You’re signed in",
     "homeBody": "The workspace screens are still being built. Your account is signed in, but there’s no workspace content to show yet.",
     "manageMfa": "Set up multi-factor authentication",
