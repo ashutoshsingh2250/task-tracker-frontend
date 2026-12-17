@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,11 @@ import { IDBFactory } from 'fake-indexeddb';
 import { TodayScreen } from '../../features/attendance/today-screen';
 import en from '../../messages/en.json';
 
-afterEach(cleanup);
+const propertyRestorers: Array<() => void> = [];
+afterEach(() => {
+  cleanup();
+  propertyRestorers.splice(0).forEach((restore) => restore());
+});
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal('fetch', fetchMock);
 const today = {
@@ -39,6 +43,15 @@ function response(data: unknown, status = 200) {
 function renderToday() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<NextIntlClientProvider locale="en" messages={en}><QueryClientProvider client={client}><TodayScreen /></QueryClientProvider></NextIntlClientProvider>);
+}
+
+function setTestProperty(target: object, key: PropertyKey, value: unknown) {
+  const previous = Object.getOwnPropertyDescriptor(target, key);
+  Object.defineProperty(target, key, { configurable: true, writable: true, value });
+  propertyRestorers.push(() => {
+    if (previous) Object.defineProperty(target, key, previous);
+    else Reflect.deleteProperty(target, key);
+  });
 }
 
 describe('TodayScreen', () => {
@@ -168,6 +181,66 @@ describe('TodayScreen', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Accept the attendance location notice before recording a punch.');
     expect(screen.getByRole('link', { name: 'Review and accept location consent' })).toHaveAttribute('href', '/consent?returnTo=%2Ftoday');
+  });
+
+  it('opens the camera only after a tap, uploads a captured selfie, then retries the punch with its key', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition) },
+    });
+    const stop = vi.fn();
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] });
+    setTestProperty(navigator, 'mediaDevices', { getUserMedia });
+    setTestProperty(window, 'isSecureContext', true);
+    setTestProperty(HTMLVideoElement.prototype, 'srcObject', null);
+    setTestProperty(HTMLVideoElement.prototype, 'videoWidth', 640);
+    setTestProperty(HTMLVideoElement.prototype, 'videoHeight', 480);
+    setTestProperty(HTMLCanvasElement.prototype, 'getContext', () => ({ drawImage: vi.fn() }));
+    setTestProperty(HTMLCanvasElement.prototype, 'toBlob', (callback: BlobCallback) => callback(new Blob(['selfie'], { type: 'image/jpeg' })));
+    const selfieKey = 'tenants/00000000-0000-4000-8000-000000000000/selfies/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002.jpg';
+    const punchBodies: Record<string, unknown>[] = [];
+    fetchMock.mockImplementation((input, init) => {
+      const path = String(input);
+      if (path.includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (path.includes('/users/me/context')) return response(context);
+      if (path.includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (path.includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (path.includes('/attendance/selfie-uploads')) return response({ key: selfieKey, uploadUrl: 'https://storage.test/selfie', method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, maxBytes: 2 * 1024 * 1024, expiresAt: '2026-12-13T03:00:00.000Z' }, 201);
+      if (path === 'https://storage.test/selfie') return response({}, 200);
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        punchBodies.push(body);
+        if (!body.selfieKey) return response({ type: 'urn:task-tracker:problem:selfie-required', title: 'A selfie is required', detail: 'Take a selfie and punch again.', status: 422 }, 422);
+        return response({ punch: { type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      }
+      return response(context);
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    let slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    await user.click(await screen.findByRole('button', { name: 'Take a selfie' }));
+    expect(getUserMedia).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Open camera' }));
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false, video: expect.any(Object) }));
+    const video = screen.getByLabelText('Live camera preview');
+    fireEvent.loadedMetadata(video);
+    await user.click(screen.getByRole('button', { name: 'Capture and upload selfie' }));
+    expect(await screen.findByText('Selfie uploaded. Slide again to record your punch.')).toBeVisible();
+    await waitFor(() => expect(stop).toHaveBeenCalled());
+
+    slider = screen.getByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Recorded check-in at 07:30.')).toBeVisible();
+    expect(punchBodies).toHaveLength(2);
+    expect(punchBodies[1]).toMatchObject({ selfieKey });
   });
 
   it('retries a laptop location timeout with network-based location', async () => {

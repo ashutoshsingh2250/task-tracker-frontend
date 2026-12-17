@@ -10,9 +10,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { leaveTypeName, useLeaveBalances } from '../leave/api';
 import { SlideTrack } from '../../components/slide-track';
 import { ApiError, apiRequest } from '../../lib/api/http';
-import type { AttendanceDayResponse, MyContextResponse, MyScheduleResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, TodayResponse } from '../../lib/api/generated/types.gen';
+import type { AttendanceDayResponse, MyContextResponse, MyScheduleResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, SelfieUploadResponse, TodayResponse } from '../../lib/api/generated/types.gen';
 import { enqueuePunch, listQueuedPunches, readQueueDevice, removeQueuedPunches, saveQueueSequence, signQueuedPunch, type QueuedPunch } from '../../lib/offline-punch-queue';
 import { AttendanceTimeline } from './attendance-timeline';
+import { SelfieCapture } from './selfie-capture';
 
 type TodayData = Omit<TodayResponse, 'punchState'> & {
   punchState: (Pick<AttendanceDayResponse, 'status' | 'workedMinutes' | 'firstIn' | 'lastOut'> & { lastOut: string | null }) | null;
@@ -44,6 +45,7 @@ async function getPosition(): Promise<GeolocationPosition> {
 function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Today'>>) {
   if (error instanceof ApiError) {
     if (error.status === 409) return t('punchStateChanged');
+    if (error.problem?.type?.endsWith(':selfie-required')) return t('selfieRequiredPrompt');
     if (error.status === 403) {
       const code = error.problem?.type?.split(':').at(-1);
       if (code === 'consent-required') return t('punchConsentRequired');
@@ -85,6 +87,9 @@ export function TodayScreen() {
   const [punchGeneration, setPunchGeneration] = useState(0);
   const [locating, setLocating] = useState(false);
   const [consentRequired, setConsentRequired] = useState(false);
+  const [selfieRequired, setSelfieRequired] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [selfieKey, setSelfieKey] = useState<string | null>(null);
 
   const refreshQueue = useCallback(async () => {
     try {
@@ -162,7 +167,7 @@ export function TodayScreen() {
       const capturedAt = new Date().toISOString();
       const idempotencyKey = crypto.randomUUID();
       const deviceId = getDeviceId();
-      const payload = { type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, clientTime: capturedAt, idempotencyKey, deviceId };
+      const payload = { type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, clientTime: capturedAt, idempotencyKey, deviceId, ...(selfieKey ? { selfieKey } : {}) };
       try {
         if (!navigator.onLine) throw new Error('network-unavailable');
         return await apiRequest<PunchResultResponse>('/api/v1/attendance/punch', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: payload });
@@ -171,7 +176,7 @@ export function TodayScreen() {
         if (!queueReady) throw new Error('offline-storage-unavailable');
         const device = await readQueueDevice();
         const sequence = device.sequence + 1;
-        const unsigned = { idempotencyKey, type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, capturedAt, deviceId: device.deviceId, sequence } as Omit<QueuedPunch, 'signature'>;
+        const unsigned = { idempotencyKey, type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, capturedAt, deviceId: device.deviceId, sequence, ...(selfieKey ? { selfieKey } : {}) } as Omit<QueuedPunch, 'signature'>;
         const signature = await signQueuedPunch(device, unsigned);
         setPendingCount(await enqueuePunch({ ...unsigned, signature }));
         await saveQueueSequence(sequence);
@@ -180,6 +185,7 @@ export function TodayScreen() {
     },
     onSuccess: (result) => {
       setProblem('');
+      setSelfieKey(null);
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
       const punchType = result.punch.type === 'IN' ? t('checkIn') : t('checkOut');
       const punchTime = format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone });
@@ -200,6 +206,7 @@ export function TodayScreen() {
     onError: (error: unknown) => {
       setNotice('');
       setConsentRequired(error instanceof ApiError && error.problem?.type?.endsWith(':consent-required') === true);
+      setSelfieRequired(error instanceof ApiError && error.problem?.type?.endsWith(':selfie-required') === true);
       setProblem(error instanceof Error && error.message === 'offline-storage-unavailable' ? t('offlineStorageUnavailable') : getPunchError(error, t));
     },
     onSettled: () => { setLocating(false); setPunchGeneration((generation) => generation + 1); },
@@ -219,6 +226,24 @@ export function TodayScreen() {
   const dateLabel = format.dateTime(date, { weekday: 'short', day: 'numeric', month: 'short', ...(timezone ? { timeZone: timezone } : {}) });
   const time = (value: string) => format.dateTime(new Date(value), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(timezone ? { timeZone: timezone } : {}) });
 
+  async function uploadSelfie(image: Blob) {
+    const upload = await apiRequest<SelfieUploadResponse>('/api/v1/attendance/selfie-uploads', { method: 'POST' });
+    if (image.size > upload.maxBytes) throw new Error('selfie-too-large');
+    const response = await fetch(upload.uploadUrl, {
+      method: upload.method,
+      headers: Object.fromEntries(Object.entries(upload.headers).map(([key, value]) => [key, String(value)])),
+      body: image,
+      credentials: 'omit',
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('selfie-upload-failed');
+    setSelfieKey(upload.key);
+    setSelfieRequired(false);
+    setCameraOpen(false);
+    setProblem('');
+    setNotice(t('selfieReady'));
+  }
+
   return (
     <div>
       <PageHeader title={t('title')} description={context.site?.name ? `${dateLabel}, ${context.site.name}` : dateLabel} />
@@ -232,11 +257,13 @@ export function TodayScreen() {
             <p className={data.punchState?.firstIn ? 'mt-3 text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
           </div>
           {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
-          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); setConsentRequired(false); punchMutation.mutate(nextAction); }} />
+          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); setConsentRequired(false); setSelfieRequired(false); punchMutation.mutate(nextAction); }} />
           {locating && <p role="status" className="mt-3 text-sm text-ink-muted">{t('gettingLocation')}</p>}
           <p className="mt-3 text-sm text-ink-muted">{t('locationHelp')}</p>
           {context.geofences.length === 0 && <p className="mt-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
           {problem && <Feedback tone="error" className="mt-3">{problem}{consentRequired && <Link href="/consent?returnTo=%2Ftoday" className="mt-2 block w-fit font-semibold underline underline-offset-4">{t('reviewConsent')}</Link>}</Feedback>}
+          {selfieRequired && !cameraOpen && <div className="mt-3 border-y border-rule py-4"><p className="text-sm leading-6 text-ink-muted">{t('selfiePromptBody')}</p><Button variant="primary" className="mt-3" onClick={() => setCameraOpen(true)}>{t('takeSelfie')}</Button></div>}
+          {selfieRequired && cameraOpen && <SelfieCapture onCapture={uploadSelfie} onCancel={() => setCameraOpen(false)} />}
           {notice && <Feedback className="mt-3">{notice}</Feedback>}
           {pendingCount > 0 && <p role="status" className="mt-3 text-sm text-ink-muted">{syncing ? t('syncingPunches', { count: pendingCount }) : t('pendingPunches', { count: pendingCount })}</p>}
           {!isOnline && <p className="mt-3 text-sm text-ink-muted">{t('offlineReady')}</p>}
