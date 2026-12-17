@@ -445,6 +445,17 @@ export type TodayPunchState = {
     } | null;
 };
 
+export type TodayPunchSession = {
+    /**
+     * True while the latest counted device punch is an IN and its work date is still open.
+     */
+    open: boolean;
+    /**
+     * The latest counted check-in when the session is open.
+     */
+    startedAt: string | null;
+};
+
 export type TodayTask = {
     id: string;
     title: string;
@@ -464,6 +475,10 @@ export type TodayResponse = {
     asOf: string;
     date: string;
     punchState: TodayPunchState | null;
+    /**
+     * The authoritative current punch session, independent of the day summary.
+     */
+    punchSession: TodayPunchSession;
     flaggedCount: number;
     dueTasks: Array<TodayTask>;
     leave: Array<TodayLeave>;
@@ -782,15 +797,11 @@ export type TenantSettingsResponse = {
 export type UpdateTenantSettingsDto = {
     timezone?: string;
     locale?: 'en' | 'hi';
-    accent?: {
-        [key: string]: unknown;
-    } | null;
+    accent?: string | null;
     /**
      * A logo key returned by POST /admin/tenant-settings/logo-upload.
      */
-    logoKey?: {
-        [key: string]: unknown;
-    } | null;
+    logoKey?: string | null;
     session?: SessionPolicyDto;
 };
 
@@ -1200,12 +1211,27 @@ export type AttendanceDayResponse = {
     shift: ShiftTimingResponse | null;
 };
 
+export type PunchSessionResponse = {
+    /**
+     * True while the latest counted device punch is an IN and its work date is still open.
+     */
+    open: boolean;
+    /**
+     * The latest counted check-in when the session is open.
+     */
+    startedAt: string | null;
+};
+
 export type PunchResultResponse = {
     punch: PunchRecordResponse;
     /**
      * The day as computed now. The worker stores it.
      */
     day: AttendanceDayResponse;
+    /**
+     * The authoritative session state after this punch request.
+     */
+    punchSession: PunchSessionResponse;
     /**
      * True when an earlier punch was returned (same idempotency key, or a repeat within the duplicate window).
      */

@@ -8924,6 +8924,25 @@
           "lastOut"
         ]
       },
+      "TodayPunchSession": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "True while the latest counted device punch is an IN and its work date is still open."
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "The latest counted check-in when the session is open."
+          }
+        },
+        "required": [
+          "open",
+          "startedAt"
+        ]
+      },
       "TodayTask": {
         "type": "object",
         "properties": {
@@ -8992,6 +9011,14 @@
               }
             ]
           },
+          "punchSession": {
+            "description": "The authoritative current punch session, independent of the day summary.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TodayPunchSession"
+              }
+            ]
+          },
           "flaggedCount": {
             "type": "number"
           },
@@ -9013,6 +9040,7 @@
           "asOf",
           "date",
           "punchState",
+          "punchSession",
           "flaggedCount",
           "dueTasks",
           "leave"
@@ -9781,12 +9809,12 @@
             ]
           },
           "accent": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "#2F6B55"
           },
           "logoKey": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "description": "A logo key returned by POST /admin/tenant-settings/logo-upload."
           },
@@ -10974,6 +11002,25 @@
           "shift"
         ]
       },
+      "PunchSessionResponse": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "True while the latest counted device punch is an IN and its work date is still open."
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "The latest counted check-in when the session is open."
+          }
+        },
+        "required": [
+          "open",
+          "startedAt"
+        ]
+      },
       "PunchResultResponse": {
         "type": "object",
         "properties": {
@@ -10988,6 +11035,14 @@
               }
             ]
           },
+          "punchSession": {
+            "description": "The authoritative session state after this punch request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PunchSessionResponse"
+              }
+            ]
+          },
           "replayed": {
             "type": "boolean",
             "description": "True when an earlier punch was returned (same idempotency key, or a repeat within the duplicate window)."
@@ -10996,6 +11051,7 @@
         "required": [
           "punch",
           "day",
+          "punchSession",
           "replayed"
         ]
       },

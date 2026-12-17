@@ -12,7 +12,7 @@ for (const retry of [false, true]) {
     const submissions: number[] = [];
     await page.route('**/api/v1/attendance/punch', (route) => {
       submissions.push(route.request().postDataJSON().accuracyM);
-      return route.fulfill({ json: { punch: { type: 'IN', serverTime: new Date().toISOString(), status: 'FLAGGED', flags: ['LOW_ACCURACY'] } } });
+      return route.fulfill({ json: { punch: { type: 'IN', serverTime: new Date().toISOString(), status: 'FLAGGED', flags: ['LOW_ACCURACY'] }, day: { workDate: '2026-12-14', status: 'INCOMPLETE', workedMinutes: 0, firstIn: new Date().toISOString(), lastOut: null }, punchSession: { open: true, startedAt: new Date().toISOString() }, replayed: false } });
     });
     await page.goto('/today');
     const slider = page.getByRole('slider', { name: 'Check in' });
@@ -41,7 +41,7 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/tasks/board**', (route) => route.fulfill({ json: { columns: [] } }));
   await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
-    asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', accuracyThresholdM: 100, punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
+    asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', accuracyThresholdM: 100, punchState: null, punchSession: { open: false, startedAt: null }, flaggedCount: 0, dueTasks: [], leave: [],
   } }));
   await page.route('**/api/v1/attendance/me/schedule', (route) => route.fulfill({ json: {
     workDate: '2026-12-14', timezone: 'UTC',

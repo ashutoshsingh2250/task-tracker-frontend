@@ -21,6 +21,7 @@ const today = {
   asOf: '2026-12-13T03:30:00.000Z',
   date: '2026-12-13',
   punchState: { status: 'PRESENT', workedMinutes: 125, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null },
+  punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' },
   flaggedCount: 2,
   dueTasks: [{ id: 'task-1', title: 'Check loading bay', dueAt: '2026-12-13T11:00:00.000Z', priority: 'HIGH' }],
   leave: [{ type: 'Annual leave', balance: 12, used: 3, remaining: 99 }],
@@ -78,6 +79,23 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
   });
 
+  it('uses the current session even when the day summary also has a last check-out', async () => {
+    fetchMock.mockImplementation((input) => {
+      if (String(input).includes('/reports/today')) return response({
+        ...today,
+        punchState: { ...today.punchState, lastOut: '2026-12-13T03:00:00.000Z' },
+        punchSession: { open: true, startedAt: '2026-12-13T04:00:00.000Z' },
+      });
+      if (String(input).includes('/leave/balances/mine')) return response(leave);
+      if (String(input).includes('/attendance/me/schedule')) return response(schedule);
+      return response(context);
+    });
+    renderToday();
+    expect(await screen.findByText('Checked in')).toBeVisible();
+    expect(screen.getByText('09:30')).toBeVisible();
+    expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
+  });
+
   it('submits a geolocated punch only after the slide threshold', async () => {
     const originalOnLine = Object.getOwnPropertyDescriptor(navigator, 'onLine');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
@@ -87,12 +105,12 @@ describe('TodayScreen', () => {
       value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition) },
     });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { id: 'punch-2', type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: { workDate: '2026-12-13', status: 'PRESENT', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, replayed: false }, 201);
-      return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (init?.method === 'POST') return response({ punch: { id: 'punch-2', type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: { workDate: '2026-12-13', status: 'PRESENT', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
+      return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
     });
     renderToday();
     const slider = await screen.findByRole('slider', { name: 'Check in' });
@@ -110,7 +128,7 @@ describe('TodayScreen', () => {
     if (originalOnLine) Object.defineProperty(navigator, 'onLine', originalOnLine);
   });
 
-  it('refreshes Today state after the server rejects a stale punch direction', async () => {
+  it('corrects the slider direction from an already-checked-in conflict', async () => {
     setTestProperty(navigator, 'onLine', true);
     setTestProperty(navigator, 'geolocation', {
       getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition),
@@ -120,7 +138,7 @@ describe('TodayScreen', () => {
       const path = String(input);
       if (path.includes('/reports/today')) {
         todayReads += 1;
-        return response({ ...today, punchState: todayReads === 1 ? null : { status: 'INCOMPLETE', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, dueTasks: [], leave: [], flaggedCount: 0 });
+        return response({ ...today, punchState: todayReads === 1 ? null : { status: 'INCOMPLETE', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, punchSession: { open: todayReads > 1, startedAt: todayReads > 1 ? '2026-12-13T02:00:00.000Z' : null }, dueTasks: [], leave: [], flaggedCount: 0 });
       }
       if (path.includes('/users/me/context')) return response(context);
       if (path.includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
@@ -136,7 +154,7 @@ describe('TodayScreen', () => {
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByText('Your punch status was out of date. We refreshed it; try again.')).toBeVisible();
+    expect(await screen.findByText('You are already checked in. The page is now set to check out.')).toBeVisible();
     expect(await screen.findByRole('slider', { name: 'Check out' })).toBeVisible();
     expect(screen.getByText('Checked in')).toBeVisible();
     expect(todayReads).toBeGreaterThan(1);
@@ -149,11 +167,11 @@ describe('TodayScreen', () => {
       value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
     });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'FLAGGED', flags: ['LOW_ACCURACY'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'FLAGGED', flags: ['LOW_ACCURACY'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
       return response(context);
     });
 
@@ -174,11 +192,11 @@ describe('TodayScreen', () => {
       value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
     });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'REJECTED', flags: ['OUTSIDE_GEOFENCE'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: 'OUTSIDE_GEOFENCE' }, day: {}, replayed: false }, 201);
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'REJECTED', flags: ['OUTSIDE_GEOFENCE'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: 'OUTSIDE_GEOFENCE' }, day: {}, punchSession: { open: false, startedAt: null }, replayed: false }, 201);
       return response(context);
     });
 
@@ -199,7 +217,7 @@ describe('TodayScreen', () => {
       value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
     });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
@@ -237,7 +255,7 @@ describe('TodayScreen', () => {
     const punchBodies: Record<string, unknown>[] = [];
     fetchMock.mockImplementation((input, init) => {
       const path = String(input);
-      if (path.includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (path.includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (path.includes('/users/me/context')) return response(context);
       if (path.includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (path.includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
@@ -247,7 +265,7 @@ describe('TodayScreen', () => {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         punchBodies.push(body);
         if (!body.selfieKey) return response({ type: 'urn:task-tracker:problem:selfie-required', title: 'A selfie is required', detail: 'Take a selfie and punch again.', status: 422 }, 422);
-        return response({ punch: { type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+        return response({ punch: { type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
       }
       return response(context);
     });
@@ -287,12 +305,12 @@ describe('TodayScreen', () => {
     });
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
-      return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
+      return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
     });
 
     const user = userEvent.setup();
@@ -319,7 +337,7 @@ describe('TodayScreen', () => {
       value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition) },
     });
     fetchMock.mockImplementation((input, init) => {
-      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
@@ -327,7 +345,7 @@ describe('TodayScreen', () => {
         const request = JSON.parse(String(init?.body));
         return response({ results: request.items.map((item: { idempotencyKey: string }) => ({ idempotencyKey: item.idempotencyKey, replayed: false, punch: { type: 'IN', status: 'FLAGGED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {} })) });
       }
-      return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {}, replayed: false }, 201);
+      return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
     });
     renderToday();
     const slider = await screen.findByRole('slider', { name: 'Check in' });

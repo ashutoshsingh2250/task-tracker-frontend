@@ -26,7 +26,12 @@ function locationErrorCode(error: unknown) {
 
 function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Today'>>) {
   if (error instanceof ApiError) {
-    if (error.status === 409) return t('punchStateChanged');
+    if (error.status === 409) {
+      const code = error.problem?.type?.split(':').at(-1);
+      if (code === 'already-checked-in') return t('alreadyCheckedIn');
+      if (code === 'not-checked-in') return t('notCheckedIn');
+      return t('punchStateChanged');
+    }
     if (error.problem?.type?.endsWith(':selfie-required')) return t('selfieRequiredPrompt');
     if (error.status === 403) {
       const code = error.problem?.type?.split(':').at(-1);
@@ -194,7 +199,7 @@ export function TodayScreen() {
       setSelfieKey(null);
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
       queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current
-        ? { ...current, punchState: { status: result.day.status, workedMinutes: result.day.workedMinutes, firstIn: result.day.firstIn, lastOut: result.day.lastOut } }
+        ? { ...current, punchState: { status: result.day.status, workedMinutes: result.day.workedMinutes, firstIn: result.day.firstIn, lastOut: result.day.lastOut }, punchSession: result.punchSession }
         : current);
       queryClient.setQueryData<MyScheduleResponse>(['attendance', 'my-schedule'], (current) => current && current.workDate === result.day.workDate
         ? {
@@ -226,6 +231,12 @@ export function TodayScreen() {
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError && error.status === 409) {
+        const code = error.problem?.type?.split(':').at(-1);
+        if (code === 'already-checked-in' || code === 'not-checked-in') {
+          queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current
+            ? { ...current, punchSession: { open: code === 'already-checked-in', startedAt: code === 'already-checked-in' ? current.punchSession.startedAt : null } }
+            : current);
+        }
         void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
         void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
       }
@@ -257,8 +268,9 @@ export function TodayScreen() {
   const context = contextQuery.data;
   const leaveYear = Number(data.date.slice(0, 4));
   const personalLeave = leaveBalances.data?.pages.flatMap((page) => page.items).filter((balance) => balance.year === leaveYear) ?? [];
-  const openSession = Boolean(data.punchState?.firstIn && !data.punchState.lastOut);
+  const openSession = data.punchSession.open;
   const nextAction = openSession ? 'OUT' : 'IN';
+  const sessionTime = openSession ? data.punchSession.startedAt : data.punchState?.lastOut ?? data.punchState?.firstIn ?? null;
   const timezone = context.site?.timezone;
   const date = new Date(`${data.date}T12:00:00`);
   const dateLabel = format.dateTime(date, { weekday: 'short', day: 'numeric', month: 'short', ...(timezone ? { timeZone: timezone } : {}) });
@@ -289,8 +301,8 @@ export function TodayScreen() {
         <section aria-labelledby="attendance-heading" className="min-w-0">
           <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h2 id="attendance-heading" className="section-title">{t('attendance')}</h2><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
           <div className="py-5">
-            {data.punchState?.firstIn
-              ? <p className="font-display text-[3rem] font-bold leading-none tabular-nums tracking-display lg:text-[3.5rem]">{time(openSession ? data.punchState.firstIn : data.punchState.lastOut ?? data.punchState.firstIn)}</p>
+            {sessionTime
+              ? <p className="font-display text-[3rem] font-bold leading-none tabular-nums tracking-display lg:text-[3.5rem]">{time(sessionTime)}</p>
               : null}
             <p className={data.punchState?.firstIn ? 'mt-3 text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
           </div>

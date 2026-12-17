@@ -38,7 +38,7 @@ test('Today and Leave use the same personal balance and an employee can submit a
     return route.fulfill({ json: { items: [], nextCursor: null } });
   });
   await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
-    date: '2026-12-14', asOf: '2026-12-14T08:00:00Z', punchState: null, flaggedCount: 0, dueTasks: [],
+    date: '2026-12-14', asOf: '2026-12-14T08:00:00Z', punchState: null, punchSession: { open: false, startedAt: null }, flaggedCount: 0, dueTasks: [],
     leave: [{ type: 'Annual leave', remaining: 99 }],
   } }));
   await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: { site: null, team: null, managerName: null, geofences: [] } }));

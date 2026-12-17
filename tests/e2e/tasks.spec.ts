@@ -24,7 +24,7 @@ async function setupTaskApi(page: import('@playwright/test').Page) {
 
 test('Today links server-provided due tasks to task detail', async ({ page }) => {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'user-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
-  await page.route('**/api/v1/reports/today', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [{ id: 'task-1', title: 'Inspect the packing line', dueAt: '2026-12-14T10:00:00.000Z', priority: 'HIGH' }], leave: [] }) }));
+  await page.route('**/api/v1/reports/today', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, punchSession: { open: false, startedAt: null }, flaggedCount: 0, dueTasks: [{ id: 'task-1', title: 'Inspect the packing line', dueAt: '2026-12-14T10:00:00.000Z', priority: 'HIGH' }], leave: [] }) }));
   await page.route('**/api/v1/leave/balances/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ site: { id: 'site-1', name: 'North site', timezone: 'UTC' }, team: null, managerName: null, geofences: [] }) }));
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);

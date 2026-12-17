@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const settings = { id: 'tenant-1', name: 'North Workspace', slug: 'north', timezone: 'Asia/Kolkata', locale: 'en', branding: { accent: { color: 'signal' } }, passwordPolicy: { minLength: 12 }, sessionPolicy: { idleMinutes: 60, absoluteHours: 24, maxConcurrent: 5 } };
+const settings = { id: 'tenant-1', name: 'North Workspace', slug: 'north', timezone: 'Asia/Kolkata', locale: 'en', branding: { accent: 'signal' }, passwordPolicy: { minLength: 12 }, sessionPolicy: { idleMinutes: 60, absoluteHours: 24, maxConcurrent: 5 } };
 const policy = { defaults: { outsideFencePolicy: 'BLOCK', accuracyThresholdM: 50, duplicatePunchWindowSeconds: 60, clockSkewLimitMinutes: 5, impossibleTravelKmh: 250, regularizationWindowDays: 7, dayCloseBufferMinutes: 180, selfieRequired: false }, overrides: {}, effective: { outsideFencePolicy: 'BLOCK', accuracyThresholdM: 50, duplicatePunchWindowSeconds: 60, clockSkewLimitMinutes: 5, impossibleTravelKmh: 250, regularizationWindowDays: 7, dayCloseBufferMinutes: 180, selfieRequired: false } };
 
 async function mockAdminApi(page: Page) {
@@ -54,7 +54,7 @@ test('attendance policy names the selected site and an inherited override', asyn
 
 test('workspace settings save grouped fields and explain a locked timezone', async ({ page }) => {
   await mockAdminApi(page);
-  let saved: { timezone?: string; locale?: string; accent?: { color?: string }; session?: { idleMinutes?: number } } | undefined;
+  let saved: { timezone?: string; locale?: string; accent?: string; session?: { idleMinutes?: number } } | undefined;
   await page.route('**/api/v1/admin/tenant-settings', async (route) => {
     if (route.request().method() === 'PATCH') {
       saved = route.request().postDataJSON();
@@ -67,7 +67,7 @@ test('workspace settings save grouped fields and explain a locked timezone', asy
   await expect(page.getByRole('group', { name: 'Branding' })).toBeVisible();
   await expect(page.getByText('12–128 characters, and not your email. This rule is set by the workspace and is not edited here.')).toBeVisible();
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect.poll(() => saved?.accent).toEqual({ color: 'signal' });
+  await expect.poll(() => saved?.accent).toBe('signal');
   expect(saved).toMatchObject({ timezone: 'Asia/Kolkata', locale: 'en', session: { idleMinutes: 60, absoluteHours: 24, maxConcurrent: 5 } });
   await page.getByLabel('Timezone').fill('UTC');
   await page.getByRole('button', { name: 'Save changes' }).click();
