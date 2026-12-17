@@ -1,5 +1,35 @@
 import { expect, test, type Page } from '@playwright/test';
 
+for (const retry of [false, true]) {
+  test(retry ? 'retry location submits a fresh precise reading' : 'coarse punch waits for confirmation and submits the measured accuracy once', async ({ page, baseURL, context }) => {
+    await mockWorkspace(page, baseURL!);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 19.295342, longitude: 72.849973, accuracy: 1000 });
+    await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: {
+      site: { id: 'site-1', name: 'Salasar Anjani', timezone: 'Asia/Kolkata' },
+      geofences: [{ center: { lat: 19.295342, lng: 72.849973 }, radiusM: 500 }],
+    } }));
+    const submissions: number[] = [];
+    await page.route('**/api/v1/attendance/punch', (route) => {
+      submissions.push(route.request().postDataJSON().accuracyM);
+      return route.fulfill({ json: { punch: { type: 'IN', serverTime: new Date().toISOString(), status: 'FLAGGED', flags: ['LOW_ACCURACY'] } } });
+    });
+    await page.goto('/today');
+    const slider = page.getByRole('slider', { name: 'Check in' });
+    for (let i = 0; i < 10; i++) await slider.press('ArrowRight');
+    await slider.press('Enter');
+    await expect(page.getByText(/Your device estimates your location within 1,?000 m/)).toBeVisible({ timeout: 15000 });
+    expect(submissions).toEqual([]);
+    if (retry) {
+      await context.setGeolocation({ latitude: 19.295342, longitude: 72.849973, accuracy: 100 });
+      await page.getByRole('button', { name: 'Retry location' }).click();
+    } else {
+      await page.getByRole('button', { name: 'Submit for review' }).click();
+    }
+    await expect.poll(() => submissions).toEqual([retry ? 100 : 1000]);
+  });
+}
+
 async function mockWorkspace(page: Page, baseURL: string, permissions: string[] = [], grants: unknown[] = [], completeSetup = false, mfaEnabled = true) {
   const identity = { userId: 'user-1', tenantId: 'tenant-1' };
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
@@ -11,7 +41,7 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/tasks/board**', (route) => route.fulfill({ json: { columns: [] } }));
   await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
-    asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
+    asOf: '2026-12-14T08:00:00.000Z', date: '2026-12-14', accuracyThresholdM: 100, punchState: null, flaggedCount: 0, dueTasks: [], leave: [],
   } }));
   await page.route('**/api/v1/attendance/me/schedule', (route) => route.fulfill({ json: {
     workDate: '2026-12-14', timezone: 'UTC',

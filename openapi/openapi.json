@@ -8974,6 +8974,9 @@
       "TodayResponse": {
         "type": "object",
         "properties": {
+          "accuracyThresholdM": {
+            "type": "number"
+          },
           "asOf": {
             "type": "string"
           },
@@ -9006,6 +9009,7 @@
           }
         },
         "required": [
+          "accuracyThresholdM",
           "asOf",
           "date",
           "punchState",
@@ -10170,7 +10174,7 @@
             "type": "number",
             "minimum": 20,
             "maximum": 5000,
-            "default": 100
+            "default": 500
           }
         },
         "required": [

@@ -47,7 +47,7 @@ export function AdminConfigScreen() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [geofenceForm, setGeofenceForm] = useState<GeofenceResponse | 'new' | null>(null);
-  const [geofenceDraft, setGeofenceDraft] = useState({ latitude: '' as number | '', longitude: '' as number | '', radius: 100 as number | '' });
+  const [geofenceDraft, setGeofenceDraft] = useState({ latitude: '' as number | '', longitude: '' as number | '', radius: 500 as number | '' });
   const [policy, setPolicy] = useState<PolicyForm | null>(null);
   const [sitePolicy, setSitePolicy] = useState<PolicyForm | null>(null);
   const [confirmGeofence, setConfirmGeofence] = useState<GeofenceResponse | null>(null);
@@ -72,7 +72,7 @@ export function AdminConfigScreen() {
   function submitGeofence(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const input = { name: String(form.get('name')).trim(), lat: Number(form.get('lat')), lng: Number(form.get('lng')), radiusM: Number(form.get('radiusM')) }; if (!input.name || input.lat < -90 || input.lat > 90 || input.lng < -180 || input.lng > 180 || input.radiusM < 20 || input.radiusM > 5000) { setError(t('geofenceValidation')); return; } saveGeofence.mutate(input); }
   async function upload(event: React.ChangeEvent<HTMLInputElement>) { const file = event.target.files?.[0]; if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { setError(t('logoValidation')); return; } try { const uploadDetails = await requestLogoUpload({ contentType: file.type as 'image/png' | 'image/jpeg' | 'image/webp', sizeBytes: file.size }); await uploadLogo(uploadDetails, file); saveSettings.mutate({ logoKey: { key: uploadDetails.key } }); } catch (cause) { setError(problemMessage(cause, t)); } }
   function beginPolicy(kind: 'tenant' | 'site') { if (kind === 'tenant' && tenantPolicyQuery.data) setPolicy(policyFrom(tenantPolicyQuery.data.effective)); if (kind === 'site' && sitePolicyQuery.data) setSitePolicy(policyFrom(sitePolicyQuery.data.effective)); setError(''); }
-  function openGeofence(form: GeofenceResponse | 'new') { setGeofenceForm(form); setGeofenceDraft(form === 'new' ? { latitude: '', longitude: '', radius: 100 } : { latitude: form.center.lat, longitude: form.center.lng, radius: form.radiusM }); }
+  function openGeofence(form: GeofenceResponse | 'new') { setGeofenceForm(form); setGeofenceDraft(form === 'new' ? { latitude: '', longitude: '', radius: 500 } : { latitude: form.center.lat, longitude: form.center.lng, radius: form.radiusM }); }
   function changeGeofencePoint(value: { latitude: number; longitude: number }) { setGeofenceDraft((draft) => ({ ...draft, ...value })); }
 
   return <section aria-labelledby="admin-config-title">

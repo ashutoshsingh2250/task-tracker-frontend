@@ -460,6 +460,7 @@ export type TodayLeave = {
 };
 
 export type TodayResponse = {
+    accuracyThresholdM: number;
     asOf: string;
     date: string;
     punchState: TodayPunchState | null;

@@ -17,6 +17,7 @@ afterEach(() => {
 const fetchMock = vi.fn<typeof fetch>();
 vi.stubGlobal('fetch', fetchMock);
 const today = {
+  accuracyThresholdM: 200,
   asOf: '2026-12-13T03:30:00.000Z',
   date: '2026-12-13',
   punchState: { status: 'PRESENT', workedMinutes: 125, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null },
