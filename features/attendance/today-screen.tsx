@@ -18,11 +18,27 @@ type TodayData = Omit<TodayResponse, 'punchState'> & {
   punchState: (Pick<AttendanceDayResponse, 'status' | 'workedMinutes' | 'firstIn' | 'lastOut'> & { lastOut: string | null }) | null;
 };
 
-function getPosition(): Promise<GeolocationPosition> {
+function requestPosition(options: PositionOptions): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error('location-unavailable'));
-    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
+}
+
+function locationErrorCode(error: unknown) {
+  return typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'number' ? error.code : undefined;
+}
+
+async function getPosition(): Promise<GeolocationPosition> {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) throw new Error('location-insecure-context');
+  try {
+    return await requestPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
+  } catch (error) {
+    const code = locationErrorCode(error);
+    if (code !== 2 && code !== 3) throw error;
+    // Laptops may provide network location without a GPS sensor. Retry only after a timeout or missing fix.
+    return requestPosition({ enableHighAccuracy: false, timeout: 15_000, maximumAge: 0 });
+  }
 }
 
 function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Today'>>) {
@@ -31,8 +47,12 @@ function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Tod
     if (error.status === 403) return t('punchNotAllowed');
     return error.message;
   }
+  if (error instanceof Error && error.message === 'location-insecure-context') return t('locationInsecureContext');
   if (error instanceof Error && error.message === 'location-unavailable') return t('locationUnavailable');
-  if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'number') return error.code === 1 ? t('locationDenied') : t('locationUnavailable');
+  const positionErrorCode = locationErrorCode(error);
+  if (positionErrorCode === 1) return t('locationDenied');
+  if (positionErrorCode === 3) return t('locationTimedOut');
+  if (positionErrorCode === 2) return t('locationUnavailable');
   if (error instanceof Error && error.message === 'offline-queue-full') return t('offlineQueueFull');
   return t('connectionError');
 }
@@ -57,6 +77,7 @@ export function TodayScreen() {
   const [syncing, setSyncing] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [punchGeneration, setPunchGeneration] = useState(0);
+  const [locating, setLocating] = useState(false);
 
   const refreshQueue = useCallback(async () => {
     try {
@@ -128,7 +149,9 @@ export function TodayScreen() {
   const punchMutation = useMutation({
     mutationFn: async (type: 'IN' | 'OUT') => {
       if (!isOnline) throw new Error('network-unavailable');
+      setLocating(true);
       const position = await getPosition();
+      setLocating(false);
       const capturedAt = new Date().toISOString();
       const idempotencyKey = crypto.randomUUID();
       const deviceId = getDeviceId();
@@ -161,7 +184,7 @@ export function TodayScreen() {
       setNotice('');
       setProblem(error instanceof Error && error.message === 'offline-storage-unavailable' ? t('offlineStorageUnavailable') : getPunchError(error, t));
     },
-    onSettled: () => setPunchGeneration((generation) => generation + 1),
+    onSettled: () => { setLocating(false); setPunchGeneration((generation) => generation + 1); },
   });
 
   if (todayQuery.isPending || contextQuery.isPending) return <Feedback>{t('loading')}</Feedback>;
@@ -192,6 +215,8 @@ export function TodayScreen() {
           </div>
           {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
           <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); punchMutation.mutate(nextAction); }} />
+          {locating && <p role="status" className="mt-3 text-sm text-ink-muted">{t('gettingLocation')}</p>}
+          <p className="mt-3 text-sm text-ink-muted">{t('locationHelp')}</p>
           {context.geofences.length === 0 && <p className="mt-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
           {problem && <Feedback tone="error" className="mt-3">{problem}</Feedback>}
           {notice && <Feedback className="mt-3">{notice}</Feedback>}

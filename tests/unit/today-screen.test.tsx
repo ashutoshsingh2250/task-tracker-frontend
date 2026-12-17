@@ -94,6 +94,36 @@ describe('TodayScreen', () => {
     if (originalOnLine) Object.defineProperty(navigator, 'onLine', originalOnLine);
   });
 
+  it('retries a laptop location timeout with network-based location', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    const positionError = { code: 3, message: 'Timed out', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError;
+    const getCurrentPosition = vi.fn((success: PositionCallback, failure: PositionErrorCallback, options?: PositionOptions) => {
+      if (options?.enableHighAccuracy) failure(positionError);
+      else success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 75 }, timestamp: Date.now() } as GeolocationPosition);
+    });
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    const slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Recorded check-in at 07:30.')).toBeVisible();
+    expect(getCurrentPosition.mock.calls.map(([, , options]) => options?.enableHighAccuracy)).toEqual([true, false]);
+    const postCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({ lat: 18.52, lng: 73.85, accuracyM: 75 });
+  });
+
   it('stores a punch captured offline and syncs it with the original capture time', async () => {
     const user = userEvent.setup();
     const previousOnline = Object.getOwnPropertyDescriptor(navigator, 'onLine');
