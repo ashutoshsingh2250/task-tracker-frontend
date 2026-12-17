@@ -69,6 +69,7 @@ function getDeviceId() {
 
 export function TodayScreen() {
   const t = useTranslations('Today');
+  const teamT = useTranslations('Team');
   const format = useFormatter();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState('');
@@ -174,9 +175,19 @@ export function TodayScreen() {
     onSuccess: (result) => {
       setProblem('');
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
-      setNotice(result.punch.status === 'REJECTED'
-        ? t('punchRejected', { reason: result.punch.rejectionReason ?? t('unknownReason') })
-        : t('punchSaved', { type: result.punch.type === 'IN' ? t('checkIn') : t('checkOut'), time: format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone }) }));
+      const punchType = result.punch.type === 'IN' ? t('checkIn') : t('checkOut');
+      const punchTime = format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone });
+      if (result.punch.status === 'REJECTED') {
+        const reason = result.punch.rejectionReason === 'OUTSIDE_GEOFENCE'
+          ? t('rejectionOutsideGeofence')
+          : result.punch.rejectionReason === 'NO_ACTIVE_GEOFENCE' ? t('rejectionNoGeofence') : t('unknownReason');
+        setProblem(t('punchRejected', { reason }));
+      } else if (result.punch.status === 'FLAGGED') {
+        const flagLabels = result.punch.flags.map((flag) => teamT(`flag_${flag}`));
+        setNotice(t('punchFlagged', { type: punchType, time: punchTime, flags: flagLabels.join(', ') || t('unknownReason') }));
+      } else {
+        setNotice(t('punchSaved', { type: punchType, time: punchTime }));
+      }
       void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
       void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
     },

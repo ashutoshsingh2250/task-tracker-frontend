@@ -77,7 +77,7 @@ describe('TodayScreen', () => {
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
       return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
     });
     renderToday();
@@ -92,6 +92,56 @@ describe('TodayScreen', () => {
     expect(payload).toMatchObject({ type: 'IN', lat: 18.52, lng: 73.85, accuracyM: 10 });
     expect(postCall?.[1]?.headers).toMatchObject({ 'Idempotency-Key': payload.idempotencyKey });
     if (originalOnLine) Object.defineProperty(navigator, 'onLine', originalOnLine);
+  });
+
+  it('explains when a low-accuracy punch was saved for review', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
+    });
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'FLAGGED', flags: ['LOW_ACCURACY'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      return response(context);
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    const slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Recorded check-in at 07:30, but it needs review: Low accuracy.')).toBeVisible();
+  });
+
+  it('explains a server-rejected punch without exposing the policy code', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
+    });
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'REJECTED', flags: ['OUTSIDE_GEOFENCE'], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: 'OUTSIDE_GEOFENCE' }, day: {}, replayed: false }, 201);
+      return response(context);
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    const slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Punch was not accepted: your position was outside the worksite geofence.');
   });
 
   it('retries a laptop location timeout with network-based location', async () => {
