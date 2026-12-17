@@ -144,6 +144,32 @@ describe('TodayScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Punch was not accepted: your position was outside the worksite geofence.');
   });
 
+  it('links to the app consent form when the API reports missing attendance consent', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 19.2953, longitude: 72.8501, accuracy: 187 }, timestamp: Date.now() } as GeolocationPosition) },
+    });
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input).includes('/reports/today')) return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
+      if (String(input).includes('/users/me/context')) return response(context);
+      if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (init?.method === 'POST') return response({ type: 'urn:task-tracker:problem:consent-required', title: 'Accept location consent first', detail: 'Accept the location consent first.', status: 403 }, 403);
+      return response(context);
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    const slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Accept the attendance location notice before recording a punch.');
+    expect(screen.getByRole('link', { name: 'Review and accept location consent' })).toHaveAttribute('href', '/consent?returnTo=%2Ftoday');
+  });
+
   it('retries a laptop location timeout with network-based location', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     const positionError = { code: 3, message: 'Timed out', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError;

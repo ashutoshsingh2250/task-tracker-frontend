@@ -44,7 +44,12 @@ async function getPosition(): Promise<GeolocationPosition> {
 function getPunchError(error: unknown, t: ReturnType<typeof useTranslations<'Today'>>) {
   if (error instanceof ApiError) {
     if (error.status === 409) return t('punchStateChanged');
-    if (error.status === 403) return t('punchNotAllowed');
+    if (error.status === 403) {
+      const code = error.problem?.type?.split(':').at(-1);
+      if (code === 'consent-required') return t('punchConsentRequired');
+      if (code === 'permission-denied' || code === 'out-of-scope') return t('punchPermissionDenied');
+      return t('punchNotAllowed');
+    }
     return error.message;
   }
   if (error instanceof Error && error.message === 'location-insecure-context') return t('locationInsecureContext');
@@ -79,6 +84,7 @@ export function TodayScreen() {
   const [isOnline, setIsOnline] = useState(true);
   const [punchGeneration, setPunchGeneration] = useState(0);
   const [locating, setLocating] = useState(false);
+  const [consentRequired, setConsentRequired] = useState(false);
 
   const refreshQueue = useCallback(async () => {
     try {
@@ -193,6 +199,7 @@ export function TodayScreen() {
     },
     onError: (error: unknown) => {
       setNotice('');
+      setConsentRequired(error instanceof ApiError && error.problem?.type?.endsWith(':consent-required') === true);
       setProblem(error instanceof Error && error.message === 'offline-storage-unavailable' ? t('offlineStorageUnavailable') : getPunchError(error, t));
     },
     onSettled: () => { setLocating(false); setPunchGeneration((generation) => generation + 1); },
@@ -225,11 +232,11 @@ export function TodayScreen() {
             <p className={data.punchState?.firstIn ? 'mt-3 text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
           </div>
           {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
-          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); punchMutation.mutate(nextAction); }} />
+          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={false} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => { setProblem(''); setNotice(''); setConsentRequired(false); punchMutation.mutate(nextAction); }} />
           {locating && <p role="status" className="mt-3 text-sm text-ink-muted">{t('gettingLocation')}</p>}
           <p className="mt-3 text-sm text-ink-muted">{t('locationHelp')}</p>
           {context.geofences.length === 0 && <p className="mt-3 text-sm text-ink-muted">{t('noFenceNote')}</p>}
-          {problem && <Feedback tone="error" className="mt-3">{problem}</Feedback>}
+          {problem && <Feedback tone="error" className="mt-3">{problem}{consentRequired && <Link href="/consent?returnTo=%2Ftoday" className="mt-2 block w-fit font-semibold underline underline-offset-4">{t('reviewConsent')}</Link>}</Feedback>}
           {notice && <Feedback className="mt-3">{notice}</Feedback>}
           {pendingCount > 0 && <p role="status" className="mt-3 text-sm text-ink-muted">{syncing ? t('syncingPunches', { count: pendingCount }) : t('pendingPunches', { count: pendingCount })}</p>}
           {!isOnline && <p className="mt-3 text-sm text-ink-muted">{t('offlineReady')}</p>}
