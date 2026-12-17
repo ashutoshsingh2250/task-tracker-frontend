@@ -3,9 +3,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '../../components/button';
+import { ApiError } from '../../lib/api/http';
 
 const MAX_SELFIE_BYTES = 2 * 1024 * 1024;
-type CameraMessage = 'cameraInsecureContext' | 'cameraUnavailable' | 'cameraDenied' | 'cameraNotReady' | 'selfieTooLarge' | 'selfieUploadError';
+type CameraMessage = 'cameraInsecureContext' | 'cameraUnavailable' | 'cameraDenied' | 'cameraNotReady' | 'selfieTooLarge' | 'selfieUploadError' | 'selfieStorageUnavailable' | 'selfiePermissionDenied' | 'selfieUploadConnectionError';
+
+export function selfieErrorMessage(error: unknown): CameraMessage {
+  if (error instanceof ApiError) {
+    if (error.status === 503 || error.problem?.type?.endsWith(':selfie-storage-unavailable')) return 'selfieStorageUnavailable';
+    if (error.status === 403 || error.problem?.type?.endsWith(':permission-denied')) return 'selfiePermissionDenied';
+  }
+  if (error instanceof TypeError) return 'selfieUploadConnectionError';
+  return 'selfieUploadError';
+}
 
 export function SelfieCapture({ onCapture, onCancel }: { onCapture: (image: Blob) => Promise<void>; onCancel: () => void }) {
   const t = useTranslations('Today');
@@ -68,8 +78,8 @@ export function SelfieCapture({ onCapture, onCancel }: { onCapture: (image: Blob
         return;
       }
       await onCapture(image);
-    } catch {
-      setError('selfieUploadError');
+    } catch (cause) {
+      setError(selfieErrorMessage(cause));
     } finally {
       setCapturing(false);
     }
