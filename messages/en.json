@@ -231,7 +231,7 @@
     "rejectionOutsideGeofence": "your position was outside the worksite geofence",
     "rejectionNoGeofence": "no active geofence is configured for your worksite",
     "unknownReason": "check the attendance policy",
-    "punchStateChanged": "Your punch state changed. Refresh the page before trying again.",
+    "punchStateChanged": "Your punch status was out of date. We refreshed it; try again.",
     "punchNotAllowed": "Your account cannot record this punch. Contact a workspace administrator.",
     "punchConsentRequired": "Accept the attendance location notice before recording a punch.",
     "punchPermissionDenied": "Your role does not have permission to record attendance. Ask a workspace administrator to check your role.",

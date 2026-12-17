@@ -193,7 +193,7 @@ export function TodayScreen() {
       if ('needsReview' in result) return;
       setSelfieKey(null);
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
-      queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current && current.date === result.day.workDate
+      queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current
         ? { ...current, punchState: { status: result.day.status, workedMinutes: result.day.workedMinutes, firstIn: result.day.firstIn, lastOut: result.day.lastOut } }
         : current);
       queryClient.setQueryData<MyScheduleResponse>(['attendance', 'my-schedule'], (current) => current && current.workDate === result.day.workDate
@@ -225,6 +225,10 @@ export function TodayScreen() {
       void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
     },
     onError: (error: unknown) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
+        void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
+      }
       setNotice('');
       setRetryAfterLocationError(locationErrorCode(error) !== undefined || (error instanceof Error && error.message.startsWith('location-')));
       setConsentRequired(error instanceof ApiError && error.problem?.type?.endsWith(':consent-required') === true);

@@ -110,6 +110,38 @@ describe('TodayScreen', () => {
     if (originalOnLine) Object.defineProperty(navigator, 'onLine', originalOnLine);
   });
 
+  it('refreshes Today state after the server rejects a stale punch direction', async () => {
+    setTestProperty(navigator, 'onLine', true);
+    setTestProperty(navigator, 'geolocation', {
+      getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 18.52, longitude: 73.85, accuracy: 10 }, timestamp: Date.now() } as GeolocationPosition),
+    });
+    let todayReads = 0;
+    fetchMock.mockImplementation((input, init) => {
+      const path = String(input);
+      if (path.includes('/reports/today')) {
+        todayReads += 1;
+        return response({ ...today, punchState: todayReads === 1 ? null : { status: 'INCOMPLETE', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, dueTasks: [], leave: [], flaggedCount: 0 });
+      }
+      if (path.includes('/users/me/context')) return response(context);
+      if (path.includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
+      if (path.includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (init?.method === 'POST') return response({ type: 'urn:task-tracker:problem:already-checked-in', title: 'Conflict', detail: 'Already checked in.', status: 409 }, 409);
+      return response(context);
+    });
+
+    const user = userEvent.setup();
+    renderToday();
+    const slider = await screen.findByRole('slider', { name: 'Check in' });
+    slider.focus();
+    for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Your punch status was out of date. We refreshed it; try again.')).toBeVisible();
+    expect(await screen.findByRole('slider', { name: 'Check out' })).toBeVisible();
+    expect(screen.getByText('Checked in')).toBeVisible();
+    expect(todayReads).toBeGreaterThan(1);
+  });
+
   it('explains when a low-accuracy punch was saved for review', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
     Object.defineProperty(navigator, 'geolocation', {
