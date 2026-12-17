@@ -91,7 +91,7 @@ describe('TodayScreen', () => {
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
-      if (init?.method === 'POST') return response({ punch: { type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: {}, replayed: false }, 201);
+      if (init?.method === 'POST') return response({ punch: { id: 'punch-2', type: 'IN', status: 'ACCEPTED', flags: [], serverTime: '2026-12-13T02:00:00.000Z', rejectionReason: null }, day: { workDate: '2026-12-13', status: 'PRESENT', workedMinutes: 0, firstIn: '2026-12-13T02:00:00.000Z', lastOut: null }, replayed: false }, 201);
       return response({ ...today, punchState: null, dueTasks: [], leave: [], flaggedCount: 0 });
     });
     renderToday();
@@ -100,6 +100,8 @@ describe('TodayScreen', () => {
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
     await user.keyboard('{Enter}');
     expect(await screen.findByText('Recorded check-in at 07:30.')).toBeVisible();
+    expect(screen.getByText('Checked in')).toBeVisible();
+    expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
     const postCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
     expect(postCall?.[0]).toBe('/api/v1/attendance/punch');
     const payload = JSON.parse(String(postCall?.[1]?.body));

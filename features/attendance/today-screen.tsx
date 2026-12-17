@@ -193,6 +193,22 @@ export function TodayScreen() {
       if ('needsReview' in result) return;
       setSelfieKey(null);
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
+      queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current && current.date === result.day.workDate
+        ? { ...current, punchState: { status: result.day.status, workedMinutes: result.day.workedMinutes, firstIn: result.day.firstIn, lastOut: result.day.lastOut } }
+        : current);
+      queryClient.setQueryData<MyScheduleResponse>(['attendance', 'my-schedule'], (current) => current && current.workDate === result.day.workDate
+        ? {
+          ...current,
+          day: { status: result.day.status, firstIn: result.day.firstIn, lastOut: result.day.lastOut, workedMinutes: result.day.workedMinutes },
+          punches: [...current.punches.filter((punch) => punch.id !== result.punch.id), {
+            id: result.punch.id,
+            type: result.punch.type,
+            occurredAt: result.punch.serverTime,
+            status: result.punch.status,
+            flags: result.punch.flags,
+          }].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        }
+        : current);
       const punchType = result.punch.type === 'IN' ? t('checkIn') : t('checkOut');
       const punchTime = format.dateTime(new Date(result.punch.serverTime), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: contextQuery.data?.site?.timezone });
       if (result.punch.status === 'REJECTED') {
@@ -206,7 +222,6 @@ export function TodayScreen() {
       } else {
         setNotice(t('punchSaved', { type: punchType, time: punchTime }));
       }
-      void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
       void queryClient.invalidateQueries({ queryKey: ['attendance', 'my-schedule'] });
     },
     onError: (error: unknown) => {
