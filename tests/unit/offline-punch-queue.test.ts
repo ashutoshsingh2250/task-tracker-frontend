@@ -38,9 +38,10 @@ describe('offline punch queue', () => {
     const second = makePunch({ capturedAt: '2026-12-13T09:01:00.000Z', sequence: 2 });
     expect(await enqueuePunch(second)).toBe(1);
     expect(await enqueuePunch(first)).toBe(2);
-    expect((await listQueuedPunches()).map((item) => item.idempotencyKey)).toEqual([first.idempotencyKey, second.idempotencyKey]);
+    const now = Date.parse(second.capturedAt);
+    expect((await listQueuedPunches(now)).map((item) => item.idempotencyKey)).toEqual([first.idempotencyKey, second.idempotencyKey]);
     await removeQueuedPunches([first.idempotencyKey]);
-    expect(await listQueuedPunches()).toEqual([second]);
+    expect(await listQueuedPunches(now)).toEqual([second]);
   });
 
   it('deduplicates an idempotency key and expires entries beyond seven days', async () => {

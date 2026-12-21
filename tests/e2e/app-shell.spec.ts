@@ -1,5 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test('direct More loads pass Next.js segment checks while the session resolves', async ({ page, baseURL }) => {
+  // Playwright routing disables browser caching and can bypass Next.js validation.
+  await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL! }]);
+  await page.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.fetch = (input, init) => {
+      const path = new URL(input instanceof Request ? input.url : input, location.href).pathname;
+      const identity = { userId: 'user-1', tenantId: 'tenant-1' };
+      if (path === '/api/v1/auth/session') return Promise.resolve(Response.json({ ...identity, sessionId: 'session-1' }));
+      if (path === '/api/v1/auth/me') return Promise.resolve(Response.json({ ...identity, name: 'Asha', permissions: [], grants: [] }));
+      return originalFetch(input, init);
+    };
+  });
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('dropped from rendering')) errors.push(message.text());
+  });
+  await page.goto('/more');
+  await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 for (const retry of [false, true]) {
   test(retry ? 'retry location submits a fresh precise reading' : 'coarse punch waits for confirmation and submits the measured accuracy once', async ({ page, baseURL, context }) => {
     await mockWorkspace(page, baseURL!);

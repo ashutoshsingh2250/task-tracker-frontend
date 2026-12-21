@@ -55,16 +55,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
-        <div className="flex h-16 items-center px-3">
-          <Link href="/today" className="flex min-h-11 min-w-11 items-center gap-2 text-navigation-text">
-            <BrandMark size={32} />
+        <div className="flex h-16 items-center justify-between gap-0 px-1">
+          <Link href="/today" className={`flex min-h-11 min-w-0 items-center text-navigation-text ${mode === 'compact' ? '' : 'gap-2'}`}>
+            <BrandMark size={mode === 'compact' ? 24 : 32} />
             <span className={mode === 'compact' ? 'sr-only' : 'font-display text-[1.375rem] leading-7 font-bold'}>{app('name')}</span>
           </Link>
-        </div>
-        <DestinationNav idPrefix="rail" groups={groups} pathname={pathname} compact={mode === 'compact'} tone="rail" />
-        <div className="mt-auto border-t border-white/15 p-3">
           <RailToggle mode={mode} />
         </div>
+        <DestinationNav idPrefix="rail" groups={groups} pathname={pathname} compact={mode === 'compact'} tone="rail" />
       </aside>
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${railPad}`}>
         <header className="shrink-0 border-b border-rule bg-surface">
@@ -172,9 +170,8 @@ function RailToggle({ mode }: { mode: RailMode }) {
   const compact = mode === 'compact';
   const Icon = navigationIcons[compact ? 'railExpand' : 'railCollapse'];
   return (
-    <button type="button" aria-pressed={!compact} onClick={() => setRailMode(compact ? 'full' : 'compact')} className="flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-navigation-text">
+    <button type="button" aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')} title={t(compact ? 'expandNavigation' : 'collapseNavigation')} aria-pressed={!compact} onClick={() => setRailMode(compact ? 'full' : 'compact')} className={`grid shrink-0 place-items-center text-navigation-text hover:bg-navigation-selected focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${compact ? 'h-10 w-10' : 'h-11 w-11'}`}>
       <Icon aria-hidden="true" size={iconSize.navigation} strokeWidth={iconStrokeWidth} />
-      <span className={compact ? 'sr-only' : ''}>{t(compact ? 'expandNavigation' : 'collapseNavigation')}</span>
     </button>
   );
 }
