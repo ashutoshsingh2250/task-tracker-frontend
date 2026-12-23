@@ -10,7 +10,7 @@ describe('SlideTrack', () => {
   it('requires the 85 percent threshold before Enter completes the action', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
-    render(<SlideTrack action="IN" label="Slide to check in" handleLabel="In" onComplete={onComplete} />);
+    render(<SlideTrack busyLabel="Checking in…" accessibleLabel="Check in" label="Slide to check in" handleLabel="In" onComplete={onComplete} />);
     const slider = screen.getByRole('slider', { name: 'Check in' });
     await user.click(slider);
     for (let index = 0; index < 8; index += 1) await user.keyboard('{ArrowRight}');
@@ -23,7 +23,7 @@ describe('SlideTrack', () => {
 
   it('keeps the handle circular and fully inside the track', () => {
     const onComplete = vi.fn();
-    render(<SlideTrack action="IN" label="Slide to check in" handleLabel="In" onComplete={onComplete} />);
+    render(<SlideTrack busyLabel="Checking in…" accessibleLabel="Check in" label="Slide to check in" handleLabel="In" onComplete={onComplete} />);
     const slider = screen.getByRole('slider', { name: 'Check in' });
     const handle = slider.querySelector('[aria-hidden="true"].absolute.top-1\\/2');
     expect(handle).toHaveClass('h-11', 'w-11', 'rounded-full', 'shrink-0', '-translate-y-1/2', 'bg-signal', 'text-ink-on-signal');
@@ -32,7 +32,7 @@ describe('SlideTrack', () => {
   it('does not complete while disabled or busy', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
-    render(<SlideTrack action="OUT" busy label="Checking out" handleLabel="Out" onComplete={onComplete} />);
+    render(<SlideTrack busyLabel="Checking out…" accessibleLabel="Check out" busy label="Checking out" handleLabel="Out" onComplete={onComplete} />);
     const slider = screen.getByRole('slider', { name: 'Check out' });
     expect(slider).toHaveAttribute('aria-disabled', 'true');
     await user.keyboard('{ArrowRight}{Enter}');

@@ -1,16 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { defaultLocale, type Locale } from "./config";
-
-function preferredLocale(header: string | null): Locale | null {
-  if (!header) return null;
-  for (const part of header.split(",")) {
-    const tag = part.split(";")[0]?.trim().toLowerCase() ?? "";
-    if (tag.startsWith("hi")) return "hi";
-    if (tag.startsWith("en")) return "en";
-  }
-  return null;
-}
+import { defaultLocale, preferredLocale, type Locale } from "./config";
 
 export default getRequestConfig(async () => {
   const stored = (await cookies()).get("task-tracker-locale")?.value;

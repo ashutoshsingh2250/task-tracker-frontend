@@ -1,11 +1,12 @@
+import en from '../messages/en.json';
 import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Task Tracker',
-    short_name: 'Task Tracker',
-    description: 'Attendance and task management',
+    name: en.App.name,
+    short_name: en.App.name,
+    description: en.App.description,
     start_url: '/today',
     scope: '/',
     display: 'standalone',

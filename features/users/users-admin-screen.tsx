@@ -22,6 +22,7 @@ type UserAction = { kind: 'create'; input: CreateUserDto } | { kind: 'update'; i
 const columns = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_8rem_auto] lg:items-center lg:gap-3';
 
 export function UsersAdminScreen() {
+  const nav = useTranslations('Navigation');
   const t = useTranslations('UsersAdmin');
   const format = useFormatter();
   const queryClient = useQueryClient();
@@ -216,7 +217,7 @@ export function UsersAdminScreen() {
           <label className="text-sm font-semibold">{t('name')}<input name="name" required maxLength={200} defaultValue={selected?.name ?? ''} className="mt-1 form-control w-full font-normal" /></label>
           {fullProfile && <label className="text-sm font-semibold">{t('email')}<input name="email" type="email" required disabled={Boolean(selected)} defaultValue={selected?.email ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
           {fullProfile && <label className="text-sm font-semibold">{t('phone')}<input name="phone" type="tel" defaultValue={selected?.phone ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
-          {fullProfile && <label className="text-sm font-semibold">{t('locale')}<select name="locale" defaultValue={selected?.locale ?? 'en'} className="mt-1 form-control w-full font-normal"><option value="en">English</option><option value="hi">हिन्दी</option></select></label>}
+          {fullProfile && <label className="text-sm font-semibold">{t('locale')}<select name="locale" defaultValue={selected?.locale ?? 'en'} className="mt-1 form-control w-full font-normal"><option value="en">{nav('english')}</option><option value="hi">{nav('hindi')}</option></select></label>}
         </div></fieldset>
         <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('employment')}</legend><div className="mt-3 grid gap-4 sm:grid-cols-2">
           {fullProfile && <label className="text-sm font-semibold">{t('employeeCode')}<input name="employeeCode" defaultValue={selected?.employeeCode ?? ''} className="mt-1 form-control w-full font-normal" /></label>}

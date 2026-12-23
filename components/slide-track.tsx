@@ -4,15 +4,16 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { clampSlideValue, shouldCompleteSlide, SLIDE_KEY_STEP } from '../lib/slide-track';
 
 type SlideTrackProps = {
-  action: 'IN' | 'OUT';
+  busyLabel: string;
   disabled?: boolean;
   busy?: boolean;
+  accessibleLabel: string;
   label: string;
   handleLabel: string;
   onComplete: () => void;
 };
 
-export function SlideTrack({ action, disabled = false, busy = false, label, handleLabel, onComplete }: SlideTrackProps) {
+export function SlideTrack({ accessibleLabel, busyLabel, disabled = false, busy = false, label, handleLabel, onComplete }: SlideTrackProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -64,11 +65,11 @@ export function SlideTrack({ action, disabled = false, busy = false, label, hand
     <div
       ref={trackRef}
       role="slider"
-      aria-label={action === 'IN' ? 'Check in' : 'Check out'}
+      aria-label={accessibleLabel}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
-      aria-valuetext={label}
+      aria-valuetext={busy ? busyLabel : label}
       aria-disabled={locked}
       tabIndex={locked ? -1 : 0}
       onKeyDown={handleKeyDown}
@@ -86,7 +87,7 @@ export function SlideTrack({ action, disabled = false, busy = false, label, hand
     >
       <span aria-hidden="true" className="absolute inset-y-0 start-0 bg-signal/25 transition-[width] duration-150" style={{ width: `${value}%` }} />
       <span aria-hidden="true" className="relative z-10 mx-auto max-w-full truncate px-12 text-center text-sm font-semibold text-ink sm:px-16">
-        {busy ? (action === 'IN' ? 'Checking in…' : 'Checking out…') : label}
+        {busy ? busyLabel : label}
       </span>
       <span
         aria-hidden="true"

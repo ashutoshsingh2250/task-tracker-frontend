@@ -1,3 +1,4 @@
+import { requestError } from '../../../i18n/request-error';
 import type { CreateUserDto, DeactivateUserDto, ImportApplyResponse, ImportDryRunResponse, InvitationResponse, UpdateUserDto, UserPageResponse, UserResponse } from '../../../lib/api/generated/types.gen';
 import { apiRequest } from '../../../lib/api/http';
 
@@ -24,7 +25,7 @@ async function uploadCsv<T>(path: string, file: File, fields: Record<string, str
   const response = await fetch(path, { method: 'POST', credentials: 'include', cache: 'no-store', body, headers: { Accept: 'application/json, application/problem+json, text/csv' } });
   if (!response.ok) {
     const contentType = response.headers.get('content-type') ?? '';
-    let detail = 'The request could not be completed.';
+    let detail = requestError();
     if (contentType.includes('json')) {
       try {
         const problem = await response.json() as { detail?: string; title?: string };
@@ -38,7 +39,7 @@ async function uploadCsv<T>(path: string, file: File, fields: Record<string, str
 }
 
 export const downloadUserImportTemplate = () => fetch('/api/v1/users/import/template', { credentials: 'include', cache: 'no-store' }).then(async (response) => {
-  if (!response.ok) throw new Error('The request could not be completed.');
+  if (!response.ok) throw new Error(requestError());
   return response.text();
 });
 export const dryRunUserImport = (file: File) => uploadCsv<ImportDryRunResponse>('/api/v1/users/import/dry-run', file);

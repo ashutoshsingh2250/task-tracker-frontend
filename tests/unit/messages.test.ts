@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
 
+import { preferredLocale } from '../../i18n/config';
+
+it('respects regional tags, language weights and exclusions', () => {
+  expect(preferredLocale('en-US;q=0.3, hi-IN;q=0.9')).toBe('hi');
+  expect(preferredLocale('hi;q=0, en-GB')).toBe('en');
+  expect(preferredLocale('hif, fr, en;q=0')).toBeNull();
+});
+
 type Messages = { [key: string]: string | Messages };
 
 function flatten(messages: Messages, prefix = ""): Map<string, string> {
@@ -25,6 +33,11 @@ describe("message files", () => {
 
   it("have the same keys in English and Hindi", () => {
     expect([...hindi.keys()].sort()).toEqual([...english.keys()].sort());
+  });
+
+  it('preserves message parameters in Hindi', () => {
+    const names = (text: string) => [...new Set(Array.from(text.matchAll(/\{(\w+)(?=[},])/g), match => match[1]))].sort();
+    for (const [path, value] of english) expect(names(hindi.get(path) ?? ''), path).toEqual(names(value));
   });
 
   it("have no empty strings", () => {

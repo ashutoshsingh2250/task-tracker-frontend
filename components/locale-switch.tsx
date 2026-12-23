@@ -14,8 +14,8 @@ export function LocaleSwitch({ className = 'mb-4 flex gap-2' }: { className?: st
   }
   return (
     <div role="group" aria-label={t('language')} className={className}>
-      <button type="button" aria-pressed={locale === 'en'} className="min-h-11 rounded-control px-3 text-sm font-semibold" onClick={() => void choose('en')}>{t('english')}</button>
-      <button type="button" aria-pressed={locale === 'hi'} className="min-h-11 rounded-control px-3 text-sm font-semibold" onClick={() => void choose('hi')}>{t('hindi')}</button>
+      <button lang="en" type="button" aria-pressed={locale === 'en'} className="min-h-11 rounded-control px-3 text-sm font-semibold" onClick={() => void choose('en')}>{t('english')}</button>
+      <button lang="hi" type="button" aria-pressed={locale === 'hi'} className="min-h-11 rounded-control px-3 text-sm font-semibold" onClick={() => void choose('hi')}>{t('hindi')}</button>
     </div>
   );
 }

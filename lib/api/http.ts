@@ -1,3 +1,4 @@
+import { requestError } from '../../i18n/request-error';
 export type ProblemDetails = {
   type?: string;
   title?: string;
@@ -38,7 +39,7 @@ export async function apiRequest<TResponse>(path: `/api/v1/${string}`, options: 
 
   if (!response.ok) {
     const problem = await readProblem(response);
-    throw new ApiError(problem?.detail ?? problem?.title ?? 'The request could not be completed.', response.status, problem);
+    throw new ApiError(problem?.detail ?? problem?.title ?? requestError(), response.status, problem);
   }
   if (response.status === 204) return undefined as TResponse;
   const text = await response.text();

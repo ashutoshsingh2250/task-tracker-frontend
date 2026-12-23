@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("name"),
     description: t("description"),
     manifest: "/manifest.webmanifest",
-    appleWebApp: { capable: true, statusBarStyle: "default", title: "Task Tracker" },
+    appleWebApp: { capable: true, statusBarStyle: "default", title: t("name") },
     icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
   };
 }

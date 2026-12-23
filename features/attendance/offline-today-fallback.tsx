@@ -69,7 +69,7 @@ export function OfflineTodayFallback() {
         <p className="mt-3 text-sm leading-6 text-ink-muted">{snapshot ? snapshot.date + ', ' + t(snapshot.status) : t('offlineCachedBody')}</p>
         {count === null ? <Feedback tone="error" className="mt-6">{t('offlineStorageUnavailable')}</Feedback> : <p role="status" className="mt-6 border-s-2 border-signal ps-3 text-sm">{count ? t('pendingPunches', { count }) : t('offlineNoPending')}</p>}
         {snapshot ? <div className="mt-4">
-          <SlideTrack key={action} action={action} busy={busy} label={t(action === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')}
+          <SlideTrack accessibleLabel={t(action === 'IN' ? 'sliderIn' : 'sliderOut')} key={action} busyLabel={t(action === 'IN' ? 'checkingIn' : 'checkingOut')} busy={busy} label={t(action === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')}
             handleLabel={t(action === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => void capture()} />
           <p role="status">{notice}</p>
         </div> : <p className="mt-4 text-sm text-ink-muted">{t('offlineAttendanceNotCached')}</p>}

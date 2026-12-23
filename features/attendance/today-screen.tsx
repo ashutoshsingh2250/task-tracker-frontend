@@ -120,7 +120,7 @@ export function TodayScreen() {
         if (current.tenantId + '/' + current.userId !== owner) return;
         const result = await apiRequest<OfflineSyncResponse>('/api/v1/attendance/punches/sync', { method: 'POST', body });
         const last = result.results.at(-1)?.punch;
-        if (last) serverTime = new Date(last.serverTime).toLocaleString();
+        if (last) serverTime = format.dateTime(new Date(last.serverTime), { dateStyle: 'medium', timeStyle: 'short' });
         const accepted = result.results.filter((item) => item.punch && !item.error).map((item) => item.idempotencyKey);
         refused += result.results.length - accepted.length;
         synced += accepted.length;
@@ -138,7 +138,7 @@ export function TodayScreen() {
       setProblem(t('syncFailed', { detail: error instanceof ApiError ? error.message : t('connectionError') }));
       await refreshQueue();
     } finally { syncingRef.current = false; setSyncing(false); }
-  }, [owner, queryClient, refreshQueue, t]);
+  }, [format, owner, queryClient, refreshQueue, t]);
 
   useEffect(() => {
     const updateOnline = () => {
@@ -327,7 +327,7 @@ export function TodayScreen() {
             <p className={data.punchState?.firstIn ? 'mt-3 text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
           </div>
           {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
-          <SlideTrack key={punchGeneration} action={nextAction} busy={punchMutation.isPending} disabled={Boolean(review)} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => startPunch(nextAction)} />
+          <SlideTrack accessibleLabel={t(nextAction === 'IN' ? 'sliderIn' : 'sliderOut')} key={punchGeneration} busyLabel={t(nextAction === 'IN' ? 'checkingIn' : 'checkingOut')} busy={punchMutation.isPending} disabled={Boolean(review)} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => startPunch(nextAction)} />
           {review && <div className="my-3">
             <Feedback>{t('locationReview', { accuracy: Math.ceil(review.position.coords.accuracy) })}</Feedback>
             <div className="mt-2 flex flex-wrap gap-2">

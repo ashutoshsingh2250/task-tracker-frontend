@@ -104,7 +104,7 @@ export function RolesAdminScreen() {
     mutationFn: async () => {
       const input = { name: roleName.trim(), description: roleDescription.trim() || null, permissions: selectedPermissions };
       if (isCreating) return createRole(input as CreateRoleDto);
-      if (!selectedRole) throw new Error('No role selected');
+      if (!selectedRole) throw new Error(t('selectRoleHint'));
       return updateRole(selectedRole.id, input as CreateRoleDto);
     },
     onSuccess: async (role) => {

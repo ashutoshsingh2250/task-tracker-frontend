@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PriorityMark, StatusMark } from './status-priority';
 
@@ -12,6 +13,7 @@ export type TaskRowData = {
 };
 
 export function TaskRow({ task, onOpen }: { task: TaskRowData; onOpen?: () => void }) {
+  const t = useTranslations('Tasks');
   const category = task.status === 'Done' ? 'done' : task.status === 'Review' ? 'review' : task.status === 'In progress' ? 'progress' : 'todo';
   const content: ReactNode = (
     <>
@@ -20,7 +22,7 @@ export function TaskRow({ task, onOpen }: { task: TaskRowData; onOpen?: () => vo
       <span className="hidden w-40 shrink-0 truncate text-sm text-ink-muted md:block">{task.assigneeLabel ?? 'Unassigned'}</span>
       <span className="hidden w-28 shrink-0 sm:block"><StatusMark category={category}>{task.status}</StatusMark></span>
       <span className={`w-24 shrink-0 text-end text-sm tabular-nums ${task.dueUrgent ? 'font-semibold text-flagged' : 'text-ink-muted'}`}>
-        {task.dueLabel ?? 'No due date'}
+        {task.dueLabel ?? t('noDueDate')}
       </span>
     </>
   );
