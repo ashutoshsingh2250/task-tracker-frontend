@@ -163,7 +163,7 @@ export function TodayScreen() {
   }, [refreshQueue, syncQueue]);
 
   const leaveBalances = useLeaveBalances();
-  const todayQuery = useQuery({ queryKey: ['reports', 'today'], queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
+  const todayQuery = useQuery({ queryKey: ['reports', 'today'], refetchOnWindowFocus: true, queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
   const scheduleQuery = useQuery({ queryKey: ['attendance', 'my-schedule'], queryFn: () => apiRequest<MyScheduleResponse>('/api/v1/attendance/me/schedule') });
   const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
   const [retryAfterLocationError, setRetryAfterLocationError] = useState(false);

@@ -214,6 +214,8 @@
     "connectionError": "The service could not be reached. Check your connection and try again."
   },
   "Today": {
+    "startTimeLabel": "Starts {time}",
+    "taskTimes": "Task times",
     "dueTime": "Due {time}",
     "jumpLane": "Jump to",
     "startsToday": "Starts today",

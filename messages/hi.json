@@ -214,6 +214,8 @@
     "connectionError": "सेवा से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें और फिर प्रयास करें।"
   },
   "Today": {
+    "startTimeLabel": "शुरू {time}",
+    "taskTimes": "कार्य का समय",
     "dueTime": "समय {time}",
     "jumpLane": "स्थिति चुनें",
     "startsToday": "आज शुरू होने वाले कार्य",

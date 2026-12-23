@@ -104,8 +104,9 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
     return { ...task, record, status, lane, position };
   });
   const overdue = entries.filter((task) => !task.starts && Date.parse(task.at) < Date.parse(asOf));
-  const starts = entries.filter((task) => task.starts);
-  const rows = entries.filter((task) => !task.starts && Date.parse(task.at) >= Date.parse(asOf));
+  const rows = entries.filter((task) => task.starts || Date.parse(task.at) >= Date.parse(asOf));
+  const starts = rows.filter((task) => task.starts);
+  const due = rows.filter((task) => !task.starts);
   const lanes = (['mine', 'reviewLane', 'finished', 'unknownStatus'] as const)
     .filter((lane) => lane !== 'unknownStatus' || rows.some((row) => row.lane === lane));
   const snapshot = schedule && deadlinePosition(schedule, asOf);
@@ -119,7 +120,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
         {layout === 'desk' && <small>{priorityText}</small>}
         <time dateTime={row.at}>
           {late && <small className="block text-flagged">{format.dateTime(new Date(row.at), { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</small>}
-          {layout === 'desk' && !row.starts ? t('dueTime', { time: time(row.at) }) : time(row.at)}
+          {layout === 'desk' ? t(row.starts ? 'startTimeLabel' : 'dueTime', { time: time(row.at) }) : time(row.at)}
           {layout === 'ruler' && !late && row.position === null && <small className="block">{t('outsideShift')}</small>}
         </time>
       </div>
@@ -180,20 +181,18 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
       </div> : rows.length > 0 && layout === 'ruler' &&
       <div className="work-ruler">
         {schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
-          <div className="flex flex-wrap justify-between gap-2"><strong>{t('deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
+          <div className="flex flex-wrap justify-between gap-2"><strong>{t(starts.length ? 'taskTimes' : 'deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
           <div aria-hidden="true" className="relative my-5 h-0.5 bg-ink">
             {Array.from({ length: 33 }, (_, index) => <i key={index} className="absolute top-0 border-s border-ink" style={{ left: index * 100 / 32 + '%', height: index % 4 ? 5 : 10 }} />)}
-            {rows.map((item) => item.position != null && <span key={item.id} className="absolute -top-1 size-2.5 -translate-x-1/2 rotate-45 bg-ink" style={{ left: item.position + '%' }} />)}
+            {rows.map((item) => item.position != null && <span key={item.id} className={`absolute -top-1 size-2.5 -translate-x-1/2 ${item.starts ? 'rounded-full border-2 border-ink bg-surface' : 'rotate-45 bg-ink'}`} style={{ left: item.position + '%' }} />)}
             {snapshot != null && <span className="absolute -top-3 h-6 w-1 bg-primary" style={{ left: snapshot + '%' }} />}
           </div>
           <div className="flex justify-between font-mono"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>
         </div>}
-        {rows.length > 0 && <h3 className="section-title my-4">{t('dueToday')}</h3>}
-        {rows.map(entry)}
+        {due.length > 0 && <h3 className="section-title my-4">{t('dueToday')}</h3>}
+        {due.map(entry)}
+        {starts.length > 0 && <h3 className="section-title my-4">{t('startsToday')}</h3>}
+        {starts.map(entry)}
       </div>}
-    {starts.length > 0 && <section className="work-ruler mt-6">
-      <h3 className="section-title mb-2">{t('startsToday')}</h3>
-      {starts.map(entry)}
-    </section>}
   </>;
 }

@@ -106,9 +106,38 @@ describe('TodayScreen', () => {
     for (const name of ['Handoff desk', 'Shift ruler']) {
       fireEvent.click(await screen.findByRole('button', { name }));
       expect(screen.getByText('Late task').closest('section')).toHaveTextContent('Overdue');
-      expect(screen.getByText('Begin inspection').closest('section')).toHaveTextContent('Starts today');
+      const start = screen.getByText('Begin inspection');
+      if (name === 'Handoff desk') expect(start.closest('article')).toHaveTextContent('Starts ');
+      else expect(start.closest('.work-ruler')).toHaveTextContent('Starts today');
       expect(screen.getByText('Check loading bay')).toBeVisible();
     }
+    localStorage.removeItem('task-tracker.today.layout/tenant/user');
+  });
+
+  it('keeps the desk lanes and shift timeline when the only task starts today and is due tomorrow', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/reports/today')) return response({
+        ...today, dueTasks: [],
+        startingTasks: [{ id: 'start', title: 'First inspection', startAt: '2026-12-13T18:29:00Z', priority: 'HIGH' }],
+      });
+      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'start', status: { category: 'TODO', name: 'To do' } }], nextCursor: null });
+      if (url.includes('/attendance/me/schedule')) return response(schedule);
+      if (url.includes('/leave/balances/mine')) return response(leave);
+      return response(context);
+    });
+    renderToday(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Handoff desk' }));
+    const card = await screen.findByText('To do');
+    expect(card.closest('section')).toHaveTextContent('With you');
+    expect(card.closest('article')).toHaveTextContent('Starts ');
+    expect(screen.getByRole('heading', { name: /Awaiting review/ })).toBeVisible();
+    expect(screen.getByRole('heading', { name: /Finished/ })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Shift ruler' }));
+    expect(await screen.findByText('Task times')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Starts today' })).toBeVisible();
+    expect(screen.getByText('First inspection')).toBeVisible();
+    expect(screen.queryByText('Due today')).not.toBeInTheDocument();
     localStorage.removeItem('task-tracker.today.layout/tenant/user');
   });
 
