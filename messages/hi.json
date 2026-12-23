@@ -335,6 +335,15 @@
     "moreTab": "और"
   },
   "Tasks": {
+    "filtersLabel": "फ़िल्टर",
+    "jumpColumn": "कॉलम चुनें",
+    "allDates": "सभी तारीखें",
+    "hideDates": "तारीखें छिपाएँ",
+    "showDates": "तारीखें दिखाएँ",
+    "dateCount": "{date}, {count} कार्य",
+    "assignment": "कार्य का आवंटन",
+    "instructions": "कार्य के निर्देश",
+    "editTitle": "शीर्षक बदलें",
     "fileSizeKb": "{value} केबी",
     "queueCount": "सिंक की प्रतीक्षा में कार्य बदलाव ({count})",
     "queueRetry": "फिर से सिंक करें",

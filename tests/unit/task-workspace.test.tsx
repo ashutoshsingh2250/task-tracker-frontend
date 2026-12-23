@@ -85,6 +85,27 @@ describe('TaskWorkspace list', () => {
     expect(screen.queryByText('Retired')).not.toBeInTheDocument();
   });
 
+  it('adds paged deadlines to the month and filters the agenda by day', async () => {
+    const user = userEvent.setup();
+    const now = new Date();
+    const due = (day: number) => new Date(now.getFullYear(), now.getMonth(), day, 12).toISOString();
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) return response(profile);
+      if (url.includes('/tasks/board')) return response({ columns: [] });
+      if (url.includes('cursor=second')) return response({ items: [{ ...task, id: 'two', title: 'Second delivery', dueAt: due(8) }], nextCursor: null });
+      return response({ items: [{ ...task, dueAt: due(5) }], nextCursor: 'second' });
+    });
+    renderList();
+    await user.click(screen.getByRole('button', { name: 'Calendar' }));
+    await user.click(await screen.findByRole('button', { name: 'Load more tasks' }));
+    expect(await screen.findByText('Second delivery')).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: /1 task$/ })[0]);
+    expect(screen.queryByText('Second delivery')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'All dates' }));
+    expect(screen.getByText('Second delivery')).toBeVisible();
+  });
+
   it('labels the calendar month in the app locale and keeps an undated group', async () => {
     fetchMock.mockImplementation((input) => {
       const url = String(input);

@@ -43,18 +43,21 @@ export default function NewTaskForm() {
     create.mutate();
   }
 
-  return <div>
+  return <div className="new-work">
     <button type="button" onClick={() => router.back()} className="min-h-11 text-sm underline underline-offset-4">{t('backToTasks')}</button>
     <PageHeader title={t('createTask')} />
-    <form onSubmit={submit} className="mt-6 max-w-[680px] space-y-5">
+    <form onSubmit={submit} className="work-composer">
+      <section className="assignment-fields">
+      <h2>{t('assignment')}</h2>
       <label className="block text-sm font-semibold">{t('taskTitle')}<input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full" /></label>
       <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(''); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>{assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">{t('dueDate')}<input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="form-control mt-2 w-full" /></label>
         <label className="block text-sm font-semibold">{t('status')}<select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="form-control mt-2 w-full"><option value="">{t('defaultStatus')}</option>{statusesQuery.data?.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}</select></label>
       </div>
-      <details open className="border-y border-rule py-3">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{t('moreDetails')}</summary>
+      </section>
+      <details open className="instruction-fields">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{t('instructions')}</summary>
         <div className="space-y-5 pt-3">
           <label className="block text-sm font-semibold">{t('description')}<textarea maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} rows={6} className="form-control mt-2 w-full py-3 text-secondary leading-6" /></label>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -66,8 +69,10 @@ export default function NewTaskForm() {
           {recurrenceProblem && <p role="alert" className="text-sm text-flagged">{recurrenceProblem}</p>}
         </div>
       </details>
+      <div className="task-actions">
       {problem && <p role="alert" className="border-s-2 border-flagged px-4 py-3 text-sm">{problem}</p>}
       <Button variant="primary" type="submit" disabled={create.isPending || !title.trim()}>{create.isPending ? t('saving') : t('saveTask')}</Button>
+      </div>
     </form>
   </div>;
 }

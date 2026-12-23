@@ -335,6 +335,15 @@
     "moreTab": "More"
   },
   "Tasks": {
+    "filtersLabel": "Filters",
+    "jumpColumn": "Jump to column",
+    "allDates": "All dates",
+    "hideDates": "Hide dates",
+    "showDates": "Show dates",
+    "dateCount": "{date}, {count, plural, one {# task} other {# tasks}}",
+    "assignment": "Assignment",
+    "instructions": "Task instructions",
+    "editTitle": "Edit title",
     "fileSizeKb": "{value} KB",
     "queueCount": "Task changes waiting to sync ({count})",
     "queueRetry": "Retry sync",

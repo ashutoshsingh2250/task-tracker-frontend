@@ -78,23 +78,31 @@ export function TaskDetailScreen({ taskId }: { taskId: string }) {
   if (taskQuery.isError || !task) return <div><p role="alert" className="border-s-2 border-flagged px-4 py-3 text-sm">{taskQuery.error instanceof ApiError && taskQuery.error.status === 404 ? t('unavailable') : taskQuery.error instanceof ApiError && taskQuery.error.status === 403 ? t('forbidden') : t('requestError')}</p><Link href="/tasks" className="mt-4 inline-block min-h-11 py-3 text-sm underline">{t('backToTasks')}</Link></div>;
 
   const category = task.status.category === 'DONE' ? 'done' : task.status.category === 'REVIEW' ? 'review' : task.status.category === 'IN_PROGRESS' ? 'progress' : 'todo';
-  return <div>
+  return <div className="task-record">
     <Link href="/tasks" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{t('backToTasks')}</Link>
     <PageHeader title={task.title} actions={<div className="flex flex-wrap items-center gap-3"><StatusMark category={category}>{task.status.name}</StatusMark><PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} /></div>} />
     {problem && <Feedback tone="error" className="mt-4">{problem}</Feedback>}
     {notice && <p role="status" className="mt-4 border-s-2 border-in-field px-4 py-3 text-sm">{notice}</p>}
-    <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,2fr)]">
-      <div className="order-2 min-w-0 lg:order-1"><TaskCollaboration taskId={task.id} watching={task.watching} /></div>
-      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setProblem(''); update.mutate({}); }} className="order-1 min-w-0 space-y-5 lg:order-2">
-        <label className="block text-sm font-semibold">{t('taskTitle')}<input maxLength={200} required value={title ?? task.title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full font-display text-section" /></label>
+    <div className="record-spread">
+      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setProblem(''); update.mutate({}); }} className="record-fields">
+        <div className="record-summary">
+          <details>
+            <summary>{t('editTitle')}</summary>
+            <label className="block text-sm font-semibold">{t('taskTitle')}<input maxLength={200} required value={title ?? task.title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full font-display text-section" /></label>
+          </details>
+          <label className="block text-sm font-semibold">{t('description')}<textarea maxLength={5000} value={description ?? task.description ?? ''} onChange={(event) => setDescription(event.target.value)} rows={5} className="form-control mt-2 w-full py-3 text-sm leading-6" /></label>
+        </div>
+        {!task.parentId && <section aria-labelledby="subtasks-heading"><h2 id="subtasks-heading" className="section-title">{t('subtasks')}</h2><p className="mt-2 text-sm text-ink-muted">{task.subtaskCount} ({task.openSubtaskCount} {t('open')})</p>{subtasksQuery.isError ? <Feedback tone="error" className="mt-2">{t('requestError')}</Feedback> : <ul className="mt-2 divide-y divide-rule">{(subtasksQuery.data?.items ?? []).map((subtask) => <li key={subtask.id} className="py-2"><Link href={`/tasks/${encodeURIComponent(subtask.id)}`} className="break-words text-sm underline-offset-4 hover:underline">{subtask.title}</Link></li>)}</ul>}<div className="mt-3 flex flex-wrap gap-2"><label className="sr-only" htmlFor="subtask-title">{t('subtaskTitle')}</label><input id="subtask-title" value={subtaskTitle} onChange={(event) => setSubtaskTitle(event.target.value)} maxLength={200} className="form-control min-w-0 flex-1 text-sm" placeholder={t('subtaskTitle')} /><Button type="button" variant="secondary" onClick={() => { setProblem(''); if (subtaskTitle.trim()) subtaskMutation.mutate(); }} disabled={subtaskMutation.isPending || !subtaskTitle.trim()}>{subtaskMutation.isPending ? t('saving') : t('addSubtask')}</Button></div></section>}
+        <section className="assignment-fields">
+          <h2>{t('assignment')}</h2>
         <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch || (assigneeId === undefined && task.assigneeId ? task.assigneeId : '')} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(null); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>
         {assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
         <label className="block text-sm font-semibold">{t('dueDate')}<input type="datetime-local" value={dueAt !== undefined ? dateTimeLocal(dueAt) : dateTimeLocal(task.dueAt)} onChange={(event) => setDueAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
         <label className="block text-sm font-semibold">{t('status')}<select value={task.status.id} onChange={(event) => { setProblem(''); update.mutate({ statusId: event.target.value }); }} className="form-control mt-2 w-full">{(statusesQuery.data ?? []).map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}</select></label>
+        </section>
         <details open className="border-y border-rule py-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{t('moreDetails')}</summary>
           <div className="space-y-5 pt-3">
-            <label className="block text-sm font-semibold">{t('description')}<textarea maxLength={5000} value={description ?? task.description ?? ''} onChange={(event) => setDescription(event.target.value)} rows={5} className="form-control mt-2 w-full py-3 text-sm leading-6" /></label>
             <label className="block text-sm font-semibold">{t('priority')}<select value={priority ?? task.priority} onChange={(event) => setPriority(event.target.value as UpdateTaskDto['priority'])} className="form-control mt-2 w-full">{(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const).map((value) => <option key={value} value={value}>{t(`priority_${value}`)}</option>)}</select></label>
             <label className="block text-sm font-semibold">{t('startDate')}<input type="datetime-local" value={startAt !== undefined ? dateTimeLocal(startAt) : dateTimeLocal(task.startAt)} onChange={(event) => setStartAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
             <div>
@@ -105,9 +113,9 @@ export function TaskDetailScreen({ taskId }: { taskId: string }) {
             </div>
           </div>
         </details>
-        {!task.parentId && <section aria-labelledby="subtasks-heading"><h2 id="subtasks-heading" className="section-title">{t('subtasks')}</h2><p className="mt-2 text-sm text-ink-muted">{task.subtaskCount} ({task.openSubtaskCount} {t('open')})</p>{subtasksQuery.isError ? <Feedback tone="error" className="mt-2">{t('requestError')}</Feedback> : <ul className="mt-2 divide-y divide-rule">{(subtasksQuery.data?.items ?? []).map((subtask) => <li key={subtask.id} className="py-2"><Link href={`/tasks/${encodeURIComponent(subtask.id)}`} className="break-words text-sm underline-offset-4 hover:underline">{subtask.title}</Link></li>)}</ul>}<div className="mt-3 flex flex-wrap gap-2"><label className="sr-only" htmlFor="subtask-title">{t('subtaskTitle')}</label><input id="subtask-title" value={subtaskTitle} onChange={(event) => setSubtaskTitle(event.target.value)} maxLength={200} className="form-control min-w-0 flex-1 text-sm" placeholder={t('subtaskTitle')} /><Button type="button" variant="secondary" onClick={() => { setProblem(''); if (subtaskTitle.trim()) subtaskMutation.mutate(); }} disabled={subtaskMutation.isPending || !subtaskTitle.trim()}>{subtaskMutation.isPending ? t('saving') : t('addSubtask')}</Button></div></section>}
-        <div className="flex flex-wrap gap-3"><Button type="submit" variant="primary" disabled={update.isPending || !dirty || (title ?? task.title).trim() === ''}>{update.isPending ? t('saving') : t('saveChanges')}</Button><Button type="button" onClick={() => { if (window.confirm(t('archiveConfirm'))) archive.mutate(); }} disabled={archive.isPending}>{archive.isPending ? t('saving') : t('archive')}</Button></div>
+        <div className="task-actions"><Button type="submit" variant="primary" disabled={update.isPending || !dirty || (title ?? task.title).trim() === ''}>{update.isPending ? t('saving') : t('saveChanges')}</Button><Button type="button" onClick={() => { if (window.confirm(t('archiveConfirm'))) archive.mutate(); }} disabled={archive.isPending}>{archive.isPending ? t('saving') : t('archive')}</Button></div>
       </form>
+      <div className="record-discussion"><TaskCollaboration taskId={task.id} watching={task.watching} /></div>
     </div>
   </div>;
 }

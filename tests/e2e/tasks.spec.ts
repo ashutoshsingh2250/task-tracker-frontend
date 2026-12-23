@@ -273,3 +273,25 @@ test('task create submits the supported task payload', async ({ page }) => {
   await page.getByRole('button', { name: 'Create task' }).click();
   await expect(page).toHaveURL(/\/tasks\/task-2$/);
 });
+
+test('narrow task views expose filters and direct jumps without horizontal page overflow', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route('**/api/v1/tasks/board**', (route) => route.fulfill({ json: {
+    columns: ['Intake', 'Inspection', 'Dispatch'].map((name, index) => ({
+      status: { id: String(index), name, category: 'TODO', position: index, active: true }, items: [], nextCursor: null,
+    })),
+  } }));
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await expect(page.getByLabel('Sort')).toBeVisible();
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await page.getByLabel('Jump to column').selectOption('2');
+  await expect(page.getByRole('region', { name: /Dispatch/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous column' }).click();
+  await expect(page.getByRole('region', { name: /Inspection/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await page.getByRole('button', { name: 'Show dates' }).click();
+  await expect(page.getByRole('button', { name: 'Hide dates' })).toBeVisible();
+  expect(await page.getByRole('main').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
+});
