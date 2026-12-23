@@ -1,5 +1,7 @@
 'use client';
 
+import { WorkDialog } from '../work-dialog';
+
 import { Button } from '../button';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 import { BottomSheet } from '../overlay';
@@ -50,6 +52,12 @@ export function ReportsScreen() {
   const [intervalDays, setIntervalDays] = useState('30');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [action, setAction] = useState<'export' | 'schedule' | null>(null);
+  function openAction(value: typeof action) {
+    setProblem('');
+    setNotice('');
+    setAction(value);
+  }
   const [problem, setProblem] = useState('');
   const params = useMemo<ReportParams>(() => {
     const next: ReportParams = {};
@@ -62,8 +70,8 @@ export function ReportsScreen() {
   const report = useQuery({ queryKey: reportKeys.view(type, params), queryFn: () => fetchReport(type, params), enabled: valid });
   const exports = useQuery({ queryKey: reportKeys.exports, queryFn: listExports });
   const schedules = useQuery({ queryKey: reportKeys.schedules, queryFn: listSchedules });
-  const exportMutation = useMutation({ mutationFn: (format: ExportFormat) => requestExport(type, format, params), onSuccess: async () => { setProblem(''); setNotice(t('exportQueued')); await queryClient.invalidateQueries({ queryKey: reportKeys.exports }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
-  const scheduleMutation = useMutation({ mutationFn: () => createSchedule(type, 'CSV', Number(intervalDays), params), onSuccess: async () => { setProblem(''); setNotice(t('scheduleCreated')); await queryClient.invalidateQueries({ queryKey: reportKeys.schedules }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
+  const exportMutation = useMutation({ mutationFn: (format: ExportFormat) => requestExport(type, format, params), onSuccess: async () => { setAction(null); setProblem(''); setNotice(t('exportQueued')); await queryClient.invalidateQueries({ queryKey: reportKeys.exports }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
+  const scheduleMutation = useMutation({ mutationFn: () => createSchedule(type, 'CSV', Number(intervalDays), params), onSuccess: async () => { setAction(null); setProblem(''); setNotice(t('scheduleCreated')); await queryClient.invalidateQueries({ queryKey: reportKeys.schedules }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
   const cancelMutation = useMutation({ mutationFn: cancelSchedule, onSuccess: async () => { setNotice(t('scheduleCancelled')); await queryClient.invalidateQueries({ queryKey: reportKeys.schedules }); }, onError: (error) => setProblem(errorMessage(error, t('requestError'))) });
   const needsFilters = reportParamKeys[type].some((key) => key === 'from' || key === 'to' || key === 'year');
   const windowText = params.from && params.to ? `${params.from} – ${params.to}` : params.year ? String(params.year) : '';
@@ -82,17 +90,15 @@ export function ReportsScreen() {
     </>;
   }
 
-  return <div aria-labelledby="reports-title">
+  return <div className="operations reports-work" aria-labelledby="reports-title">
     <PageHeader id="reports-title" title={t('title')} description={t('description')} />
-    {(notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-4">{problem || notice}</Feedback>}
-    <div className="mt-6 flex flex-wrap items-end gap-3 border-b border-rule pb-5">
+    {!action && (notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-4">{problem || notice}</Feedback>}
+    <div className="report-controls">
       <div className="min-w-56 flex-1"><label htmlFor="report-type" className="text-sm font-semibold">{t('report')}</label><select id="report-type" value={type} onChange={(event) => setType(event.target.value as ReportType)} className="mt-2 form-control w-full">{reportTypes.map((item) => <option key={item} value={item}>{t(labels[item])}</option>)}</select></div>
       {needsFilters && (narrow
         ? <Button onClick={() => setFiltersOpen(true)}>{t('filters')}</Button>
         : filters())}
-      <div role="group" aria-label={t('exports')} className="flex flex-wrap gap-2">
-        {formats.map((item) => <Button key={item} onClick={() => exportMutation.mutate(item)} disabled={exportMutation.isPending || !valid}>{t('exportFormat', { format: item })}</Button>)}
-      </div>
+      <Button variant="primary" aria-haspopup="dialog" onClick={() => openAction('export')} disabled={!valid}>{t('exportReport')}</Button>
     </div>
     <p className="mt-3 text-sm text-ink-muted">{t(labels[type])}{windowText ? ` · ${windowText}` : ''}</p>
     {!valid && <p className="mt-2 text-sm text-ink-muted">{t('invalidRange')}</p>}
@@ -109,12 +115,28 @@ export function ReportsScreen() {
         </table>
       </TableFrame>
     </div>}
+    {action && <WorkDialog label={t(action === 'export' ? 'exportReport' : 'scheduleTitle')} close={() => openAction(null)}
+      busy={exportMutation.isPending || scheduleMutation.isPending}>
+      <h2>{t(action === 'export' ? 'exportReport' : 'scheduleTitle')}</h2>
+      <p className="my-4 font-semibold">{t(labels[type])} {windowText}</p>
+      {problem && <Feedback tone="error">{problem}</Feedback>}
+      {action === 'export' ?
+      <div role="group" aria-label={t('exports')} className="flex flex-wrap gap-2">
+        {formats.map((item) => <Button key={item} onClick={() => exportMutation.mutate(item)} disabled={exportMutation.isPending || !valid}>{t('exportFormat', { format: item })}</Button>)}
+      </div>
+ :       <SchedulePanel t={t} intervalDays={intervalDays} setIntervalDays={setIntervalDays} onCreate={() => scheduleMutation.mutate()} busy={scheduleMutation.isPending || !valid} />}
+    </WorkDialog>}
+    <div className="report-history">
     <ExportPanel t={t} items={exports.data ?? []} />
-    <details open className="mt-8 border-t border-rule pt-6">
-      <summary className="section-title cursor-pointer">{t('scheduled')}</summary>
-      <SchedulePanel t={t} intervalDays={intervalDays} setIntervalDays={setIntervalDays} onCreate={() => scheduleMutation.mutate()} busy={scheduleMutation.isPending || !valid} />
+    <section className="schedule-history">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="section-title">{t('scheduled')}</h2>
+        <Button aria-haspopup="dialog" onClick={() => openAction('schedule')} disabled={!valid}>{t('scheduleTitle')}</Button>
+      </div>
+
       <ul className="mt-4 divide-y divide-rule">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>
-    </details>
+    </section>
+    </div>
     <BottomSheet open={narrow && filtersOpen} titleId="report-filters-title" onClose={() => setFiltersOpen(false)}>
       <h2 id="report-filters-title" className="font-display text-section font-bold">{t('filters')}</h2>
       <div className="mt-4 flex flex-wrap items-end gap-3">{filters()}</div>
@@ -149,7 +171,7 @@ function ExportRow({ item, t }: { item: { id: string; reportType: string; format
 }
 
 function SchedulePanel({ t, intervalDays, setIntervalDays, onCreate, busy }: { t: ReturnType<typeof useTranslations<'Reports'>>; intervalDays: string; setIntervalDays: (value: string) => void; onCreate: () => void; busy: boolean }) {
-  return <div className="mt-4"><h3 className="font-semibold text-heading">{t('scheduleTitle')}</h3><p className="mt-1 text-sm text-ink-muted">{t('scheduleDescription')}</p><label className="mt-4 block text-sm font-semibold">{t('interval')}<input type="number" min={1} max={366} value={intervalDays} onChange={(event) => setIntervalDays(event.target.value)} className="mt-2 form-control w-full max-w-xs" /></label><Button onClick={onCreate} disabled={busy || Number(intervalDays) < 1 || Number(intervalDays) > 366} className="mt-3">{busy ? t('saving') : t('schedule')}</Button></div>;
+  return <div className="mt-4"><p className="mt-1 text-sm text-ink-muted">{t('scheduleDescription')}</p><label className="mt-4 block text-sm font-semibold">{t('interval')}<input type="number" min={1} max={366} value={intervalDays} onChange={(event) => setIntervalDays(event.target.value)} className="mt-2 form-control w-full max-w-xs" /></label><Button onClick={onCreate} disabled={busy || Number(intervalDays) < 1 || Number(intervalDays) > 366} className="mt-3">{busy ? t('saving') : t('schedule')}</Button></div>;
 }
 
 function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {

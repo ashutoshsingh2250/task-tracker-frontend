@@ -1,5 +1,7 @@
 'use client';
 
+import { WorkDialog } from '../../components/work-dialog';
+
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -72,10 +74,16 @@ export function TimesheetReview() {
           </ul>
           {/* Pending entries are paginated across weeks, so wait for all pages before deciding a whole week. */}
           {review?.userId === group.userId && review.week === group.week
-            ? <div className="mt-3 flex flex-wrap items-center gap-2">
+            ? <WorkDialog label={group.name} busy={decision.isPending} close={() => setReview(null)}>
+              <h2>{group.name}</h2>
+              <p className="mt-3">{t('weekOf', { date: format.dateTime(utcDate(group.week), { dateStyle: 'medium', timeZone: 'UTC' }) })}</p>
+              <p>{t('total', { count: group.entries.reduce((sum, entry) => sum + entry.minutes, 0) })}</p>
+              {decision.isError && <Feedback tone="error">{t('reviewError')}</Feedback>}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button variant={review.action === 'approve' ? 'primary' : 'danger'} disabled={decision.isPending || query.hasNextPage} onClick={() => decision.mutate(review)}>{t(review.action === 'approve' ? 'confirmApprove' : 'confirmReject')}</Button>
                 <Button disabled={decision.isPending} onClick={() => setReview(null)}>{t('cancel')}</Button>
               </div>
+            </WorkDialog>
             : <div className="mt-3 flex flex-wrap gap-2">
                 <Button disabled={decision.isPending || query.hasNextPage} onClick={() => select(group, 'approve')}>{t('approve')}</Button>
                 <Button disabled={decision.isPending || query.hasNextPage} onClick={() => select(group, 'reject')}>{t('reject')}</Button>

@@ -1,5 +1,7 @@
 'use client';
 
+import { WorkDialog } from '../../components/work-dialog';
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
@@ -12,10 +14,12 @@ import { leaveKeys } from './api';
 export function LeaveTypeForm() {
   const t = useTranslations('Leave');
   const client = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const create = useMutation({
     mutationFn: (body: CreateLeaveTypeDto) => apiRequest<LeaveTypeResponse>('/api/v1/leave/types', { method: 'POST', body }),
     onSuccess: async () => {
+      setOpen(false);
       setSaved(true);
       await client.invalidateQueries({ queryKey: leaveKeys.all });
     },
@@ -47,10 +51,12 @@ export function LeaveTypeForm() {
   const errorType = create.error instanceof ApiError ? create.error.problem?.type?.split(':').at(-1) : undefined;
   const errorMessage = errorType === 'leave-type-name-taken' ? t('nameTaken') : errorType === 'leave-type-code-taken' ? t('codeTaken') : t('requestError');
   return (
-    <details className="mt-5 border-y border-rule">
-      <summary className="min-h-11 cursor-pointer py-3 text-secondary font-semibold">{t('createType')}</summary>
+    <>
+      <Button aria-haspopup="dialog" onClick={() => { create.reset(); setSaved(false); setOpen(true); }}>{t('createType')}</Button>
+      {saved && <Feedback>{t('typeCreated')}</Feedback>}
+      {open && <WorkDialog label={t('createType')} close={() => setOpen(false)} busy={create.isPending}>
+        <h2 className="mb-4">{t('createType')}</h2>
       <form onSubmit={(event) => void submit(event)} className="space-y-3 pb-4">
-        {saved && <Feedback>{t('typeCreated')}</Feedback>}
         {create.isError && <Feedback tone="error">{errorMessage}</Feedback>}
         <fieldset disabled={create.isPending} className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -77,6 +83,7 @@ export function LeaveTypeForm() {
           <Button type="submit" variant="primary">{t('saveType')}</Button>
         </fieldset>
       </form>
-    </details>
+      </WorkDialog>}
+    </>
   );
 }

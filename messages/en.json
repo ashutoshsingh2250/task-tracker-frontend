@@ -814,6 +814,8 @@
     "geofenceValidation": "Enter a name, valid coordinates, and a radius from 20 to 5,000 metres."
   },
   "Notifications": {
+    "noneUnread": "No unread notifications.",
+    "onlyUnread": "Unread only",
     "title": "Notifications",
     "description": "Recent updates and delivery preferences for your workspace.",
     "inbox": "Inbox",
@@ -846,6 +848,7 @@
     "requestError": "The notification request could not be completed. Check your connection and try again."
   },
   "Reports": {
+    "exportReport": "Export report",
     "title": "Reports",
     "description": "Read standard reports, create exports, and schedule report email.",
     "report": "Report",
@@ -1263,6 +1266,7 @@
     "dateNote": "Assignments use the person's worksite timezone, starting {date}."
   },
   "Timesheets": {
+    "mismatchCount": "{count, plural, one {# day exceeds attendance time} other {# days exceed attendance time}}",
     "title": "Timesheets",
     "description": "Log time against tasks and submit your weekly timesheet.",
     "yourWeek": "Your week",

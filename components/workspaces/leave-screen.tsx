@@ -1,5 +1,7 @@
 'use client';
 
+import { WorkDialog } from '../work-dialog';
+
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
@@ -64,6 +66,7 @@ export function LeaveScreen() {
     queryFn: ({ pageParam }) => listPendingLeaveRequests(pageParam), getNextPageParam: (page) => page.nextCursor, enabled: canReview && view === 'reviews',
   });
   const [notice, setNotice] = useState('');
+  const [requestOpen, setRequestOpen] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
   const [selected, setSelected] = useState<SelectedDecision | null>(null);
 
@@ -77,6 +80,7 @@ export function LeaveScreen() {
   const create = useMutation({
     mutationFn: createLeaveRequest,
     onSuccess: async () => {
+      setRequestOpen(false);
       setFormVersion((version) => version + 1);
       setNotice(t('submitted'));
       await refresh();
@@ -111,9 +115,14 @@ export function LeaveScreen() {
     decide.mutate({ ...selected, input: note ? { note } : {} });
   }
 
-  function decisionForm(id: string) {
-    if (selected?.id !== id) return null;
+  function decisionForm(request: LeaveRequestResponse, person?: string) {
+    if (selected?.id !== request.id) return null;
     return (
+      <WorkDialog label={t(`confirm_${selected.action}`)} close={() => setSelected(null)} busy={decide.isPending}>
+        <h2>{t(`confirm_${selected.action}`)}</h2>
+        {person && <p className="my-2 font-semibold">{person}</p>}
+        <RequestSummary request={request} />
+        {decide.isError && <Feedback tone="error">{leaveError(decide.error, t)}</Feedback>}
       <form key={selected.action} onSubmit={submitDecision} className="mt-3 space-y-3 border-s-2 border-rule ps-3">
         <label className="block text-secondary font-semibold">
           {t('noteOptional')}
@@ -124,6 +133,7 @@ export function LeaveScreen() {
           <Button onClick={() => setSelected(null)} disabled={decide.isPending}>{t('back')}</Button>
         </div>
       </form>
+      </WorkDialog>
     );
   }
 
@@ -133,19 +143,19 @@ export function LeaveScreen() {
   const activeTypes = types.data?.filter((type) => type.active) ?? [];
 
   return (
-    <>
+    <div className="operations leave-work">
       <PageHeader title={t('title')} description={t('description')} />
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
-      {decide.isError && <Feedback key={decide.submittedAt} tone="error" className="mt-4">{leaveError(decide.error, t)}</Feedback>}
+      {!selected && decide.isError && <Feedback key={decide.submittedAt} tone="error" className="mt-4">{leaveError(decide.error, t)}</Feedback>}
       {views.length > 1 && (
-        <div role="group" aria-label={t('leaveView')} className="mt-6 flex flex-wrap gap-2">
+        <div role="group" aria-label={t('leaveView')} className="work-switch">
           {views.map((item) => (
             <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setChosen(item.id)} className={`min-h-11 border px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${view === item.id ? 'border-primary bg-primary text-on-primary' : 'border-rule bg-surface text-ink'}`}>{item.label}</button>
           ))}
         </div>
       )}
       {view === 'personal' && <>
-      <div className="mt-6 grid gap-8 lg:grid-cols-2">
+      <div className="leave-spread">
         <section aria-labelledby="leave-balances">
           <h2 id="leave-balances" className="section-title">{t('balances')}</h2>
           {(balances.isLoading || balances.isError) && <Feedback tone={balances.isError ? 'error' : 'status'} className="mt-3">{balances.isError ? leaveError(balances.error, t) : t('loading')}</Feedback>}
@@ -172,35 +182,38 @@ export function LeaveScreen() {
           {balances.isSuccess && !rows.length && <Feedback tone="empty" className="mt-3">{t('noBalances')}</Feedback>}
           {balances.hasNextPage && <Pagination hasMore loading={balances.isFetchingNextPage} label={t('moreBalances')} onLoadMore={() => void balances.fetchNextPage()} />}
         </section>
-        <section aria-labelledby="leave-new">
-          <h2 id="leave-new" className="section-title">{t('request')}</h2>
+        <div className="leave-tools">
+          <Button variant="primary" aria-haspopup="dialog" disabled={!activeTypes.length} onClick={() => { create.reset(); setRequestOpen(true); }}>{t('request')}</Button>
           {types.isPending && <Feedback className="mt-3">{t('loading')}</Feedback>}
           {types.isError && <Feedback tone="error" className="mt-3">{leaveError(types.error, t)}</Feedback>}
           {types.isSuccess && !activeTypes.length && <Feedback tone="empty" className="mt-3">{t(canCreateType ? 'setUpTypes' : 'noTypes')}</Feedback>}
+          {canCreateType && <LeaveTypeForm />}
+          {requestOpen && <WorkDialog label={t('request')} close={() => setRequestOpen(false)} busy={create.isPending}>
+            <h2>{t('request')}</h2>
           {create.isError && <Feedback tone="error" className="mt-3">{leaveError(create.error, t)}</Feedback>}
           {activeTypes.length > 0 && <LeaveRequestForm key={formVersion} types={activeTypes} saving={create.isPending} onSubmit={(input) => {
             setNotice('');
             create.mutate(input);
           }} />}
-          {canCreateType && <LeaveTypeForm />}
-        </section>
-      </div>
-      <section aria-labelledby="leave-history" className="mt-8 border-t border-rule pt-6">
+          </WorkDialog>}
+        </div>
+      <section aria-labelledby="leave-history" className="leave-history">
         <h2 id="leave-history" className="section-title">{t('history')}</h2>
         {mine.isLoading && <Feedback className="mt-3">{t('loading')}</Feedback>}
         {mine.isError && <Feedback tone="error" className="mt-3">{leaveError(mine.error, t)}</Feedback>}
         {mine.isSuccess && !requests.length && <Feedback tone="empty" className="mt-3">{t('noRequests')}</Feedback>}
         {requests.length > 0 && <ul className="ruled-list mt-4">{requests.map((request) => (
-          <li key={request.id} className="py-4">
+          <li key={request.id} data-pending={request.status === 'PENDING'} className="py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <RequestSummary request={request} />
               {request.status === 'PENDING' && <Button disabled={decide.isPending} onClick={() => select(request.id, 'cancel')}>{t('cancelRequest')}</Button>}
             </div>
-            {decisionForm(request.id)}
+            {decisionForm(request)}
           </li>
         ))}</ul>}
         {mine.hasNextPage && <Button className="mt-3" disabled={mine.isFetchingNextPage} onClick={() => void mine.fetchNextPage()}>{t('moreRequests')}</Button>}
       </section>
+      </div>
       </>}
       {view === 'reviews' && canReview && (
         <section aria-labelledby="leave-review" className="mt-8 border-t border-rule pt-6">
@@ -209,7 +222,7 @@ export function LeaveScreen() {
           {pending.isError && <Feedback tone="error" className="mt-3">{leaveError(pending.error, t)}</Feedback>}
           {pending.isSuccess && !reviews.length && <Feedback tone="empty" className="mt-3">{t('noPending')}</Feedback>}
           {reviews.length > 0 && <ul className="ruled-list mt-4">{reviews.map(({ request, requester }) => (
-            <li key={request.id} className="py-4">
+            <li key={request.id} data-pending={request.status === 'PENDING'} className="py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 break-words">
                   <h3 className="mb-1 font-semibold">{requester.name}</h3>
@@ -222,14 +235,14 @@ export function LeaveScreen() {
                   </div>
                 )}
               </div>
-              {decisionForm(request.id)}
+              {decisionForm(request, requester.name)}
             </li>
           ))}</ul>}
           {pending.hasNextPage && <Button className="mt-3" disabled={pending.isFetchingNextPage} onClick={() => void pending.fetchNextPage()}>{t('morePending')}</Button>}
         </section>
       )}
       {(view === 'calendar' || view === 'administration') && <LeaveManagementPanels mode={view} canReview={canReview && view === 'calendar'} canAdjust={canAdjustBalances && view === 'administration'} canManageTypes={canCreateType && view === 'administration'} types={types.data ?? []} />}
-    </>
+    </div>
   );
 }
 

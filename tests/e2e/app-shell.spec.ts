@@ -417,6 +417,7 @@ test('Reports switch filters, export states, and schedules without leaving the p
   await page.goto('/reports');
   await page.getByLabel('Report', { exact: true }).selectOption('overdue-tasks');
   await expect(page.getByRole('region', { name: 'Overdue tasks' }).getByRole('cell', { name: '3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Export report', exact: true }).click();
   await page.getByRole('button', { name: 'Export CSV' }).click();
   await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute('href', 'https://files.example.test/report.csv');
   await expect(page.getByText('Export failed')).toBeVisible();
@@ -424,8 +425,9 @@ test('Reports switch filters, export states, and schedules without leaving the p
   expect(exportPolls).toBeGreaterThan(0);
   await page.getByLabel('Report', { exact: true }).selectOption('leave-balances');
   await expect(page.getByRole('region', { name: 'Leave balances' }).getByRole('cell', { name: '10' })).toBeVisible();
+  await page.getByRole('button', { name: 'Schedule report email', exact: true }).click();
   await page.getByLabel('Every few days').fill('7');
-  await page.getByRole('button', { name: 'Schedule report' }).click();
+  await page.getByRole('button', { name: 'Schedule report', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Report schedule created.' })).toBeVisible();
   await expect(page.getByText('Every 7 days')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();

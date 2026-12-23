@@ -14,17 +14,17 @@ test('notification inbox supports marking an item read', async ({ page }) => {
   await page.goto('/notifications');
   await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dec 14, 2026' })).toBeVisible();
-  await expect(page.getByText('Unread')).toBeVisible();
+  await expect(page.getByText('Unread', { exact: true })).toBeVisible();
   await expect(page.getByText('Task assigned')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Delivery failures' })).toHaveCount(0);
   await page.route('**/api/v1/notifications/notification-1/read', async (route) => route.fulfill({ status: 204 }));
   await page.getByRole('button', { name: 'Mark as read' }).click();
 });
 
-test('notification preferences explain unavailable browser push', async ({ page, isMobile }) => {
+test('notification preferences explain unavailable browser push', async ({ page }) => {
   await mockNotifications(page);
   await page.goto('/notifications');
-  if (isMobile) await page.getByRole('button', { name: 'Delivery preferences' }).click();
+  await page.getByRole('button', { name: 'Delivery preferences' }).click();
   await expect(page.getByRole('button', { name: 'Enable browser notifications' })).toBeDisabled();
   await expect(page.getByText('On iPhone or iPad, add the app to your home screen before enabling browser notifications.')).toBeVisible();
 });
@@ -42,6 +42,8 @@ test('an empty inbox stays empty and delivery failures stay restricted', async (
   });
   await page.goto('/notifications');
   await expect(page.getByText('No notifications yet.')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Unread only' }).check();
+  await expect(page.getByText('No unread notifications.')).toBeVisible();
   await expect(page.getByText('Task assigned')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Delivery failures' })).toHaveCount(0);
   expect(failureRequests).toBe(0);

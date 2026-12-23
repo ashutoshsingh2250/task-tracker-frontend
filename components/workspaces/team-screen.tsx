@@ -7,7 +7,7 @@ import { decideRegularization, getDayMap, getPunchSelfieUrl, regularizationKeys,
 import type { RegisterEntryResponse as RegisterRow } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
 import { Button } from '../button';
-import { Drawer } from '../overlay';
+import { Dialog } from '../overlay';
 import { Feedback, PageHeader } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
 
@@ -42,7 +42,7 @@ const viewButton = 'min-h-11 border px-3 text-sm font-semibold focus-visible:out
 function Columns({ from = 'sm', className, labels }: { from?: 'sm' | 'lg'; className: string; labels: string[] }) {
   const shown = from === 'lg' ? 'hidden lg:grid' : 'hidden sm:grid';
   return (
-    <div className={`mt-4 gap-3 border-b border-rule pb-2 text-meta font-semibold text-ink-muted ${shown} ${className}`}>
+    <div className={`register-head mt-4 gap-3 border-b border-rule pb-2 text-meta font-semibold text-ink-muted ${shown} ${className}`}>
       {labels.map((label) => <span key={label}>{label}</span>)}
     </div>
   );
@@ -188,11 +188,11 @@ export function TeamScreen() {
     { id: 'corrections', label: t('corrections') },
   ];
 
-  return <>
+  return <div className="operations team-work">
     <PageHeader title={t('title')} description={t('description')} />
     {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
     {feedback && <Feedback className="mt-4">{feedback}</Feedback>}
-    <div role="group" aria-label={t('attendanceView')} className="mt-6 flex flex-wrap gap-2">
+    <div role="group" aria-label={t('attendanceView')} className="work-switch" >
       {views.map((item) => (
         <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => selectView(item.id)} className={`${viewButton} ${view === item.id ? 'border-primary bg-primary text-on-primary' : 'border-rule bg-surface text-ink'}`}>{item.label}</button>
       ))}
@@ -202,7 +202,7 @@ export function TeamScreen() {
       <h2 id="team-live-heading" className="section-title">{t('live')}</h2>
       {board.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : board.isError ? <Feedback tone="error" className="mt-4">{attendanceError(board.error, t)}</Feedback> : boardItems.length === 0 ? <Feedback tone="empty" className="mt-4">{t('noLive')}</Feedback> : <>
         <Columns className="sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem]" labels={[t('person'), t('site'), t('checkedIn'), t('flag')]} />
-        <ul className="mt-2 sm:mt-0">{boardItems.map((row) => <li key={row.userId} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem] sm:items-center sm:gap-3">
+        <ul className="mt-2 sm:mt-0">{boardItems.map((row) => <li key={row.userId} data-flagged={row.flagged} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem] sm:items-center sm:gap-3">
           <p className="font-semibold">{row.name}{row.employeeCode ? <span className="ms-2 text-meta font-medium text-ink-muted">{row.employeeCode}</span> : null}</p>
           <Field label={t('site')}>{row.siteName ?? t('unknownSite')}</Field>
           <Field label={t('checkedIn')} className="tabular-nums">{format.dateTime(new Date(row.lastPunchAt), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}</Field>
@@ -263,7 +263,7 @@ export function TeamScreen() {
       </>}
     </section>}
 
-    <Drawer open={Boolean(investigated)} titleId="investigation-title" pending={review.isPending} onClose={() => { if (!review.isPending) { setInvestigationId(null); clearSensitive(); } }}>
+    <Dialog className="review-popup" open={Boolean(investigated)} titleId="investigation-title" pending={review.isPending} onClose={() => { if (!review.isPending) { setInvestigationId(null); clearSensitive(); } }}>
       {investigated && <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 id="investigation-title" className="font-display text-section font-bold">{investigated.user.name}</h2>
@@ -298,9 +298,9 @@ export function TeamScreen() {
           </div>
         </div>
       </>}
-    </Drawer>
+    </Dialog>
 
-    <Drawer open={Boolean(selectedCorrection)} titleId="correction-title" pending={decideCorrection.isPending} onClose={() => { if (!decideCorrection.isPending) setCorrectionId(null); }}>
+    <Dialog className="review-popup" open={Boolean(selectedCorrection)} titleId="correction-title" pending={decideCorrection.isPending} onClose={() => { if (!decideCorrection.isPending) setCorrectionId(null); }}>
       {selectedCorrection && <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 id="correction-title" className="font-display text-section font-bold">{selectedCorrection.requester.name}</h2>
@@ -320,6 +320,6 @@ export function TeamScreen() {
           </div>
         </div>
       </>}
-    </Drawer>
-  </>;
+    </Dialog>
+  </div>;
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '../../components/overlay';
+
 import { Feedback, PageHeader } from '../../components/page-surface';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -28,10 +30,12 @@ function errorText(error: unknown, denied: string, fallback: string) {
 
 export function NotificationsScreen() {
   const t = useTranslations('Notifications');
+  const closeText = useTranslations('Tasks');
   const format = useFormatter();
   const client = useQueryClient();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(() => typeof window === 'undefined' || !('Notification' in window) ? 'unsupported' : Notification.permission);
   const notifications = useQuery({ queryKey: ['notifications'], queryFn: listNotifications });
@@ -66,6 +70,7 @@ export function NotificationsScreen() {
 
   const groups: { key: string; label: string; items: NotificationItem[] }[] = [];
   for (const item of notifications.data ?? []) {
+    if (unreadOnly && isRead(item)) continue;
     const key = dayKey(item.createdAt);
     const last = groups.at(-1);
     if (last && last.key === key) last.items.push(item);
@@ -109,22 +114,26 @@ export function NotificationsScreen() {
     savePreferences.mutate({ ...currentPreferences, [channel]: enabled });
   }
 
-  return <section aria-labelledby="notifications-title">
+  return <section className="operations inbox-work" aria-labelledby="notifications-title">
     <PageHeader id="notifications-title" title={t('title')} description={t('description')} />
-    {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
-    {notice && <p role="status" className="mt-4 text-sm text-ink-muted">{notice}</p>}
-    <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+    {!showPreferences && error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
+    {!showPreferences && notice && <p role="status" className="mt-4 text-sm text-ink-muted">{notice}</p>}
+    <div className="mt-6">
       <section aria-labelledby="inbox-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="inbox-title" className="section-title">{t('inbox')}</h2>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="min-h-11 border border-rule bg-surface px-3 text-sm font-semibold lg:hidden" aria-pressed={showPreferences} onClick={() => setShowPreferences((open) => !open)}>{t('preferences')}</button>
+            <Button aria-haspopup="dialog" onClick={() => { setError(''); setNotice(''); setShowPreferences(true); }}>{t('preferences')}</Button>
             <Button onClick={() => notifications.refetch()}>{t('refresh')}</Button>
           </div>
         </div>
+        <label className="unread-filter">
+          <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
+          {t('onlyUnread')}
+        </label>
         {notifications.isLoading ? <Feedback className="mt-4">{t('loading')}</Feedback> : notifications.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : groups.length ? <div className="mt-4">{groups.map((group) => <section key={group.key} aria-labelledby={`inbox-${group.key}`} className="mt-6 first:mt-0"><h3 id={`inbox-${group.key}`} className="text-sm font-semibold text-ink-muted">{group.label}</h3><ol className="mt-2 ruled-list">{group.items.map((item) => {
           const read = isRead(item);
-          return <li key={item.id} className="flex items-start justify-between gap-4 border-b border-rule py-4 last:border-b-0">
+          return <li key={item.id} data-unread={!read} className="flex items-start justify-between gap-4 border-b border-rule py-4 last:border-b-0">
             <div className="min-w-0">
               {!read && <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />{t('unread')}</p>}
               <p className="font-semibold">{item.title ?? item.type ?? t('notification')}</p>
@@ -133,9 +142,9 @@ export function NotificationsScreen() {
             </div>
             {!read && <Button onClick={() => markRead.mutate(item.id)} disabled={markRead.isPending}>{t('markRead')}</Button>}
           </li>;
-        })}</ol></section>)}</div> : <Feedback tone="empty" className="mt-4">{t('empty')}</Feedback>}
+        })}</ol></section>)}</div> : <Feedback tone="empty" className="mt-4">{t(unreadOnly ? 'noneUnread' : 'empty')}</Feedback>}
       </section>
-      <aside aria-labelledby="preferences-title" className={`${showPreferences ? 'mt-6' : 'hidden'} lg:mt-0 lg:block lg:border-s lg:border-rule lg:ps-6`}>
+      {showPreferences && <Dialog className="review-popup" titleId="preferences-title" pending={savePreferences.isPending} onClose={() => setShowPreferences(false)}>
         <h2 id="preferences-title" className="section-title">{t('preferences')}</h2>
         <p className="mt-1 text-sm text-ink-muted">{t('preferencesHint')}</p>
         <div className="mt-4 space-y-3">
@@ -147,7 +156,10 @@ export function NotificationsScreen() {
           {permission === 'unsupported' && <p className="self-center text-sm text-ink-muted">{t('pushUnavailable')}</p>}
         </div>
         <p className="mt-3 text-xs text-ink-muted">{t('iosHint')}</p>
-      </aside>
+        {error && <Feedback tone="error">{error}</Feedback>}
+        {notice && <Feedback>{notice}</Feedback>}
+        <Button className="mt-4" disabled={savePreferences.isPending} onClick={() => setShowPreferences(false)}>{closeText('closePopup')}</Button>
+      </Dialog>}
     </div>
     {canReviewFailures && <section className="mt-8 border-t border-rule pt-6" aria-labelledby="failures-title">
       <h2 id="failures-title" className="section-title">{t('failures')}</h2>

@@ -24,6 +24,7 @@ describe('NotificationsScreen', () => {
   });
   it('shows channel preferences and unavailable push state', async () => {
     renderScreen();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Delivery preferences' }));
     expect(await screen.findByRole('checkbox', { name: 'Email notifications' })).toBeChecked();
     expect(screen.getByText('Browser notifications are not available on this device or workspace.')).toBeVisible();
   });

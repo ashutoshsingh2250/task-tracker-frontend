@@ -21,7 +21,7 @@ async function login(page: Page, baseURL: string, permissions: string[]) {
   } }));
 }
 
-test('logs, edits, removes and submits time against the selected past week', async ({ page, baseURL }, testInfo) => {
+test('logs, edits, removes and submits time against the selected past week', async ({ page, baseURL }) => {
   await login(page, baseURL!, ['timesheets:read', 'tasks:read']);
   let entries: TimeEntryResponse[] = [];
   await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [task], nextCursor: null } }));
@@ -63,28 +63,28 @@ test('logs, edits, removes and submits time against the selected past week', asy
   const monday = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Monday, December 7, 2026' }) });
   async function addEntry() {
     await monday.getByRole('button', { name: 'Add entry' }).click();
-    if (testInfo.project.name === 'mobile') await expect(page.getByRole('dialog')).toBeVisible();
-    else await expect(page.getByRole('dialog')).toHaveCount(0);
-    await monday.getByLabel('Minutes', { exact: true }).fill('120');
-    await monday.getByRole('combobox', { name: 'Task (optional)' }).selectOption(task.id);
-    await monday.getByLabel('Note (optional)').fill('Inspected guards');
-    await monday.getByRole('button', { name: 'Save entry' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByLabel('Minutes', { exact: true }).fill('120');
+    await page.getByRole('dialog').getByRole('combobox', { name: 'Task (optional)' }).selectOption(task.id);
+    await page.getByRole('dialog').getByLabel('Note (optional)').fill('Inspected guards');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save entry' }).click();
     await expect(monday.getByText(/Inspect the packing line, 120 minutes/)).toBeVisible();
   }
 
   await addEntry();
   await expect(monday.getByText(/You logged 120 minutes and worked 30 minutes/)).toBeVisible();
   await monday.getByRole('button', { name: 'Edit entry' }).click();
-  await monday.getByLabel('Minutes', { exact: true }).fill('90');
-  await monday.getByRole('button', { name: 'Save entry' }).click();
+  await page.getByRole('dialog').getByLabel('Minutes', { exact: true }).fill('90');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save entry' }).click();
   await expect(monday.getByText(/Inspect the packing line, 90 minutes/)).toBeVisible();
   await monday.getByRole('button', { name: 'Remove entry' }).click();
-  await monday.getByRole('button', { name: 'Confirm removal' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm removal' }).click();
   await expect(monday.getByText('No time logged.')).toBeVisible();
   await addEntry();
   await page.getByRole('button', { name: 'Submit week' }).click();
   await expect(page.getByText('Timesheet submitted.')).toBeVisible();
-  await expect(monday.getByText(/120 minutes, Submitted/)).toBeVisible();
+  await expect(monday.getByText(/Inspect the packing line, 120 minutes/)).toBeVisible();
+  await expect(monday.getByText('Submitted', { exact: true })).toBeVisible();
   await expect(monday.getByRole('button', { name: 'Edit entry' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Timesheets to review' })).toHaveCount(0);
 });

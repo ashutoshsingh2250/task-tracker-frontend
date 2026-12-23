@@ -60,6 +60,8 @@ test('Today and Leave use the same personal balance and an employee can submit a
   await expect(page.getByText('10 days available')).toBeVisible();
   await page.getByRole('link', { name: 'View leave' }).click();
   await expect(page.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Request leave', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('combobox', { name: 'Leave type', exact: true }).selectOption(type.id);
   await page.getByLabel('Start date', { exact: true }).fill('2026-12-22');
   await page.getByRole('combobox', { name: 'Day part', exact: true }).selectOption('FIRST_HALF');
@@ -124,6 +126,8 @@ test('a tenant administrator can add the first leave type without leaving the wo
   await page.getByLabel('Days credited per period').fill('12');
   await page.getByRole('button', { name: 'Save leave type' }).click();
   await expect(page.getByText('Leave type added.')).toBeVisible();
+  await page.getByRole('button', { name: 'Request leave', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Leave type', exact: true }).getByRole('option', { name: 'Annual leave' })).toBeAttached();
 });
 
