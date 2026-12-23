@@ -46,3 +46,9 @@ describe("message files", () => {
     }
   });
 });
+
+it('keeps Hindi text intact in the Today workspace', () => {
+  for (const label of Object.values(hi.Today)) {
+    expect(label).not.toMatch(/\?{3,}|\uFFFD/);
+  }
+});
