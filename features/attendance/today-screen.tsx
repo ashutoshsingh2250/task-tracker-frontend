@@ -11,7 +11,7 @@ import { leaveTypeName, useLeaveBalances } from '../leave/api';
 import { SlideTrack } from '../../components/slide-track';
 import { ApiError, apiRequest } from '../../lib/api/http';
 import type { AttendanceDayResponse, MyContextResponse, MyScheduleResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, SelfieUploadResponse, SessionResponse, TodayResponse } from '../../lib/api/generated/types.gen';
-import { enqueuePunch, listQueuedPunches, readQueueDevice, removeQueuedPunches, saveQueueSequence, signQueuedPunch, type QueuedPunch } from '../../lib/offline-punch-queue';
+import { listQueuedPunches, queueCapture, removeQueuedPunches, SNAPSHOT_KEY, type AttendanceSnapshot } from '../../lib/offline-punch-queue';
 import { AttendanceTimeline } from './attendance-timeline';
 import { collectPosition } from './collect-position';
 import { SelfieCapture } from './selfie-capture';
@@ -82,23 +82,30 @@ export function TodayScreen() {
   const [review, setReview] = useState<{ type: 'IN' | 'OUT'; position: GeolocationPosition } | null>(null);
   useEffect(() => () => capture.current?.abort(), []);
 
+  const session = queryClient.getQueryData<SessionResponse>(['auth', 'session']);
+  const owner = session?.userId && session.tenantId ? session.tenantId + '/' + session.userId : undefined;
+  const [lastQueued, setLastQueued] = useState<'IN' | 'OUT'>();
+  const syncingRef = useRef(false);
   const refreshQueue = useCallback(async () => {
     try {
-      setPendingCount((await listQueuedPunches()).length);
+      if (!owner) return;
+      const items = await listQueuedPunches(Date.now(), owner);
+      setPendingCount(items.length);
+      setLastQueued(items.at(-1)?.type);
     } catch {
       setProblem(t('offlineStorageUnavailable'));
     }
-  }, [t]);
-
-  const queueReady = true;
+  }, [owner, t]);
 
   const syncQueue = useCallback(async () => {
-    if (!navigator.onLine || syncing) return;
-    const items = await listQueuedPunches();
-    if (!items.length) { setPendingCount(0); return; }
-    setSyncing(true);
-    setProblem('');
+    if (!navigator.onLine || !owner || syncingRef.current) return;
+    syncingRef.current = true;
     try {
+      const items = await listQueuedPunches(Date.now(), owner);
+      if (!items.length) return;
+      setSyncing(true);
+      setProblem('');
+      let serverTime = '';
       let synced = 0;
       let refused = 0;
       for (let index = 0; index < items.length; index += 20) {
@@ -109,15 +116,19 @@ export function TodayScreen() {
           capturedAt,
           device: { deviceId, sequence, signature },
         })) };
+        const current = await apiRequest<SessionResponse>('/api/v1/auth/session');
+        if (current.tenantId + '/' + current.userId !== owner) return;
         const result = await apiRequest<OfflineSyncResponse>('/api/v1/attendance/punches/sync', { method: 'POST', body });
-        const accepted = result.results.filter((item) => !item.error).map((item) => item.idempotencyKey);
+        const last = result.results.at(-1)?.punch;
+        if (last) serverTime = new Date(last.serverTime).toLocaleString();
+        const accepted = result.results.filter((item) => item.punch && !item.error).map((item) => item.idempotencyKey);
         refused += result.results.length - accepted.length;
         synced += accepted.length;
         await removeQueuedPunches(accepted);
         setPendingCount((count) => Math.max(0, count - accepted.length));
       }
       if (refused) setProblem(t('syncNeedsReview', { count: refused }));
-      else if (synced) setNotice(t('syncComplete', { count: synced }));
+      else if (synced) setNotice(t('syncComplete', { count: synced }) + ' ' + serverTime);
       await refreshQueue();
       if (synced) {
         void queryClient.invalidateQueries({ queryKey: ['reports', 'today'] });
@@ -126,8 +137,8 @@ export function TodayScreen() {
     } catch (error) {
       setProblem(t('syncFailed', { detail: error instanceof ApiError ? error.message : t('connectionError') }));
       await refreshQueue();
-    } finally { setSyncing(false); }
-  }, [queryClient, refreshQueue, syncing, t]);
+    } finally { syncingRef.current = false; setSyncing(false); }
+  }, [owner, queryClient, refreshQueue, t]);
 
   useEffect(() => {
     const updateOnline = () => {
@@ -135,10 +146,12 @@ export function TodayScreen() {
       void refreshQueue();
       if (navigator.onLine) void syncQueue();
     };
+    const initial = window.setTimeout(updateOnline, 0);
     window.addEventListener('online', updateOnline);
     window.addEventListener('offline', updateOnline);
     window.addEventListener('focus', updateOnline);
     return () => {
+      window.clearTimeout(initial);
       window.removeEventListener('online', updateOnline);
       window.removeEventListener('offline', updateOnline);
       window.removeEventListener('focus', updateOnline);
@@ -150,7 +163,6 @@ export function TodayScreen() {
   const scheduleQuery = useQuery({ queryKey: ['attendance', 'my-schedule'], queryFn: () => apiRequest<MyScheduleResponse>('/api/v1/attendance/me/schedule') });
   const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
   const [retryAfterLocationError, setRetryAfterLocationError] = useState(false);
-  const session = queryClient.getQueryData<SessionResponse>(['auth', 'session']);
   const policyKey = session && contextQuery.data
     ? ['attendance', 'accuracy-threshold', session.tenantId, session.userId, contextQuery.data.site?.id ?? null]
     : undefined;
@@ -161,7 +173,18 @@ export function TodayScreen() {
     }
   }, [queryClient, session, contextQuery.data, threshold]);
 
+  useEffect(() => {
+    const today = todayQuery.data;
+    if (!today || !owner) return;
+    const snapshot: AttendanceSnapshot = {
+      owner, date: today.date, threshold: today.accuracyThresholdM,
+      status: today.punchSession.open ? 'checkedIn' : today.punchState?.lastOut ? 'checkedOut' : 'notPunched',
+    };
+    try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* Online attendance still works. */ }
+  }, [owner, todayQuery.data]);
+
   const punchMutation = useMutation({
+    networkMode: 'always',
     mutationFn: async ({ type, approved }: { type: 'IN' | 'OUT'; approved?: GeolocationPosition }) => {
       const controller = capture.current!;
       const target = threshold ?? (policyKey && queryClient.getQueryData<number>(policyKey));
@@ -183,13 +206,9 @@ export function TodayScreen() {
         return await apiRequest<PunchResultResponse>('/api/v1/attendance/punch', { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: payload });
       } catch (error) {
         if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429) throw error;
-        if (!queueReady) throw new Error('offline-storage-unavailable');
-        const device = await readQueueDevice();
-        const sequence = device.sequence + 1;
-        const unsigned = { idempotencyKey, type, lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, capturedAt, deviceId: device.deviceId, sequence, ...(selfieKey ? { selfieKey } : {}) } as Omit<QueuedPunch, 'signature'>;
-        const signature = await signQueuedPunch(device, unsigned);
-        setPendingCount(await enqueuePunch({ ...unsigned, signature }));
-        await saveQueueSequence(sequence);
+        if (!owner) throw new Error('offline-storage-unavailable');
+        await queueCapture(owner, type, position, idempotencyKey, selfieKey ?? undefined);
+        setLastQueued(type);
         return { queued: true as const };
       }
     },
@@ -198,6 +217,7 @@ export function TodayScreen() {
       if ('needsReview' in result) return;
       setSelfieKey(null);
       if ('queued' in result) { setNotice(t('punchQueued')); void refreshQueue(); return; }
+      window.dispatchEvent(new Event('pwa-action'));
       queryClient.setQueryData<TodayData>(['reports', 'today'], (current) => current
         ? { ...current, punchState: { status: result.day.status, workedMinutes: result.day.workedMinutes, firstIn: result.day.firstIn, lastOut: result.day.lastOut }, punchSession: result.punchSession }
         : current);
@@ -269,7 +289,7 @@ export function TodayScreen() {
   const leaveYear = Number(data.date.slice(0, 4));
   const personalLeave = leaveBalances.data?.pages.flatMap((page) => page.items).filter((balance) => balance.year === leaveYear) ?? [];
   const openSession = data.punchSession.open;
-  const nextAction = openSession ? 'OUT' : 'IN';
+  const nextAction = (lastQueued ? lastQueued === 'IN' : openSession) ? 'OUT' : 'IN';
   const sessionTime = openSession ? data.punchSession.startedAt : data.punchState?.lastOut ?? data.punchState?.firstIn ?? null;
   const timezone = context.site?.timezone;
   const date = new Date(`${data.date}T12:00:00`);

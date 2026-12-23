@@ -6,6 +6,7 @@ export const OFFLINE_QUEUE_MAX_ITEMS = 100;
 
 export type QueuedPunch = {
   idempotencyKey: string;
+  owner?: string;
   type: 'IN' | 'OUT';
   lat: number;
   lng: number;
@@ -50,24 +51,26 @@ function openMetaDb(): Promise<IDBDatabase> {
 function withQueue<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore, resolve: (value: T) => void, reject: (reason?: unknown) => void) => void): Promise<T> {
   return openQueueDb().then((db) => new Promise<T>((resolve, reject) => {
     const transaction = db.transaction(OFFLINE_QUEUE_STORE, mode);
-    transaction.oncomplete = () => db.close();
+    let value: T;
+    transaction.oncomplete = () => { db.close(); resolve(value); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error('offline-storage-failed')); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('offline-storage-failed')); };
-    operation(transaction.objectStore(OFFLINE_QUEUE_STORE), resolve, reject);
+    operation(transaction.objectStore(OFFLINE_QUEUE_STORE), (result) => { value = result; }, reject);
   }));
 }
 
 function withMeta<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore, resolve: (value: T) => void, reject: (reason?: unknown) => void) => void): Promise<T> {
   return openMetaDb().then((db) => new Promise<T>((resolve, reject) => {
     const transaction = db.transaction('device', mode);
-    transaction.oncomplete = () => db.close();
+    let value: T;
+    transaction.oncomplete = () => { db.close(); resolve(value); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error('offline-device-storage-failed')); };
     transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error('offline-device-storage-failed')); };
-    operation(transaction.objectStore('device'), resolve, reject);
+    operation(transaction.objectStore('device'), (result) => { value = result; }, reject);
   }));
 }
 
-export async function listQueuedPunches(now = Date.now()): Promise<QueuedPunch[]> {
+export async function listQueuedPunches(now = Date.now(), owner?: string): Promise<QueuedPunch[]> {
   return withQueue('readwrite', (store, resolve, reject) => {
     const request = store.getAll() as IDBRequest<QueueRecord[]>;
     request.onsuccess = () => {
@@ -78,7 +81,7 @@ export async function listQueuedPunches(now = Date.now()): Promise<QueuedPunch[]
       }
       const items = request.result.filter((item) => {
         const captured = Date.parse(item.capturedAt);
-        return Number.isFinite(captured) && captured <= now && now - captured <= OFFLINE_QUEUE_MAX_AGE_MS;
+        return item.owner === owner && Number.isFinite(captured) && captured <= now && now - captured <= OFFLINE_QUEUE_MAX_AGE_MS;
       }).sort((a, b) => Date.parse(a.capturedAt) - Date.parse(b.capturedAt));
       resolve(items.map((item) => {
         const queued = { ...item } as QueuedPunch & { createdAt?: number };
@@ -161,4 +164,26 @@ export async function signQueuedPunch(device: { privateKey: CryptoKey }, item: O
   let binary = '';
   for (const byte of new Uint8Array(signature)) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+export const SNAPSHOT_KEY = 'attendance:last-status';
+export type AttendanceSnapshot = { owner: string; status: 'checkedIn' | 'checkedOut' | 'notPunched'; date: string; threshold?: number };
+
+export async function queueCapture(owner: string, type: 'IN' | 'OUT', position: GeolocationPosition, idempotencyKey: string, selfieKey?: string) {
+  const device = await readQueueDevice();
+  const sequence = await withMeta<number>('readwrite', (store, resolve, reject) => {
+    const request = store.get('device');
+    request.onsuccess = () => {
+      const next = request.result.sequence + 1;
+      const write = store.put({ ...request.result, sequence: next }, 'device');
+      write.onsuccess = () => resolve(next);
+      write.onerror = () => reject(write.error);
+    };
+    request.onerror = () => reject(request.error);
+  });
+  const unsigned = {
+    owner, type, idempotencyKey, sequence, deviceId: device.deviceId, capturedAt: new Date(position.timestamp).toISOString(),
+    lat: position.coords.latitude, lng: position.coords.longitude, accuracyM: position.coords.accuracy, ...(selfieKey ? { selfieKey } : {}),
+  };
+  await enqueuePunch({ ...unsigned, signature: await signQueuedPunch(device, unsigned) });
 }

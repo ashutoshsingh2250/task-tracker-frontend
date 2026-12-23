@@ -16,7 +16,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: `npm run dev -- --port ${PORT}`,
+    command: `npm run ${process.env.PWA_PRODUCTION ? "start" : "dev"} -- --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
   },

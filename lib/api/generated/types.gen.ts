@@ -5387,6 +5387,12 @@ export type TasksControllerGetResponse = TasksControllerGetResponses[keyof Tasks
 
 export type TasksControllerUpdateData = {
     body: UpdateTaskDto;
+    headers?: {
+        /**
+         * Reuse the same UUID for retries of one offline change.
+         */
+        'Idempotency-Key'?: string;
+    };
     path: {
         taskId: string;
     };
@@ -5420,6 +5426,12 @@ export type TasksControllerUpdateResponse = TasksControllerUpdateResponses[keyof
 
 export type TasksControllerMoveData = {
     body: MoveTaskDto;
+    headers?: {
+        /**
+         * Reuse the same UUID for retries of one offline change.
+         */
+        'Idempotency-Key'?: string;
+    };
     path: {
         taskId: string;
     };

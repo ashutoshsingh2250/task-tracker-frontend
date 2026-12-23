@@ -42,8 +42,9 @@ const schedule = {
 function response(data: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } }));
 }
-function renderToday() {
+function renderToday(withSession = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  if (withSession) client.setQueryData(['auth', 'session'], { tenantId: 'tenant', userId: 'user' });
   return render(<NextIntlClientProvider locale="en" messages={en}><QueryClientProvider client={client}><TodayScreen /></QueryClientProvider></NextIntlClientProvider>);
 }
 
@@ -341,13 +342,14 @@ describe('TodayScreen', () => {
       if (String(input).includes('/users/me/context')) return response(context);
       if (String(input).includes('/leave/balances/mine')) return response({ items: [], nextCursor: null });
       if (String(input).includes('/attendance/me/schedule')) return response({ ...schedule, punches: [] });
+      if (String(input).includes('/auth/session')) return response({ tenantId: 'tenant', userId: 'user' });
       if (String(input).includes('/attendance/punches/sync')) {
         const request = JSON.parse(String(init?.body));
         return response({ results: request.items.map((item: { idempotencyKey: string }) => ({ idempotencyKey: item.idempotencyKey, replayed: false, punch: { type: 'IN', status: 'FLAGGED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {} })) });
       }
       return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
     });
-    renderToday();
+    renderToday(true);
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');

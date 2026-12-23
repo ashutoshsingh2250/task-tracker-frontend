@@ -33,6 +33,14 @@ beforeEach(() => {
 afterEach(() => {});
 
 describe('offline punch queue', () => {
+  it('isolates accounts and excludes legacy punches without an owner', async () => {
+    const mine = makePunch({ owner: 'a/1' });
+    await enqueuePunch(mine);
+    await enqueuePunch(makePunch({ owner: 'b/1' }));
+    await enqueuePunch(makePunch());
+    expect(await listQueuedPunches(Date.now(), 'a/1')).toEqual([mine]);
+  });
+
   it('stores punches, orders them by capture time, and removes synced rows', async () => {
     const first = makePunch({ capturedAt: '2026-12-13T09:00:00.000Z', sequence: 1 });
     const second = makePunch({ capturedAt: '2026-12-13T09:01:00.000Z', sequence: 2 });

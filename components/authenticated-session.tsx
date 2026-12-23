@@ -1,11 +1,14 @@
 'use client';
 
+import { TaskSync } from './task-sync';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../lib/api/http';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
+import { SNAPSHOT_KEY } from '../lib/offline-punch-queue';
 import { SignOutProvider } from './sign-out-context';
 
 export function AuthenticatedSession({ children }: { children: ReactNode }) {
@@ -24,6 +27,11 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
     refetchOnWindowFocus: false,
   });
   useEffect(() => {
+    try {
+      const current = sessionQuery.data;
+      const saved = localStorage.getItem(SNAPSHOT_KEY);
+      if (sessionQuery.isError || (saved && current && JSON.parse(saved).owner !== current.tenantId + '/' + current.userId)) localStorage.removeItem(SNAPSHOT_KEY);
+    } catch { /* Storage is optional. */ }
     if (sessionQuery.isError) {
       if (sessionQuery.error instanceof ApiError && sessionQuery.error.status === 403 && sessionQuery.error.problem?.type === 'urn:task-tracker:problem:mfa-required') {
         const returnTo = `${pathname}${window.location.search}`;
@@ -43,9 +51,10 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
       consentUrl.searchParams.set('returnTo', `${pathname}${window.location.search}`);
       router.replace(`${consentUrl.pathname}${consentUrl.search}`);
     }
-  }, [loginPath, pathname, router, sessionQuery.data?.hasAttendanceConsent, sessionQuery.error, sessionQuery.isError, tenantSlug]);
+  }, [loginPath, pathname, router, sessionQuery.data, sessionQuery.error, sessionQuery.isError, tenantSlug]);
   function finishSignOut() {
     setSignOutError('');
+    try { localStorage.removeItem(SNAPSHOT_KEY); } catch { /* Storage is optional. */ }
     queryClient.clear();
     router.replace(loginPath);
     router.refresh();
@@ -84,6 +93,7 @@ export function AuthenticatedSession({ children }: { children: ReactNode }) {
   return (
     <>
       {signOutError && <p role="alert" className="border-b border-flagged bg-surface px-4 py-2 text-sm text-flagged">{signOutError}</p>}
+      <TaskSync key={sessionQuery.data.sessionId} session={sessionQuery.data} />
       <SignOutProvider state={{ signOut: () => { setSignOutError(''); signOut.mutate(); }, isPending: signOut.isPending }}>{children}</SignOutProvider>
     </>
   );

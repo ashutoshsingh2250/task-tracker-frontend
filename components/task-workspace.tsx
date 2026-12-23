@@ -1,5 +1,8 @@
 'use client';
 
+import { saveChange } from '../features/tasks/offline';
+import type { SessionResponse } from '../lib/api/generated/types.gen';
+
 import { ActionLink, Button } from './button';
 import { EmptyState, Feedback } from './page-surface';
 import { useAuthMe } from './use-auth-me';
@@ -9,7 +12,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { ApiError } from '../lib/api/http';
-import { fetchTasks, fetchTaskBoardColumn, moveTask, taskKeys, useTaskBoard } from '../features/tasks/api/tasks';
+import { fetchTasks, fetchTaskBoardColumn, taskKeys, useTaskBoard } from '../features/tasks/api/tasks';
 import type { BoardColumnResponse, BoardResponse, TaskSummaryResponse } from '../lib/api/generated/types.gen';
 import { PriorityMark, StatusMark } from './status-priority';
 
@@ -45,6 +48,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const profile = useAuthMe();
   const canCreate = profile.data?.permissions?.includes('tasks:write') === true;
   const queryClient = useQueryClient();
+  const session = queryClient.getQueryData<SessionResponse>(['auth', 'session']);
   const [layout, setLayout] = useState<'list' | 'board' | 'calendar'>(initialView);
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState<'' | 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'>('');
@@ -64,9 +68,11 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   });
   const boardQuery = useTaskBoard(filters);
   const moveMutation = useMutation({
-    mutationFn: ({ taskId, statusId, afterTaskId, version }: { taskId: string; statusId: string; afterTaskId: string | null; version: number }) => moveTask(taskId, { statusId, afterTaskId, version }),
-    onSuccess: async () => {
+    networkMode: 'always',
+    mutationFn: ({ taskId, statusId, afterTaskId, version }: { taskId: string; statusId: string; afterTaskId: string | null; version: number }) => saveChange(session!, { taskId, action: 'move', input: { statusId, afterTaskId, version } }),
+    onSuccess: async (result) => {
       setBoardMoveError(false);
+      if (!result) return;
       await queryClient.invalidateQueries({ queryKey: taskKeys.all });
     },
     onError: async () => {

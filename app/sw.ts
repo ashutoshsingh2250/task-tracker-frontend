@@ -1,7 +1,7 @@
 /// <reference lib="esnext" />
 /// <reference lib="webworker" />
 import type { PrecacheEntry, SerwistGlobalConfig, RuntimeCaching } from 'serwist';
-import { Serwist, CacheFirst, CacheableResponsePlugin, ExpirationPlugin, NetworkFirst } from 'serwist';
+import { Serwist, NetworkOnly } from 'serwist';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -11,21 +11,18 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-// API responses are never cached. The navigation shell and versioned static assets may be cached.
-const runtimeCaching: RuntimeCaching[] = [
-  {
-    matcher: ({ request, sameOrigin }) => sameOrigin && request.mode === "navigate" && !new URL(request.url).pathname.startsWith("/api/"),
-    handler: new NetworkFirst({ cacheName: "task-tracker-navigation", networkTimeoutSeconds: 3, plugins: [new CacheableResponsePlugin({ statuses: [200] }), new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 })] }),
-  },
-  {
-    matcher: ({ request, sameOrigin }) => sameOrigin && ["style", "script", "font", "image"].includes(request.destination) && !new URL(request.url).pathname.startsWith("/api/"),
-    handler: new CacheFirst({ cacheName: "task-tracker-static", plugins: [new CacheableResponsePlugin({ statuses: [0, 200] }), new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 })] }),
-  },
-];
+// Only the generic fallback and build assets may persist across sessions.
+const runtimeCaching: RuntimeCaching[] = [{
+  matcher: ({ request, sameOrigin, url }) => sameOrigin && request.mode === 'navigate' && url.pathname === '/today',
+  handler: new NetworkOnly(),
+}];
 
+// Refresh the fallback whenever a build changes the scripts it references.
+const assets = self.__SW_MANIFEST ?? [];
+const revision = JSON.stringify(assets).split('').reduce((hash, ch) => (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0, 0);
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
-  skipWaiting: true,
+  precacheEntries: [...assets, { url: '/offline-today', revision: String(revision) }],
+  // Activate updates after existing tabs close.
   clientsClaim: true,
   runtimeCaching,
   fallbacks: {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AppProviders } from "../components/app-providers";
+import { ServiceWorkerRegistration } from "../components/service-worker-registration";
 import { themeInitScript } from "../lib/theme";
 import "./globals.css";
 
@@ -31,6 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t("name"),
     description: t("description"),
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, statusBarStyle: "default", title: "Task Tracker" },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
   };
 }
 
@@ -48,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-dvh antialiased">
-        <AppProviders locale={locale} messages={messages}>{children}</AppProviders>
+        <AppProviders locale={locale} messages={messages}><ServiceWorkerRegistration />{children}</AppProviders>
       </body>
     </html>
   );

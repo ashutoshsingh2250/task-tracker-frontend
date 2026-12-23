@@ -1,4 +1,9 @@
 {
+  "Install": {
+    "action": "Install Task Tracker",
+    "ios": "To install Task Tracker, tap Share, then Add to Home Screen.",
+    "dismiss": "Not now"
+  },
   "App": {
     "name": "Task Tracker",
     "description": "Attendance and task management"
@@ -269,6 +274,7 @@
     "locationHelp": "Location is requested only when you record a punch. If it cannot be found, check device location services and browser site permissions.",
     "offlineCannotPunch": "Your punch was saved on this phone and will sync when you reconnect.",
     "offlineReady": "You’re offline. Punches will be saved on this phone and sent when you reconnect.",
+    "lastKnownStatus": "Last known attendance",
     "offlineCachedTitle": "Attendance is unavailable offline",
     "offlineCachedBody": "This page is available from the app shell, but current attendance and task data are not cached. Reconnect to refresh your shift status and work list.",
     "offlineNoPending": "No punches are waiting to sync.",
@@ -302,6 +308,10 @@
     "moreTab": "More"
   },
   "Tasks": {
+    "queueCount": "Task changes waiting to sync ({count})",
+    "queueRetry": "Retry sync",
+    "queueReview": "Change could not sync. Review the latest task and reapply your changes.",
+    "queueDiscard": "Discard queued change",
     "open": "open",
     "title": "Tasks",
     "intro": "Work to move forward today",

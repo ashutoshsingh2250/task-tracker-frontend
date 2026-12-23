@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
+  async headers() {
+    return [{ source: '/serwist/sw.js', headers: [{ key: 'Service-Worker-Allowed', value: '/' }] }];
+  },
   async rewrites() {
     return process.env.NODE_ENV === "development"
       ? [{ source: "/api/:path*", destination: "http://127.0.0.1:4000/api/:path*" }]

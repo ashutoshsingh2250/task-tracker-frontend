@@ -1,5 +1,8 @@
 'use client';
 
+import { saveChange } from '../features/tasks/offline';
+import type { SessionResponse } from '../lib/api/generated/types.gen';
+
 import { Button } from './button';
 import { Feedback, PageHeader } from './page-surface';
 
@@ -9,7 +12,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ApiError, apiRequest } from '../lib/api/http';
-import { archiveTask, createTask, fetchTasks, taskKeys, updateTask, useTask, useTaskStatuses } from '../features/tasks/api/tasks';
+import { archiveTask, createTask, fetchTasks, taskKeys, useTask, useTaskStatuses } from '../features/tasks/api/tasks';
 import { StatusMark, PriorityMark } from './status-priority';
 import type { UpdateTaskDto } from '../lib/api/generated/types.gen';
 import { TaskCollaboration } from './task-collaboration';
@@ -25,6 +28,7 @@ export function TaskDetailScreen({ taskId }: { taskId: string }) {
   const t = useTranslations('Tasks');
   const router = useRouter();
   const queryClient = useQueryClient();
+  const session = queryClient.getQueryData<SessionResponse>(['auth', 'session']);
   const taskQuery = useTask(taskId);
   const statusesQuery = useTaskStatuses();
   const [title, setTitle] = useState<string | null>(null);
@@ -51,9 +55,11 @@ export function TaskDetailScreen({ taskId }: { taskId: string }) {
   const task = taskQuery.data;
   const dirty = title !== null || description !== null || priority !== null || assigneeId !== undefined || startAt !== undefined || dueAt !== undefined || recurrenceRule !== undefined;
   const update = useMutation({
-    mutationFn: (overrides: Partial<UpdateTaskDto> = {}) => updateTask(taskId, { version: task!.version, ...(title === null ? {} : { title: title.trim() }), ...(description === null ? {} : { description: description.trim() || null }), ...(priority === null ? {} : { priority }), ...(assigneeId === undefined ? {} : { assigneeId }), ...(startAt === undefined ? {} : { startAt }), ...(dueAt === undefined ? {} : { dueAt }), ...(recurrenceRule === undefined ? {} : { recurrenceRule }), ...overrides }),
+    networkMode: 'always',
+    mutationFn: (overrides: Partial<UpdateTaskDto> = {}) => saveChange(session!, { taskId, action: 'edit', input: { version: task!.version, ...(title === null ? {} : { title: title.trim() }), ...(description === null ? {} : { description: description.trim() || null }), ...(priority === null ? {} : { priority }), ...(assigneeId === undefined ? {} : { assigneeId }), ...(startAt === undefined ? {} : { startAt }), ...(dueAt === undefined ? {} : { dueAt }), ...(recurrenceRule === undefined ? {} : { recurrenceRule }), ...overrides } }),
     onSuccess: async (result) => {
       setProblem('');
+      if (!result) { setNotice(''); return; }
       const warning = result.warnings?.find((item) => item.code === 'open-subtasks');
       setNotice(warning ? `${t('saved')} ${t('openSubtasksWarning', { count: warning.openSubtaskCount })}` : t('saved'));
       setTitle(null); setDescription(null); setPriority(null); setAssigneeId(undefined); setAssigneeSearch(''); setAssigneeSelected(false); setStartAt(undefined); setDueAt(undefined); setRecurrenceRule(undefined);
