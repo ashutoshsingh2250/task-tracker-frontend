@@ -111,8 +111,9 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const [boardColumnOffset, setBoardColumnOffset] = useState(0);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const calendarBounds = useMemo(() => calendarRange(calendarMonth), [calendarMonth]);
-  const filters = useMemo(() => ({ q: query.trim() || undefined, priority: priority || undefined, sort, limit: '50', archived: 'exclude' as const }), [priority, query, sort]);
-  const filtersActive = query.trim().length > 0 || priority !== '' || (layout !== 'calendar' && sort !== '-createdAt');
+  const boardFilters = useMemo(() => ({ q: query.trim() || undefined, priority: priority || undefined, limit: '50', archived: 'exclude' as const }), [priority, query]);
+  const filters = { ...boardFilters, sort };
+  const filtersActive = query.trim().length > 0 || priority !== '' || (layout === 'list' && sort !== '-createdAt');
   const clearFilters = () => { setSelectedDay(null); setQuery(''); setPriority(''); setSort('-createdAt'); };
   const listQuery = useInfiniteQuery({
     queryKey: taskKeys.list(filters),
@@ -120,7 +121,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
-  const boardQuery = useTaskBoard(filters);
+  const boardQuery = useTaskBoard(boardFilters);
   const moveMutation = useMutation({
     networkMode: 'always',
     mutationFn: ({ taskId, statusId, afterTaskId, version }: { taskId: string; statusId: string; afterTaskId: string | null; version: number }) => saveChange(session!, { taskId, action: 'move', input: { statusId, afterTaskId, version } }),
@@ -168,10 +169,10 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
     <div className="task-filters" data-open={filterOpen}>
       <label className="grid gap-1 text-sm">{t('search')}<input placeholder={t('search')} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelectedDay(null); }} className="form-control h-11 w-full" /></label>
       <button type="button" className="filter-toggle" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
-        {t('filtersLabel')}{priority || (layout !== 'calendar' && sort !== '-createdAt') ? ' ✓' : ''}
+        {t('filtersLabel')}{priority || (layout === 'list' && sort !== '-createdAt') ? ' ✓' : ''}
       </button>
       <label className="grid gap-1 text-sm">{t('priority')}<select value={priority} onChange={(event) => { setPriority(event.target.value as typeof priority); setSelectedDay(null); }} className="form-control h-11"><option value="">{t('allPriorities')}</option>{(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const).map((value) => <option key={value} value={value}>{t(`priority_${value}`)}</option>)}</select></label>
-      {layout !== 'calendar' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
+      {layout === 'list' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
       {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
     </div>
     {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
@@ -189,10 +190,11 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
         <span className="sr-only" aria-live="polite">{t('columnPosition', { current: columnIndex + 1, total: boardColumns.length })}</span>
       </div>}
       {boardMoveError && <p role="alert" className="mt-3 border-s-2 border-flagged bg-surface px-4 py-3 text-sm">{t('moveFailed')}</p>}
-      {boardQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : boardQuery.isError ? <ErrorNotice error={boardQuery.error} /> : boardColumns.length === 0 ? <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState>{t('noTasks')}</EmptyState>}</div> : <section data-testid="board-viewport" aria-label={t('board')} className="mt-3 min-w-0 overflow-x-auto pb-3"><div className="flex gap-4">{boardColumns.map((column, index) => <div key={column.status.id} className={`w-full shrink-0 min-[640px]:w-72 ${index === columnIndex ? '' : 'max-[639px]:hidden'}`}><BoardColumn column={column} boardFilters={filters} movePending={moveMutation.isPending} onMove={(task, statusId, afterTaskId) => moveMutation.mutate({ taskId: task.id, statusId, afterTaskId, version: task.version })} onLoadMore={async (statusId, cursor) => {
-        const key = taskKeys.boardColumn(statusId, cursor, '50');
-        const page = await queryClient.fetchQuery({ queryKey: key, queryFn: () => fetchTaskBoardColumn(statusId, { cursor, limit: '50' }) });
-        queryClient.setQueryData(taskKeys.board(filters), (current: BoardResponse | undefined) => current ? ({ ...current, columns: current.columns.map((item) => item.status.id === statusId ? { ...item, items: [...item.items, ...page.items], nextCursor: page.nextCursor } : item) }) : current);
+      {boardQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : boardQuery.isError ? <ErrorNotice error={boardQuery.error} /> : boardColumns.length === 0 ? <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState>{t('noTasks')}</EmptyState>}</div> : <section data-testid="board-viewport" aria-label={t('board')} className="mt-3 min-w-0 overflow-x-auto pb-3"><div className="flex gap-4">{boardColumns.map((column, index) => <div key={column.status.id} className={`w-full shrink-0 min-[640px]:w-72 ${index === columnIndex ? '' : 'max-[639px]:hidden'}`}><BoardColumn column={column} otherColumns={boardColumns} movePending={moveMutation.isPending} onMove={(task, statusId, afterTaskId) => moveMutation.mutate({ taskId: task.id, statusId, afterTaskId, version: task.version })} onLoadMore={async (statusId, cursor) => {
+        const pageFilters = { ...boardFilters, cursor };
+        const key = taskKeys.boardColumn(statusId, pageFilters);
+        const page = await queryClient.fetchQuery({ queryKey: key, queryFn: () => fetchTaskBoardColumn(statusId, pageFilters) });
+        queryClient.setQueryData(taskKeys.board(boardFilters), (current: BoardResponse | undefined) => current ? ({ ...current, columns: current.columns.map((item) => item.status.id === statusId ? { ...item, items: [...item.items, ...page.items], nextCursor: page.nextCursor } : item) }) : current);
       }} /></div>)}</div></section>}
     </>}
     {layout === 'calendar' && <section aria-label={t('calendar')} className="task-calendar">
@@ -281,13 +283,12 @@ function agendaGroups(tasks: TaskSummaryResponse[], undatedLabel: string, format
   return groups;
 }
 
-function BoardColumn({ column, boardFilters, movePending, onMove, onLoadMore }: { column: BoardColumnResponse; boardFilters: Record<string, string | undefined>; movePending: boolean; onMove: (task: TaskSummaryResponse, statusId: string, afterTaskId: string | null) => void; onLoadMore: (statusId: string, cursor: string) => Promise<void> }) {
+function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: { column: BoardColumnResponse; otherColumns: BoardColumnResponse[]; movePending: boolean; onMove: (task: TaskSummaryResponse, statusId: string, afterTaskId: string | null) => void; onLoadMore: (statusId: string, cursor: string) => Promise<void> }) {
   const taskLink = useTaskLink();
   const t = useTranslations('Tasks');
   const format = useFormatter();
   const [loadingMore, setLoadingMore] = useState(false);
   const [problem, setProblem] = useState(false);
-  const otherColumns = (useTaskBoard(boardFilters).data?.columns ?? []).filter((item) => item.status.active);
   const statuses = otherColumns.map((item) => item.status);
   const moveTaskFromColumn = (task: TaskSummaryResponse, value: string) => {
     const [statusId, afterTaskId] = value.split('|');

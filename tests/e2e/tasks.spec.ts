@@ -100,6 +100,8 @@ test('task board supports keyboard moves and column pagination', async ({ page }
   await page.unroute('**/api/v1/tasks/board**');
   let boardReads = 0;
   await page.route('**/api/v1/tasks/board**', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('sort')) return route.fulfill({ status: 400, json: { title: 'Unsupported board sort' } });
     boardReads += 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ columns: [
       { status: { id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [task], nextCursor: 'next-column-page' },
@@ -113,7 +115,13 @@ test('task board supports keyboard moves and column pagination', async ({ page }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...task, status: { id: 'status-progress', name: 'In progress', category: 'IN_PROGRESS' }, version: 2 }) });
   });
   await page.goto('/tasks/board');
+  await expect(page.getByLabel('Sort', { exact: true })).toHaveCount(0);
+  const filtered = page.waitForResponse((response) => response.url().includes('/tasks/board?') && new URL(response.url()).searchParams.get('q') === 'Inspect');
+  await page.getByLabel('Search tasks').fill('Inspect');
+  await filtered;
+  const more = page.waitForRequest('**/tasks/board/status-todo?**');
   await page.getByRole('button', { name: 'Load more tasks' }).click();
+  expect(new URL((await more).url()).searchParams.get('q')).toBe('Inspect');
   await expect(page.getByRole('link', { name: 'Second task' })).toBeAttached();
   await page.getByLabel('Move task: Inspect the packing line').selectOption('status-progress|');
   await expect.poll(() => moveBody).toMatchObject({ statusId: 'status-progress', afterTaskId: null, version: 1 });
@@ -218,6 +226,8 @@ test('task board reports stale move failures and refreshes board data', async ({
   let boardReads = 0;
   await page.unroute('**/api/v1/tasks/board**');
   await page.route('**/api/v1/tasks/board**', async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('sort')) return route.fulfill({ status: 400, json: { title: 'Unsupported board sort' } });
     boardReads += 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ columns: [
       { status: { id: 'status-todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' }, items: [task], nextCursor: null },

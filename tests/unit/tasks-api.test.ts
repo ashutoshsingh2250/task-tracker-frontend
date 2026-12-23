@@ -13,7 +13,7 @@ describe('task API reads', () => {
     expect(taskKeys.list({ q: 'open' })).not.toEqual(taskKeys.list({ q: 'closed' }));
     expect(taskKeys.detail('task-1')).not.toEqual(taskKeys.detail('task-2'));
     expect(taskKeys.board()).not.toEqual(taskKeys.calendar({ dueFrom: '2026-12-01' }));
-    expect(taskKeys.boardColumn('todo', 'cursor-a', '50')).not.toEqual(taskKeys.boardColumn('todo', 'cursor-b', '50'));
+    expect(taskKeys.boardColumn('todo', { cursor: 'cursor-a', limit: '50' })).not.toEqual(taskKeys.boardColumn('todo', { cursor: 'cursor-b', limit: '50' }));
     expect(taskKeys.activity('task-1')).not.toEqual(taskKeys.watchers('task-1'));
   });
 
@@ -53,8 +53,8 @@ describe('task API reads', () => {
 
   it('loads board columns with cursor filters and active statuses', async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200 }));
-    await fetchTaskBoardColumn('status-1', { cursor: 'next page', limit: '25' });
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/tasks/board/status-1?cursor=next+page&limit=25', expect.any(Object));
+    await fetchTaskBoardColumn('status-1', { cursor: 'next page', limit: '25', priority: 'HIGH', q: 'safety' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/tasks/board/status-1?cursor=next+page&limit=25&priority=HIGH&q=safety', expect.any(Object));
 
     fetchMock.mockResolvedValueOnce(new Response('[]', { status: 200 }));
     await fetchTaskStatuses();

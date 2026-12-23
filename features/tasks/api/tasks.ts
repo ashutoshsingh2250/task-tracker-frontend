@@ -13,6 +13,8 @@ import type {
   TaskResponse,
   TaskStatusResponse,
   TaskWatcherPageResponse,
+  TasksControllerBoardData,
+  TasksControllerBoardColumnData,
   TasksControllerListData,
   UpdateTaskStatusDto,
   UpdateTaskDto,
@@ -26,8 +28,8 @@ export const taskKeys = {
   list: (filters: TasksControllerListData['query']) => [...taskKeys.lists(), filters] as const,
   mine: (filters: TasksControllerListData['query']) => [...taskKeys.all, 'mine', filters] as const,
   detail: (taskId: string) => [...taskKeys.all, 'detail', taskId] as const,
-  board: (filters: Partial<TaskFilters> = {}) => [...taskKeys.all, 'board', filters] as const,
-  boardColumn: (statusId: string, cursor?: string | null, limit?: string) => [...taskKeys.all, 'board-column', statusId, { cursor, limit }] as const,
+  board: (filters: BoardFilters = {}) => [...taskKeys.all, 'board', filters] as const,
+  boardColumn: (statusId: string, filters: ColumnFilters) => [...taskKeys.all, 'board-column', statusId, filters] as const,
   statuses: (includeInactive = false) => [...taskKeys.all, 'statuses', ...(includeInactive ? ['all'] : [])] as const,
   calendar: (filters: TasksControllerListData['query']) => [...taskKeys.all, 'calendar', filters] as const,
   activity: (taskId: string) => [...taskKeys.all, 'activity', taskId] as const,
@@ -35,6 +37,8 @@ export const taskKeys = {
   comments: (taskId: string) => [...taskKeys.all, 'comments', taskId] as const,
 };
 
+type BoardFilters = NonNullable<TasksControllerBoardData['query']> & { sort?: never };
+type ColumnFilters = NonNullable<TasksControllerBoardColumnData['query']> & { sort?: never };
 type TaskFilters = NonNullable<TasksControllerListData['query']>;
 
 function queryString(filters: Record<string, string | undefined>) {
@@ -57,16 +61,12 @@ export async function fetchTask(taskId: string): Promise<TaskResponse> {
   return apiRequest<TaskResponse>(`/api/v1/tasks/${encodeURIComponent(taskId)}`);
 }
 
-export async function fetchTaskBoard(filters: Partial<TaskFilters> = {}): Promise<BoardResponse> {
+export async function fetchTaskBoard(filters: BoardFilters = {}): Promise<BoardResponse> {
   return apiRequest<BoardResponse>(`/api/v1/tasks/board${queryString(filters)}` as `/api/v1/${string}`);
 }
 
-export async function fetchTaskBoardColumn(statusId: string, filters: { cursor?: string; limit?: string } = {}): Promise<TaskPageResponse> {
-  const params = new URLSearchParams();
-  if (filters.cursor) params.set('cursor', filters.cursor);
-  if (filters.limit) params.set('limit', filters.limit);
-  const suffix = params.size ? `?${params.toString()}` : '';
-  return apiRequest<TaskPageResponse>(`/api/v1/tasks/board/${encodeURIComponent(statusId)}${suffix}`);
+export async function fetchTaskBoardColumn(statusId: string, filters: ColumnFilters = {}): Promise<TaskPageResponse> {
+  return apiRequest<TaskPageResponse>(`/api/v1/tasks/board/${encodeURIComponent(statusId)}${queryString(filters)}`);
 }
 
 export async function fetchTaskStatuses(includeInactive = false): Promise<TaskStatusResponse[]> {
@@ -144,12 +144,12 @@ export function useMyTasks(filters: TaskFilters = {}) {
   return useQuery({ queryKey: taskKeys.mine(filters), queryFn: () => fetchMyTasks(filters) });
 }
 
-export function useTaskBoard(filters: Partial<TaskFilters> = {}) {
+export function useTaskBoard(filters: BoardFilters = {}) {
   return useQuery({ queryKey: taskKeys.board(filters), queryFn: () => fetchTaskBoard(filters) });
 }
 
-export function useTaskBoardColumn(statusId: string, filters: { cursor?: string; limit?: string } = {}) {
-  return useQuery({ queryKey: taskKeys.boardColumn(statusId, filters.cursor, filters.limit), queryFn: () => fetchTaskBoardColumn(statusId, filters), enabled: Boolean(statusId) });
+export function useTaskBoardColumn(statusId: string, filters: ColumnFilters = {}) {
+  return useQuery({ queryKey: taskKeys.boardColumn(statusId, filters), queryFn: () => fetchTaskBoardColumn(statusId, filters), enabled: Boolean(statusId) });
 }
 
 export function useTaskStatuses() {
