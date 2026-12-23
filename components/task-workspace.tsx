@@ -22,6 +22,54 @@ function dueLabel(dueAt: string | null, format: ReturnType<typeof useFormatter>,
   return format.dateTime(new Date(dueAt), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function groupSeries(items: TaskSummaryResponse[]) {
+  const groups = new Map<string, TaskSummaryResponse[]>();
+  for (const task of items) {
+    const key = task.recurrenceSourceId ?? task.id;
+    const group = groups.get(key);
+    if (group) group.push(task);
+    else groups.set(key, [task]);
+  }
+  return [...groups.entries()];
+}
+
+function SeriesRow({ items, partial }: { items: TaskSummaryResponse[]; partial: boolean }) {
+  const t = useTranslations('Tasks');
+  const format = useFormatter();
+  const master = items.find((item) => item.recurrenceRule);
+  const parts = new Map((master?.recurrenceRule ?? '').replace(/^RRULE:/i, '').toUpperCase().split(';').map((pair) => {
+    const [key, value] = pair.split('=');
+    return [key, value] as const;
+  }));
+  const count = Number(parts.get('INTERVAL') ?? 1);
+  const frequency = parts.get('FREQ');
+  const cadence = frequency === 'WEEKLY' ? t('repeatWeekly', { count }) : frequency === 'MONTHLY' ? t('repeatMonthly', { count })
+    : frequency === 'DAILY' ? t('repeatDaily', { count }) : t('recurringTask');
+  const weekdays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  const days = parts.get('BYDAY')?.split(',').map((day) =>
+    format.dateTime(new Date(Date.UTC(2024, 0, 1 + weekdays.indexOf(day))), { weekday: 'short', timeZone: 'UTC' }),
+  ).join(', ') ?? parts.get('BYMONTHDAY');
+  const deadline = (task: TaskSummaryResponse) => task.dueAt ? Date.parse(task.dueAt) : Infinity;
+  const ordered = [...items].sort((a, b) => deadline(a) - deadline(b));
+  const open = ordered.filter((task) => task.status.category !== 'DONE');
+  const next = open.find((task) => !task.overdue && task.dueAt) ?? open[0];
+  const late = open.filter((task) => task.overdue).length;
+  return <li className="border-b border-rule">
+    <details>
+      <summary className="cursor-pointer px-2 py-3 text-sm hover:bg-surface">
+        <strong className="break-words">{master?.title ?? items[0].title}</strong>
+        <span className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 ps-4 text-ink-muted">
+          <span>{cadence}{days && ', ' + days}, {t(partial ? 'loadedSeries' : 'seriesCount', { count: items.length })}</span>
+          {late > 0 && <span className="text-flagged">{t('overdue')} ({late})</span>}
+          <span className="tabular-nums">{!next ? t('allFinished') : !next.dueAt ? t('noDueDate') :
+            t(next.overdue ? 'lastDue' : 'nextDue', { date: dueLabel(next.dueAt, format, '') })}</span>
+        </span>
+      </summary>
+      <ul className="border-s-2 border-ink ps-2">{ordered.map((task) => <TaskLink key={task.id} task={task} columns />)}</ul>
+    </details>
+  </li>;
+}
+
 function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; columns?: boolean }) {
   const taskLink = useTaskLink();
   const t = useTranslations('Tasks');
@@ -126,7 +174,11 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
       {layout !== 'calendar' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
       {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
     </div>
-    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{listItems.map((task) => <TaskLink key={task.id} task={task} columns />)}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
+    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
+      items.length === 1 && !items[0].recurrenceRule && !items[0].recurrenceSourceId
+        ? <TaskLink key={id} task={items[0]} columns />
+        : <SeriesRow key={id} items={items} partial={listQuery.hasNextPage} />,
+    )}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
     {layout === 'board' && <>
       {boardColumns.length > 1 && <div className="board-jump mt-4 flex items-center justify-between gap-2 min-[640px]:hidden">
         <Button aria-label={t('previousColumn')} onClick={() => setBoardColumnOffset(Math.max(0, columnIndex - 1))} disabled={columnIndex === 0}>‹</Button>

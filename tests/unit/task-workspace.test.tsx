@@ -49,6 +49,29 @@ describe('TaskWorkspace list', () => {
     expect(await screen.findByText('No tasks yet.')).toBeVisible();
   });
 
+  it('groups by series across pages, keeps same-title tasks separate and opens each occurrence', async () => {
+    const user = userEvent.setup();
+    const master = { ...task, title: 'Inspection', recurrenceRule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR' };
+    const child = { ...task, title: 'Inspection', id: 'second', recurrenceSourceId: master.id, overdue: false, dueAt: '2026-12-16T10:00:00Z' };
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) return response(profile);
+      if (url.includes('/tasks/board')) return response({ columns: [] });
+      if (url.includes('cursor=page2')) return response({ items: [master], nextCursor: null });
+      return response({ items: [child, { ...task, id: 'other', title: 'Inspection' }], nextCursor: 'page2' });
+    });
+    renderList();
+    await user.click(await screen.findByRole('button', { name: 'Load more tasks' }));
+    const summary = await screen.findByText(/Every week, Mon, Wed, Fri, 2 occurrences/);
+    expect(summary.closest('summary')).toHaveTextContent(/Next due .*16/);
+    expect(summary.closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('Inspection', { selector: 'strong' })).toBeVisible();
+    await user.click(summary);
+    expect(summary.closest('details')).toHaveAttribute('open');
+    const links = screen.getAllByRole('link', { name: 'Inspection' });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/tasks/task-1', '/tasks/second', '/tasks/other']);
+  });
+
   it('shows a wrapped title with status, priority text, and an overdue mark', async () => {
     fetchMock.mockImplementation((input) => {
       const url = String(input);

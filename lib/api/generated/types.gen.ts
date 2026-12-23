@@ -463,6 +463,13 @@ export type TodayTask = {
     priority: string;
 };
 
+export type TodayStartingTask = {
+    id: string;
+    title: string;
+    startAt: string;
+    priority: string;
+};
+
 export type TodayLeave = {
     type: string;
     balance: number;
@@ -481,6 +488,10 @@ export type TodayResponse = {
     punchSession: TodayPunchSession;
     flaggedCount: number;
     dueTasks: Array<TodayTask>;
+    /**
+     * Open tasks starting today without a deadline due today or earlier.
+     */
+    startingTasks?: Array<TodayStartingTask>;
     leave: Array<TodayLeave>;
 };
 

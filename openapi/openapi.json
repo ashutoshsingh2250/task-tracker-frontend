@@ -8987,6 +8987,30 @@
           "priority"
         ]
       },
+      "TodayStartingTask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "startAt",
+          "priority"
+        ]
+      },
       "TodayLeave": {
         "type": "object",
         "properties": {
@@ -9046,6 +9070,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TodayTask"
+            }
+          },
+          "startingTasks": {
+            "description": "Open tasks starting today without a deadline due today or earlier.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodayStartingTask"
             }
           },
           "leave": {

@@ -367,7 +367,7 @@ export function TodayScreen() {
           {data.flaggedCount > 0 && <p className="mt-4 text-sm text-flagged">{t('flaggedCount', { count: data.flaggedCount })}</p>}
         </section>
         <section className="min-w-0" aria-labelledby="tasks-heading">
-          <TodayWork key={owner} owner={owner} tasks={data.dueTasks} schedule={scheduleQuery.data} asOf={data.asOf} time={time} />
+          <TodayWork key={owner} owner={owner} tasks={data.dueTasks} starting={data.startingTasks} timezone={timezone ?? undefined} schedule={scheduleQuery.data} asOf={data.asOf} time={time} />
           <div className="mt-8 flex items-center justify-between gap-3 border-b border-rule">
           <h2 className="section-title">{t('leave')}</h2>
           <Link href="/leave" className="shell-action inline-flex items-center">{t('viewLeave')}</Link>

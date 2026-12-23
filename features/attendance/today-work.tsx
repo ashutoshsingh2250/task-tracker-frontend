@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useTaskLink } from '../../components/task-popup';
 import { useAuthMe } from '../../components/use-auth-me';
-import type { MyScheduleResponse, TaskSummaryResponse, TodayTask } from '../../lib/api/generated/types.gen';
+import type { MyScheduleResponse, TaskSummaryResponse, TodayStartingTask, TodayTask } from '../../lib/api/generated/types.gen';
 import { fetchMyTasks, taskKeys, fetchTaskStatuses } from '../tasks/api/tasks';
 import { saveChange } from '../tasks/offline';
 import { ApiError } from '../../lib/api/http';
@@ -16,12 +16,15 @@ import { deadlinePosition } from './timeline';
 type Props = {
   owner?: string;
   tasks: TodayTask[];
+  starting?: TodayStartingTask[];
+  timezone?: string;
   schedule?: MyScheduleResponse;
   asOf: string;
   time: (value: string) => string;
 };
 
-export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
+export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asOf, time }: Props) {
+  const format = useFormatter();
   const t = useTranslations('Today');
   const taskText = useTranslations('Tasks');
   const profile = useAuthMe();
@@ -29,7 +32,7 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
   const client = useQueryClient();
   const session = client.getQueryData<SessionResponse>(['auth', 'session']);
   const canEdit = Boolean(session && profile.data?.permissions?.includes('tasks:write'));
-  const options = useQuery({ queryKey: taskKeys.statuses(), queryFn: () => fetchTaskStatuses(), enabled: canEdit && tasks.length > 0 });
+  const options = useQuery({ queryKey: taskKeys.statuses(), queryFn: () => fetchTaskStatuses(), enabled: canEdit && tasks.length + starting.length > 0 });
   const [notice, setNotice] = useState('');
   const update = useMutation({
     networkMode: 'always',
@@ -71,10 +74,14 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
     }
   }
 
-  const ordered = [...tasks].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
-  const filters = { dueFrom: ordered[0]?.dueAt, dueTo: ordered.at(-1)?.dueAt, limit: '100' };
+  const ordered = [
+    ...tasks.map((task) => ({ ...task, at: task.dueAt, starts: false })),
+    ...starting.map((task) => ({ ...task, at: task.startAt, starts: true })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  // Start-only tasks can have a later deadline or none at all.
+  const filters = starting.length ? { limit: '100' } : { dueFrom: ordered[0]?.at, dueTo: ordered.at(-1)?.at, limit: '100' };
   const statuses = useQuery({
-    queryKey: [...taskKeys.mine(filters), 'today', owner],
+    queryKey: [...taskKeys.mine(filters), 'today', owner, ordered.map((task) => task.id)],
     enabled: Boolean(owner && ordered.length),
     retry: false,
     queryFn: async () => {
@@ -89,25 +96,31 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
       return found;
     },
   });
-  const rows = ordered.map((task) => {
+  const entries = ordered.map((task) => {
     const record = statuses.data?.get(task.id);
     const status = record?.status;
     const lane = !status ? 'unknownStatus' : status.category === 'REVIEW' ? 'reviewLane' : status.category === 'DONE' ? 'finished' : 'mine';
-    const position = schedule && deadlinePosition(schedule, task.dueAt);
+    const position = schedule && deadlinePosition(schedule, task.at);
     return { ...task, record, status, lane, position };
   });
+  const overdue = entries.filter((task) => !task.starts && Date.parse(task.at) < Date.parse(asOf));
+  const starts = entries.filter((task) => task.starts);
+  const rows = entries.filter((task) => !task.starts && Date.parse(task.at) >= Date.parse(asOf));
   const lanes = (['mine', 'reviewLane', 'finished', 'unknownStatus'] as const)
     .filter((lane) => lane !== 'unknownStatus' || rows.some((row) => row.lane === lane));
   const snapshot = schedule && deadlinePosition(schedule, asOf);
   function entry(row: typeof rows[number]) {
     const record = row.record;
+    const late = !row.starts && Date.parse(row.at) < Date.parse(asOf);
     const priority = record?.priority ?? row.priority;
     const priorityText = priority === 'HIGH' || priority === 'URGENT' || priority === 'MEDIUM' || priority === 'LOW' ? taskText(`priority_${priority}`) : priority;
     return <article key={row.id} className="work-entry" data-active={row.status?.category === 'IN_PROGRESS'}>
       <div className="work-meta">
         {layout === 'desk' && <small>{priorityText}</small>}
-        <time dateTime={row.dueAt}>{layout === 'desk' ? t('dueTime', { time: time(row.dueAt) }) : time(row.dueAt)}
-          {layout === 'ruler' && row.position === null && <small className="block">{t('outsideShift')}</small>}
+        <time dateTime={row.at}>
+          {late && <small className="block text-flagged">{format.dateTime(new Date(row.at), { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</small>}
+          {layout === 'desk' && !row.starts ? t('dueTime', { time: time(row.at) }) : time(row.at)}
+          {layout === 'ruler' && !late && row.position === null && <small className="block">{t('outsideShift')}</small>}
         </time>
       </div>
       <Link {...taskLink(row.id)}><strong>{row.title}</strong></Link>
@@ -148,7 +161,12 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
       </select>}
     </div>}
     {notice && <p className="mb-3" role={update.isError ? 'alert' : 'status'}>{notice}</p>}
-    {!rows.length ? <p>{t('noTasks')}</p> : layout === 'desk' ?
+    {overdue.length > 0 && <section className="work-ruler mb-6">
+      <h3 className="section-title mb-2 text-flagged">{taskText('overdue')}</h3>
+      {overdue.map(entry)}
+    </section>}
+    {!entries.length && <p>{t('noTasks')}</p>}
+    {rows.length > 0 && layout === 'desk' ?
       <div className="work-lanes">
         {lanes.map((lane) => {
           const items = rows.filter((item) => item.lane === lane);
@@ -159,7 +177,7 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
             {items.map(entry)}
           </section>;
         })}
-      </div> :
+      </div> : rows.length > 0 && layout === 'ruler' &&
       <div className="work-ruler">
         {schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
           <div className="flex flex-wrap justify-between gap-2"><strong>{t('deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
@@ -170,8 +188,12 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
           </div>
           <div className="flex justify-between font-mono"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>
         </div>}
-        <h3 className="section-title my-4">{t('dueToday')}</h3>
+        {rows.length > 0 && <h3 className="section-title my-4">{t('dueToday')}</h3>}
         {rows.map(entry)}
       </div>}
+    {starts.length > 0 && <section className="work-ruler mt-6">
+      <h3 className="section-title mb-2">{t('startsToday')}</h3>
+      {starts.map(entry)}
+    </section>}
   </>;
 }

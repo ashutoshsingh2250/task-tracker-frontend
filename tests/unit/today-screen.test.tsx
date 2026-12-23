@@ -89,6 +89,29 @@ describe('TodayScreen', () => {
     await waitFor(() => expect(screen.getByText('Check loading bay').closest('section')).toHaveTextContent('Finished'));
   });
 
+  it('separates overdue work and starts from later deadlines in both layouts', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/reports/today')) return response({
+        ...today,
+        dueTasks: [...today.dueTasks, { id: 'late', title: 'Late task', dueAt: '2026-12-12T10:00:00Z', priority: 'LOW' }],
+        startingTasks: [{ id: 'start', title: 'Begin inspection', startAt: '2026-12-13T10:00:00Z', priority: 'HIGH' }],
+      });
+      if (url.includes('/tasks/mine')) return response({ items: [], nextCursor: null });
+      if (url.includes('/attendance/me/schedule')) return response(schedule);
+      if (url.includes('/leave/balances/mine')) return response(leave);
+      return response(context);
+    });
+    renderToday(true);
+    for (const name of ['Handoff desk', 'Shift ruler']) {
+      fireEvent.click(await screen.findByRole('button', { name }));
+      expect(screen.getByText('Late task').closest('section')).toHaveTextContent('Overdue');
+      expect(screen.getByText('Begin inspection').closest('section')).toHaveTextContent('Starts today');
+      expect(screen.getByText('Check loading bay')).toBeVisible();
+    }
+    localStorage.removeItem('task-tracker.today.layout/tenant/user');
+  });
+
   it('uses real review status and restores the per-user deadline view', async () => {
     fetchMock.mockImplementation((input) => {
       const url = String(input);
