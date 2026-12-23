@@ -65,11 +65,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <DestinationNav idPrefix="rail" groups={groups} pathname={pathname} compact={mode === 'compact'} tone="rail" />
       </aside>
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${railPad}`}>
-        <header className="shrink-0 border-b border-rule bg-surface">
-          <div className="app-frame flex h-16 items-center gap-3">
+        <header className="shrink-0 border-b border-rule bg-navigation text-navigation-text">
+          <div className="workspace-bar app-frame flex h-16 items-center gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /></Link>
-              <p title={data?.tenantName} className="truncate text-sm font-semibold text-ink">{data?.tenantName || app('name')}</p>
+              <p title={data?.tenantName} className="truncate text-sm font-semibold text-navigation-text">{data?.tenantName || app('name')}</p>
               <button type="button" className="ms-auto hidden h-11 shrink-0 items-center rounded-control px-3 text-sm font-semibold min-[640px]:inline-flex min-[1024px]:hidden" onClick={() => setDrawer(true)}>{t('openNavigation')}</button>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <nav className="app-tabs z-20 flex shrink-0 border-t border-rule bg-surface min-[640px]:hidden" aria-label={t('primary')}>
+      <nav className="app-tabs handoff-tabs z-20 flex shrink-0 border-t border-rule bg-surface min-[640px]:hidden" aria-label={t('primary')}>
         <ul className="grid min-h-14 w-full grid-cols-4">
           {groups[0]?.items.filter((item) => item.href !== '/timesheets').map((item) => (
             <li key={item.href}><PhoneLink href={item.href} active={matchesDestination(pathname, item.href)} icon={item.key}>{t(item.key)}</PhoneLink></li>
@@ -200,6 +200,7 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
       <label className={compact ? 'sr-only' : `block text-meta font-semibold ${tone === 'rail' ? 'text-navigation-text' : 'text-ink'}`}>
         {t('findDestination')}
         <input
+          placeholder={t('findDestination')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -221,7 +222,7 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
               return (
                 <li key={item.href}>
                   <Link href={item.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm font-semibold ${tone === 'rail' ? `text-navigation-text ${active ? 'bg-navigation-selected' : 'hover:bg-navigation-selected'}` : `text-ink ${active ? 'bg-primary-subtle' : 'hover:bg-paper'}`} ${compact ? 'justify-center' : ''}`}>
-                    {active && <span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-full bg-primary" />}
+                    {active && <span aria-hidden="true" className="h-4 w-1 shrink-0 bg-current min-[1024px]:hidden" />}
                     <DestinationIcon name={item.key} />
                     <span className={compact ? 'sr-only' : 'truncate'}>{t(item.key)}</span>
                   </Link>

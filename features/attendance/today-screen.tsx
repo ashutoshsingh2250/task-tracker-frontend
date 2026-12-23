@@ -12,6 +12,7 @@ import { SlideTrack } from '../../components/slide-track';
 import { ApiError, apiRequest } from '../../lib/api/http';
 import type { AttendanceDayResponse, MyContextResponse, MyScheduleResponse, OfflinePunchDto, OfflineSyncResponse, PunchResultResponse, SelfieUploadResponse, SessionResponse, TodayResponse } from '../../lib/api/generated/types.gen';
 import { listQueuedPunches, queueCapture, removeQueuedPunches, SNAPSHOT_KEY, type AttendanceSnapshot } from '../../lib/offline-punch-queue';
+import { TodayWork } from './today-work';
 import { AttendanceTimeline } from './attendance-timeline';
 import { collectPosition } from './collect-position';
 import { SelfieCapture } from './selfie-capture';
@@ -317,14 +318,14 @@ export function TodayScreen() {
   return (
     <div>
       <PageHeader title={t('title')} description={context.site?.name ? `${dateLabel}, ${context.site.name}` : dateLabel} />
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="attendance-heading" className="min-w-0">
+      <div className="mt-4 grid gap-5">
+        <section aria-labelledby="attendance-heading" className="shift-summary min-w-0">
           <div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3"><h2 id="attendance-heading" className="section-title">{t('attendance')}</h2><span className="text-sm tabular-nums text-ink-muted">{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</span></div>
-          <div className="py-5">
+          <div className="flex items-baseline gap-3 py-2">
             {sessionTime
-              ? <p className="font-display text-[3rem] font-bold leading-none tabular-nums tracking-display lg:text-[3.5rem]">{time(sessionTime)}</p>
+              ? <p className="font-display text-2xl font-bold tabular-nums">{time(sessionTime)}</p>
               : null}
-            <p className={data.punchState?.firstIn ? 'mt-3 text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
+            <p className={data.punchState?.firstIn ? 'text-sm font-semibold text-ink' : 'font-display text-2xl font-semibold'}>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</p>
           </div>
           {scheduleQuery.isPending ? <Feedback>{t('loadingSchedule')}</Feedback> : scheduleQuery.isError ? <Feedback tone="error">{t('scheduleUnavailable')}</Feedback> : scheduleQuery.data && <AttendanceTimeline schedule={scheduleQuery.data} />}
           <SlideTrack accessibleLabel={t(nextAction === 'IN' ? 'sliderIn' : 'sliderOut')} key={punchGeneration} busyLabel={t(nextAction === 'IN' ? 'checkingIn' : 'checkingOut')} busy={punchMutation.isPending} disabled={Boolean(review)} label={t(nextAction === 'IN' ? 'slideToCheckIn' : 'slideToCheckOut')} handleLabel={t(nextAction === 'IN' ? 'handleIn' : 'handleOut')} onComplete={() => startPunch(nextAction)} />
@@ -348,7 +349,9 @@ export function TodayScreen() {
           {pendingCount > 0 && isOnline && !syncing && <Button onClick={() => void syncQueue()} className="mt-3">{t('syncNow')}</Button>}
           {data.flaggedCount > 0 && <p className="mt-4 text-sm text-flagged">{t('flaggedCount', { count: data.flaggedCount })}</p>}
         </section>
-        <section aria-labelledby="tasks-heading" className="min-w-0"><h2 id="tasks-heading" className="border-b border-rule pb-3 section-title">{t('tasks')}</h2>{data.dueTasks.length ? <ul className="divide-y divide-rule">{data.dueTasks.map((task) => <li key={task.id} className="flex min-h-14 items-center justify-between gap-4 py-3"><Link href={`/tasks/${encodeURIComponent(task.id)}`} className="min-w-0 break-words text-sm font-medium underline-offset-4 hover:underline">{task.title}</Link><span className="shrink-0 text-sm tabular-nums text-ink-muted">{time(task.dueAt)}</span></li>)}</ul> : <p className="py-4 text-sm text-ink-muted">{t('noTasks')}</p>}<div className="mt-8 flex items-center justify-between gap-3 border-b border-rule">
+        <section className="min-w-0" aria-labelledby="tasks-heading">
+          <TodayWork key={owner} owner={owner} tasks={data.dueTasks} schedule={scheduleQuery.data} asOf={data.asOf} time={time} />
+          <div className="mt-8 flex items-center justify-between gap-3 border-b border-rule">
           <h2 className="section-title">{t('leave')}</h2>
           <Link href="/leave" className="shell-action inline-flex items-center">{t('viewLeave')}</Link>
         </div>

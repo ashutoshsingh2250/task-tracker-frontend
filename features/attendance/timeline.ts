@@ -67,3 +67,10 @@ export function timelineShiftBand(schedule: MyScheduleResponse) {
     width: `${(scale.duration / total) * 100}%`,
   };
 }
+
+export function deadlinePosition(schedule: MyScheduleResponse, timestamp: string) {
+  const { start, duration } = scaleFor(schedule);
+  const local = localParts(timestamp, schedule.timezone);
+  const elapsed = daysBetween(schedule.workDate, local.date) * 1440 + local.minute - start;
+  return elapsed < 0 || elapsed > duration ? null : elapsed * 100 / duration;
+}

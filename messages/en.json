@@ -214,6 +214,16 @@
     "connectionError": "The service could not be reached. Check your connection and try again."
   },
   "Today": {
+    "waitingSync": "Saved on this device. Waiting to sync.",
+    "desk": "Handoff desk",
+    "ruler": "Shift ruler",
+    "mine": "With you",
+    "reviewLane": "Awaiting review",
+    "finished": "Finished",
+    "unknownStatus": "Status unavailable",
+    "snapshot": "Updated at {time}",
+    "deadlines": "Task deadlines",
+    "outsideShift": "Outside shift",
     "checkingIn": "Checking in…",
     "checkingOut": "Checking out…",
     "sliderIn": "Check in",

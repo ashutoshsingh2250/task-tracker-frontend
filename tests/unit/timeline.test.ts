@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyScheduleResponse } from '../../lib/api/generated/types.gen';
-import { timelinePunches, timelineShiftBand } from '../../features/attendance/timeline';
+import { deadlinePosition, timelinePunches, timelineShiftBand } from '../../features/attendance/timeline';
 
 const schedule: MyScheduleResponse = {
   workDate: '2026-12-14', timezone: 'UTC',
@@ -14,6 +14,11 @@ const schedule: MyScheduleResponse = {
 };
 
 describe('attendance timeline', () => {
+  it('places deadlines across midnight without moving outside deadlines onto the shift', () => {
+    expect(deadlinePosition(schedule, '2026-12-15T02:00:00Z')).toBe(50);
+    expect(deadlinePosition(schedule, '2026-12-15T07:00:00Z')).toBeNull();
+  });
+
   it('positions overnight punches along one shift window and identifies late and flagged punches', () => {
     const markers = timelinePunches(schedule);
     expect(markers.map(({ position }) => position)).toEqual([expect.any(Number), expect.any(Number), expect.any(Number)]);

@@ -60,6 +60,49 @@ function setTestProperty(target: object, key: PropertyKey, value: unknown) {
 describe('TodayScreen', () => {
   beforeEach(() => fetchMock.mockReset());
 
+  it('submits the current version when changing a handoff status', async () => {
+    const review = { id: 'qa', category: 'REVIEW', name: 'Review' };
+    const done = { id: 'done', category: 'DONE', name: 'Complete' };
+    let sent: unknown;
+    fetchMock.mockImplementation((input, init) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) return response({ permissions: ['tasks:write'] });
+      if (url.includes('/reports/today')) return response(today);
+      if (url.includes('/task-statuses')) return response([review, done]);
+      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'task-1', version: 7, status: sent ? done : review }], nextCursor: null });
+      if (init?.method === 'PATCH') {
+        sent = JSON.parse(String(init.body));
+        return response({ warnings: [] });
+      }
+      if (url.includes('/attendance/me/schedule')) return response(schedule);
+      if (url.includes('/leave/balances/mine')) return response(leave);
+      return response(context);
+    });
+    renderToday(true);
+    fireEvent.change(await screen.findByRole('combobox', { name: /Check loading bay/ }), { target: { value: 'done' } });
+    await waitFor(() => expect(sent).toEqual({ statusId: 'done', version: 7 }));
+    await waitFor(() => expect(screen.getByText('Check loading bay').closest('section')).toHaveTextContent('Finished'));
+  });
+
+  it('uses real review status and restores the per-user deadline view', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('/reports/today')) return response(today);
+      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'task-1', status: { category: 'REVIEW', name: 'QA review' } }], nextCursor: null });
+      if (url.includes('/attendance/me/schedule')) return response(schedule);
+      if (url.includes('/leave/balances/mine')) return response(leave);
+      return response(context);
+    });
+    const view = renderToday(true);
+    expect((await screen.findByText('QA review')).closest('section')).toHaveTextContent('Awaiting review');
+    fireEvent.click(screen.getByRole('button', { name: 'Shift ruler' }));
+    expect(screen.getByText('Task deadlines')).toBeVisible();
+    view.unmount();
+    renderToday(true);
+    expect(await screen.findByRole('button', { name: 'Shift ruler' })).toHaveAttribute('aria-pressed', 'true');
+    localStorage.removeItem('task-tracker.today.layout/tenant/user');
+  });
+
   it('shows the scoped day, task, leave, and attendance data', async () => {
     fetchMock.mockImplementation((input) => {
       if (String(input).includes('/reports/today')) return response(today);

@@ -1,0 +1,148 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useAuthMe } from '../../components/use-auth-me';
+import type { MyScheduleResponse, TaskSummaryResponse, TodayTask } from '../../lib/api/generated/types.gen';
+import { fetchMyTasks, taskKeys, fetchTaskStatuses } from '../tasks/api/tasks';
+import { saveChange } from '../tasks/offline';
+import { ApiError } from '../../lib/api/http';
+import type { SessionResponse } from '../../lib/api/generated/types.gen';
+import { deadlinePosition } from './timeline';
+
+type Props = {
+  owner?: string;
+  tasks: TodayTask[];
+  schedule?: MyScheduleResponse;
+  asOf: string;
+  time: (value: string) => string;
+};
+
+export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
+  const t = useTranslations('Today');
+  const taskText = useTranslations('Tasks');
+  const profile = useAuthMe();
+  const client = useQueryClient();
+  const session = client.getQueryData<SessionResponse>(['auth', 'session']);
+  const canEdit = Boolean(session && profile.data?.permissions?.includes('tasks:write'));
+  const options = useQuery({ queryKey: taskKeys.statuses(), queryFn: () => fetchTaskStatuses(), enabled: canEdit && tasks.length > 0 });
+  const [notice, setNotice] = useState('');
+  const update = useMutation({
+    networkMode: 'always',
+    mutationFn: ({ task, statusId }: { task: TaskSummaryResponse; statusId: string }) =>
+      saveChange(session!, { taskId: task.id, action: 'edit', input: { version: task.version, statusId } }),
+    onMutate: () => setNotice(''),
+    onSuccess: async (result) => {
+      if (!result) {
+        setNotice(t('waitingSync'));
+        return;
+      }
+      const warning = result.warnings?.find((item) => item.code === 'open-subtasks');
+      setNotice(warning ? taskText('openSubtasksWarning', { count: warning.openSubtaskCount }) : taskText('saved'));
+      await Promise.all([
+        client.invalidateQueries({ queryKey: taskKeys.all }),
+        client.invalidateQueries({ queryKey: ['reports', 'today'] }),
+      ]);
+    },
+    onError: (error) => {
+      const conflict = error instanceof ApiError && error.status === 409;
+      setNotice(taskText(conflict ? 'conflict' : error instanceof ApiError && error.status === 403 ? 'forbidden' : 'requestError'));
+      if (conflict) void client.invalidateQueries({ queryKey: taskKeys.all });
+    },
+  });
+  const key = owner && 'task-tracker.today.layout/' + owner;
+  const [layout, setLayout] = useState(() => {
+    try {
+      return key && localStorage.getItem(key) === 'ruler' ? 'ruler' : 'desk';
+    } catch {
+      return 'desk';
+    }
+  });
+  function choose(value: string) {
+    setLayout(value);
+    try {
+      if (key) localStorage.setItem(key, value);
+    } catch {
+      // Keep this session usable even when browser storage is blocked.
+    }
+  }
+
+  const ordered = [...tasks].sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt));
+  const filters = { dueFrom: ordered[0]?.dueAt, dueTo: ordered.at(-1)?.dueAt, limit: '100' };
+  const statuses = useQuery({
+    queryKey: [...taskKeys.mine(filters), 'today', owner],
+    enabled: Boolean(owner && ordered.length),
+    retry: false,
+    queryFn: async () => {
+      const found = new Map<string, TaskSummaryResponse>();
+      const ids = new Set(ordered.map((task) => task.id));
+      let cursor: string | undefined;
+      do {
+        const page = await fetchMyTasks({ ...filters, cursor });
+        for (const item of page.items) if (ids.has(item.id)) found.set(item.id, item);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && found.size < ids.size);
+      return found;
+    },
+  });
+  const rows = ordered.map((task) => {
+    const record = statuses.data?.get(task.id);
+    const status = record?.status;
+    const lane = !status ? 'unknownStatus' : status.category === 'REVIEW' ? 'reviewLane' : status.category === 'DONE' ? 'finished' : 'mine';
+    const position = schedule && deadlinePosition(schedule, task.dueAt);
+    return { ...task, record, status, lane, position };
+  });
+  const snapshot = schedule && deadlinePosition(schedule, asOf);
+  function entry(row: typeof rows[number]) {
+    const record = row.record;
+    return <article key={row.id} className="work-entry" data-active={row.status?.category === 'IN_PROGRESS'}>
+      <time dateTime={row.dueAt}>{time(row.dueAt)}{layout === 'ruler' && row.position === null && <small className="block">{t('outsideShift')}</small>}</time>
+      <Link href={`/tasks/${encodeURIComponent(row.id)}`}><strong>{row.title}</strong></Link>
+      <span>
+        {canEdit && record && options.data?.length ?
+          <select aria-label={taskText('status') + ', ' + row.title} value={record.status.id} disabled={update.isPending}
+            onChange={(event) => update.mutate({ task: record, statusId: event.target.value })}>
+            {options.data.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+          </select> : row.status?.name ?? t(statuses.isFetching ? 'loading' : 'unknownStatus')}
+      </span>
+    </article>;
+  }
+
+  return <>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 id="tasks-heading" className="sr-only">{t('tasks')}</h2>
+      <div role="group" aria-labelledby="tasks-heading" className="flex border border-ink">
+        {(['desk', 'ruler'] as const).map((value) => <button type="button" key={value} aria-pressed={layout === value}
+          className="min-h-11 px-3 text-sm font-semibold hover:underline aria-pressed:bg-ink aria-pressed:text-paper" onClick={() => choose(value)}>{t(value)}</button>)}
+      </div>
+      {profile.data?.permissions?.includes('tasks:write') && <Link className="inline-flex min-h-11 items-center bg-primary px-4 font-semibold text-on-primary" href="/tasks/new">{taskText('createTask')}</Link>}
+    </div>
+    {notice && <p className="mb-3" role={update.isError ? 'alert' : 'status'}>{notice}</p>}
+    {!rows.length ? <p>{t('noTasks')}</p> : layout === 'desk' ?
+      <div className="work-lanes">
+        {(['mine', 'reviewLane', 'finished', 'unknownStatus'] as const).map((lane) => {
+          const items = rows.filter((item) => item.lane === lane);
+          if (lane === 'unknownStatus' && !items.length) return null;
+          return <section key={lane} className="bg-primary-subtle p-4">
+            <h3 className="flex justify-between gap-2 border-b-2 border-ink pb-3 font-display text-lg font-semibold">
+              {t(lane === 'unknownStatus' && statuses.isFetching ? 'loading' : lane)}<span>{items.length}</span>
+            </h3>
+            {items.map(entry)}
+          </section>;
+        })}
+      </div> :
+      <div className="work-ruler">
+        {schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
+          <div className="flex flex-wrap justify-between gap-2"><strong>{t('deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
+          <div aria-hidden="true" className="relative my-5 h-0.5 bg-ink">
+            {rows.map((item) => item.position != null && <span key={item.id} className="absolute -top-1 size-2.5 -translate-x-1/2 rotate-45 bg-ink" style={{ left: item.position + '%' }} />)}
+            {snapshot != null && <span className="absolute -top-3 h-6 w-1 bg-primary" style={{ left: snapshot + '%' }} />}
+          </div>
+          <div className="flex justify-between font-mono"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>
+        </div>}
+        {rows.map(entry)}
+      </div>}
+  </>;
+}
