@@ -122,9 +122,15 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await expect(page.getByRole(isMobile ? 'dialog' : 'complementary').getByRole('link', { name: 'Northwind Works' })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+  const frame = () => page.getByRole('main').evaluate((main) => {
+    const style = getComputedStyle(main);
+    return [main.getBoundingClientRect().left, main.clientWidth, style.paddingInline];
+  });
+  const tasksFrame = await frame();
   const today = nav.getByRole('link', { name: 'Today' });
   await today.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await expect.poll(frame).toEqual(tasksFrame);
   if (isMobile) {
     await expect(nav).toHaveCount(0);
     await open.click();

@@ -96,11 +96,13 @@ export function TimesheetsScreen() {
 
   return (
     <div className="operations week-work">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader title={t('title')} description={t('description')}
+        actions={data && <Button variant="primary" disabled={mutation.isPending || !data.entries.some(editable)} onClick={() => { setNotice(''); mutation.mutate({ kind: 'submit', week: data.week }); }}>{t('submit')}</Button>}
+      />
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {!editor && mutation.isError && <Feedback tone="error" className="mt-4">{mutationError(mutation.error, t)}</Feedback>}
       <section aria-labelledby="timesheet-week" className="mt-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
+        <div className="week-controls flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 id="timesheet-week" className="section-title">{data ? t('weekOf', { date: dateText(data.week) }) : t('yourWeek')}</h2>
             {data && <p className="mt-1 text-secondary font-semibold tabular-nums">{t('total', { count: data.totalMinutes })}</p>}
@@ -109,7 +111,6 @@ export function TimesheetsScreen() {
             <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, -7))}>{t('previous')}</Button>
             <Button disabled={!week || mutation.isPending} onClick={() => changeWeek('')}>{t('current')}</Button>
             <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}>{t('next')}</Button>
-            {data && <Button variant="primary" disabled={mutation.isPending || !data.entries.some(editable)} onClick={() => { setNotice(''); mutation.mutate({ kind: 'submit', week: data.week }); }}>{t('submit')}</Button>}
           </div>
         </div>
         {query.isPending && <Feedback className="mt-4">{t('loading')}</Feedback>}
@@ -126,7 +127,7 @@ export function TimesheetsScreen() {
               const editing = editor?.date === date && editor.mode === 'edit' && (!entry || editable(entry));
               const form = editing ? <TimeEntryForm entry={entry} busy={mutation.isPending} presentation="sheet" onSave={(input) => saveEntry(date, entry, input)} onClose={() => openEditor(null)} /> : null;
               return (
-                <li key={date} data-excess={day?.exceeds} data-empty={!entry} className="border-b border-rule py-3">
+                <li key={date} data-excess={day?.exceeds} data-empty={!entry} className="py-3">
                   <div className={`grid gap-2 ${row} lg:items-center`}>
                     <h3 className="font-semibold">{dateText(date)}</h3>
                     <p className="text-sm">{entry ? `${entry.task?.title ?? t('noTask')}, ${t('minuteCount', { count: entry.minutes })}` : <span className="text-ink-muted">{t('noEntry')}</span>}</p>

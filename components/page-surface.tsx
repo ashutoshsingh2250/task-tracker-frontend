@@ -11,7 +11,7 @@ type PageHeaderProps = {
 
 export function PageHeader({ id, title, description, before, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
       <div className="min-w-0">
         {before}
         <h1 id={id} className="font-display text-title font-bold tracking-display [overflow-wrap:anywhere]">{title}</h1>
@@ -30,14 +30,14 @@ export function Feedback({ children, tone = 'status', className = '' }: {
   const appearance = {
     status: 'border-s-2 border-rule bg-surface',
     error: 'border-s-2 border-flagged bg-surface',
-    empty: 'border-y border-rule text-ink-muted',
+    empty: 'bg-primary-subtle text-ink-muted',
   };
   return <p role={tone === 'error' ? 'alert' : 'status'} className={`break-words px-3 py-3 text-secondary ${appearance[tone]} ${className}`}>{children}</p>;
 }
 
 export function TableFrame({ children, label, className = '' }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className={`max-h-[65dvh] max-w-full overflow-auto border-y border-rule bg-surface tabular-nums [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-1 [&_thead]:bg-surface ${className}`}>
+    <div role="region" aria-label={label} tabIndex={0} className={`max-h-[65dvh] max-w-full table-frame overflow-auto bg-surface tabular-nums [&_thead]:sticky [&_thead]:top-0 [&_thead]:z-1 [&_thead]:bg-surface ${className}`}>
       {children}
     </div>
   );
@@ -54,7 +54,7 @@ export function Panel({ title, children, actions }: { title: string; children: R
 
 export function Section({ id, title, children, actions }: { id: string; title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="border-t border-rule pt-6">
+    <section aria-labelledby={id} className="pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id={id} className="section-title">{title}</h2>{actions}</div>
       {children}
     </section>

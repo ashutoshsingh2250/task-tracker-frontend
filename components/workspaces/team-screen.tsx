@@ -42,7 +42,7 @@ const viewButton = 'min-h-11 border px-3 text-sm font-semibold focus-visible:out
 function Columns({ from = 'sm', className, labels }: { from?: 'sm' | 'lg'; className: string; labels: string[] }) {
   const shown = from === 'lg' ? 'hidden lg:grid' : 'hidden sm:grid';
   return (
-    <div className={`register-head mt-4 gap-3 border-b border-rule pb-2 text-meta font-semibold text-ink-muted ${shown} ${className}`}>
+    <div className={`register-head mt-4 gap-3 pb-2 text-meta font-semibold text-ink-muted ${shown} ${className}`}>
       {labels.map((label) => <span key={label}>{label}</span>)}
     </div>
   );
@@ -202,7 +202,7 @@ export function TeamScreen() {
       <h2 id="team-live-heading" className="section-title">{t('live')}</h2>
       {board.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : board.isError ? <Feedback tone="error" className="mt-4">{attendanceError(board.error, t)}</Feedback> : boardItems.length === 0 ? <Feedback tone="empty" className="mt-4">{t('noLive')}</Feedback> : <>
         <Columns className="sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem]" labels={[t('person'), t('site'), t('checkedIn'), t('flag')]} />
-        <ul className="mt-2 sm:mt-0">{boardItems.map((row) => <li key={row.userId} data-flagged={row.flagged} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem] sm:items-center sm:gap-3">
+        <ul className="mt-2 sm:mt-0">{boardItems.map((row) => <li key={row.userId} data-flagged={row.flagged} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_12rem_5rem] sm:items-center sm:gap-3">
           <p className="font-semibold">{row.name}{row.employeeCode ? <span className="ms-2 text-meta font-medium text-ink-muted">{row.employeeCode}</span> : null}</p>
           <Field label={t('site')}>{row.siteName ?? t('unknownSite')}</Field>
           <Field label={t('checkedIn')} className="tabular-nums">{format.dateTime(new Date(row.lastPunchAt), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}</Field>
@@ -222,7 +222,7 @@ export function TeamScreen() {
       </div>
       {registerError ? <Feedback tone="error" className="mt-4">{t('invalidRange')}</Feedback> : register.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : register.isError ? <Feedback tone="error" className="mt-4">{attendanceError(register.error, t)}</Feedback> : registerItems.length === 0 ? <Feedback tone="empty" className="mt-4">{t('noRegister')}</Feedback> : <>
         <Columns from="lg" className="lg:grid-cols-[9rem_minmax(0,1.3fr)_8rem_6rem_6rem_6rem]" labels={[t('date'), t('person'), t('status'), t('firstIn'), t('lastOut'), t('worked')]} />
-        <ul className="mt-2 lg:mt-0">{[...registerByDate.entries()].sort(([a], [b]) => b.localeCompare(a)).flatMap(([date, rows]) => rows.map((row) => <li key={row.id} className="grid gap-1 border-b border-rule py-3 lg:grid-cols-[9rem_minmax(0,1.3fr)_8rem_6rem_6rem_6rem] lg:items-center lg:gap-3">
+        <ul className="mt-2 lg:mt-0">{[...registerByDate.entries()].sort(([a], [b]) => b.localeCompare(a)).flatMap(([date, rows]) => rows.map((row) => <li key={row.id} className="grid gap-1 py-3 lg:grid-cols-[9rem_minmax(0,1.3fr)_8rem_6rem_6rem_6rem] lg:items-center lg:gap-3">
           <p className="tabular-nums">{format.dateTime(new Date(`${date}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' })}</p>
           <Field label={t('person')} from="lg" className="font-semibold">{row.user.name}</Field>
           <Field label={t('status')} from="lg">{t(statusKey(row.status))}</Field>
@@ -238,7 +238,7 @@ export function TeamScreen() {
       <h2 id="team-review-heading" className="section-title">{t('review')}</h2>
       {profile.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : !canReview ? <Feedback tone="empty" className="mt-4">{t('reviewUnavailable')}</Feedback> : flags.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : flags.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : flaggedItems.length === 0 ? <Feedback tone="empty" className="mt-4">{t('noFlagged')}</Feedback> : <>
         <Columns from="lg" className="lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_11rem_minmax(0,1fr)_auto]" labels={[t('person'), t('site'), t('checkedIn'), t('flag'), t('investigate')]} />
-        <ul className="mt-2 lg:mt-0">{flaggedItems.map((punch) => <li key={punch.id} className="grid gap-1 border-b border-rule py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_11rem_minmax(0,1fr)_auto] lg:items-center lg:gap-3">
+        <ul className="mt-2 lg:mt-0">{flaggedItems.map((punch) => <li key={punch.id} className="grid gap-1 py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_11rem_minmax(0,1fr)_auto] lg:items-center lg:gap-3">
           <p className="font-semibold">{punch.user.name}, {t(punch.type === 'IN' ? 'checkIn' : 'checkOut')}</p>
           <Field label={t('site')} from="lg">{punch.site?.name ?? t('unknownSite')}</Field>
           <Field label={t('checkedIn')} from="lg" className="tabular-nums">{format.dateTime(new Date(punch.serverTime), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })}</Field>
@@ -254,7 +254,7 @@ export function TeamScreen() {
       <h2 id="team-corrections-heading" className="section-title">{t('corrections')}</h2>
       {profile.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : !canReview ? <Feedback tone="empty" className="mt-4">{t('reviewUnavailable')}</Feedback> : corrections.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : corrections.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : correctionItems.length === 0 ? <Feedback tone="empty" className="mt-4">{t('noCorrections')}</Feedback> : <>
         <Columns className="sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]" labels={[t('person'), t('status'), t('reviewCorrection')]} />
-        <ul className="mt-2 sm:mt-0">{correctionItems.map((request) => <li key={request.id} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+        <ul className="mt-2 sm:mt-0">{correctionItems.map((request) => <li key={request.id} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
           <p className="font-semibold">{request.requester.name}, {format.dateTime(new Date(`${request.workDate}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' })}</p>
           <Field label={t('status')}>{t(`correction_${request.correctionType}`)}</Field>
           <button type="button" className={quietAction} onClick={() => setCorrectionId(request.id)}>{t('reviewCorrection')}</button>

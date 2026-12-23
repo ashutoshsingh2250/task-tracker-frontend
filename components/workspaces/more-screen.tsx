@@ -17,11 +17,11 @@ export function MoreScreen() {
   return (
     <>
       <PageHeader title={t('more')} />
-      <div className="mt-5 space-y-6">
+      <div className="admin-directory mt-6 grid gap-8">
         {groups.map((group) => (
           <section key={group.key} aria-labelledby={`more-${group.key}`}>
             <h2 id={`more-${group.key}`} className="text-meta font-semibold text-ink-muted">{t(group.key)}</h2>
-            <ul className="ruled-list mt-2">
+            <ul className="grid sm:grid-cols-2">
               {group.items.map(({ key, href }) => <li key={key}><Link className="ledger-link" href={href}>{t(key)}</Link></li>)}
             </ul>
           </section>

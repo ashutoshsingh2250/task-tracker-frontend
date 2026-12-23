@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div data-day={pathname === '/today'} className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
+    <div className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
         <div className={`flex h-16 shrink-0 items-center px-3 ${mode === 'compact' ? 'justify-center' : 'justify-between'}`}>

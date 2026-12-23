@@ -115,25 +115,26 @@ export function NotificationsScreen() {
   }
 
   return <section className="operations inbox-work" aria-labelledby="notifications-title">
-    <PageHeader id="notifications-title" title={t('title')} description={t('description')} />
+    <PageHeader id="notifications-title" title={t('title')} description={t('description')} actions={(
+      <div className="flex flex-wrap gap-2">
+        <Button aria-haspopup="dialog" onClick={() => { setError(''); setNotice(''); setShowPreferences(true); }}>{t('preferences')}</Button>
+        <Button onClick={() => notifications.refetch()}>{t('refresh')}</Button>
+      </div>
+    )} />
     {!showPreferences && error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
     {!showPreferences && notice && <p role="status" className="mt-4 text-sm text-ink-muted">{notice}</p>}
     <div className="mt-6">
       <section aria-labelledby="inbox-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="inbox-title" className="section-title">{t('inbox')}</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button aria-haspopup="dialog" onClick={() => { setError(''); setNotice(''); setShowPreferences(true); }}>{t('preferences')}</Button>
-            <Button onClick={() => notifications.refetch()}>{t('refresh')}</Button>
-          </div>
+          <label className="unread-filter">
+            <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
+            {t('onlyUnread')}
+          </label>
         </div>
-        <label className="unread-filter">
-          <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
-          {t('onlyUnread')}
-        </label>
-        {notifications.isLoading ? <Feedback className="mt-4">{t('loading')}</Feedback> : notifications.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : groups.length ? <div className="mt-4">{groups.map((group) => <section key={group.key} aria-labelledby={`inbox-${group.key}`} className="mt-6 first:mt-0"><h3 id={`inbox-${group.key}`} className="text-sm font-semibold text-ink-muted">{group.label}</h3><ol className="mt-2 ruled-list">{group.items.map((item) => {
+        {notifications.isLoading ? <Feedback className="mt-4">{t('loading')}</Feedback> : notifications.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : groups.length ? <div className="mt-4">{groups.map((group) => <section key={group.key} aria-labelledby={`inbox-${group.key}`} className="inbox-day"><h3 id={`inbox-${group.key}`} className="text-sm font-semibold text-ink-muted">{group.label}</h3><ol className="grid gap-2">{group.items.map((item) => {
           const read = isRead(item);
-          return <li key={item.id} data-unread={!read} className="flex items-start justify-between gap-4 border-b border-rule py-4 last:border-b-0">
+          return <li key={item.id} data-unread={!read} className="flex items-start justify-between gap-4 py-4">
             <div className="min-w-0">
               {!read && <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-primary"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />{t('unread')}</p>}
               <p className="font-semibold">{item.title ?? item.type ?? t('notification')}</p>
@@ -161,7 +162,7 @@ export function NotificationsScreen() {
         <Button className="mt-4" disabled={savePreferences.isPending} onClick={() => setShowPreferences(false)}>{closeText('closePopup')}</Button>
       </Dialog>}
     </div>
-    {canReviewFailures && <section className="mt-8 border-t border-rule pt-6" aria-labelledby="failures-title">
+    {canReviewFailures && <section className="mt-8" aria-labelledby="failures-title">
       <h2 id="failures-title" className="section-title">{t('failures')}</h2>
       {failures.isLoading ? <Feedback className="mt-4">{t('loading')}</Feedback> : failures.isError ? <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback> : failures.data?.length ? <ul className="mt-4 ruled-list">{failures.data.map((failure, index) => <li key={failure.id ?? `${failure.notificationId}-${index}`} className="py-3 text-sm"><span className="font-semibold">{failure.channel ?? t('unknownChannel')}</span><span className="ms-2 text-ink-muted">{failure.errorClass ?? t('unknownFailure')} {timeLabel(failure.occurredAt)}</span></li>)}</ul> : <p className="mt-3 text-sm text-ink-muted">{t('noFailures')}</p>}
     </section>}

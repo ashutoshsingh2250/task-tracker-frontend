@@ -54,7 +54,7 @@ function SeriesRow({ items, partial }: { items: TaskSummaryResponse[]; partial: 
   const open = ordered.filter((task) => task.status.category !== 'DONE');
   const next = open.find((task) => !task.overdue && task.dueAt) ?? open[0];
   const late = open.filter((task) => task.overdue).length;
-  return <li className="border-b border-rule">
+  return <li>
     <details>
       <summary className="cursor-pointer px-2 py-3 text-sm hover:bg-surface">
         <strong className="break-words">{master?.title ?? items[0].title}</strong>
@@ -80,12 +80,12 @@ function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; column
   const priority = <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />;
   const due = <time className={task.overdue ? 'tabular-nums text-flagged sm:text-end' : 'tabular-nums text-ink-muted sm:text-end'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-2 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}{dueLabel(task.dueAt, format, t('noDueDate'))}</time>;
   if (columns) {
-    return <li data-stage={category} className="register-row border-b border-rule px-2 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:items-center sm:gap-3">
+    return <li data-stage={category} className="register-row px-2 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:items-center sm:gap-3">
       {title}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">{status}{priority}{due}</div>
     </li>;
   }
-  return <li className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-2 py-2 text-sm hover:bg-surface sm:flex-nowrap">
+  return <li className="flex min-h-14 flex-wrap items-center gap-3 px-2 py-2 text-sm hover:bg-surface sm:flex-nowrap">
     <span className="min-w-0 basis-full sm:basis-auto sm:flex-1">{title}</span>
     {priority}
     <span className="min-w-0">{status}</span>
@@ -157,7 +157,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const viewToggle = <div role="group" aria-label={t('view')} className="view-switch flex border border-ink">{(['list', 'board', 'calendar'] as const).map((value) => <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)} className={`min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${layout === value ? 'bg-ink text-paper' : 'bg-surface text-ink'}`}>{t(value)}</button>)}</div>;
   const listItems = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
   return <div className="task-browser">
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-5">
+    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="font-display text-title font-bold tracking-display [overflow-wrap:anywhere]">{t('title')}</h1>
@@ -175,7 +175,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
       {layout === 'list' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
       {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
     </div>
-    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden border-b border-rule px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
+    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
       items.length === 1 && !items[0].recurrenceRule && !items[0].recurrenceSourceId
         ? <TaskLink key={id} task={items[0]} columns />
         : <SeriesRow key={id} items={items} partial={listQuery.hasNextPage} />,
@@ -295,7 +295,7 @@ function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: 
     if (statusId) onMove(task, statusId, afterTaskId || null);
   };
   return <section aria-label={`${column.status.name}, ${column.items.length}`} className="dispatch-column">
-    <h2 className="flex items-center justify-between gap-3 border-b border-rule px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}</span></h2>
+    <h2 className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}</span></h2>
     {column.items.length === 0 ? <p className="px-3 py-4 text-sm text-ink-muted">{t('emptyColumn')}</p> : <ul>{column.items.map((task, index) => <li key={task.id} data-active={column.status.category === 'IN_PROGRESS'} className="dispatch-slip">
       <Link {...taskLink(task.id)} className="break-words font-medium underline-offset-4 hover:underline">{task.title}</Link>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">

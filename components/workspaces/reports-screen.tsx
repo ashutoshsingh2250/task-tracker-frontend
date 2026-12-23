@@ -98,20 +98,21 @@ export function ReportsScreen() {
       {needsFilters && (narrow
         ? <Button onClick={() => setFiltersOpen(true)}>{t('filters')}</Button>
         : filters())}
+      <Button aria-haspopup="dialog" onClick={() => openAction('schedule')} disabled={!valid}>{t('scheduleTitle')}</Button>
       <Button variant="primary" aria-haspopup="dialog" onClick={() => openAction('export')} disabled={!valid}>{t('exportReport')}</Button>
     </div>
-    <p className="mt-3 text-sm text-ink-muted">{t(labels[type])}{windowText ? ` · ${windowText}` : ''}</p>
+    {!report.data && windowText && <p className="mt-2 text-sm tabular-nums text-ink-muted">{windowText}</p>}
     {!valid && <p className="mt-2 text-sm text-ink-muted">{t('invalidRange')}</p>}
     {report.isLoading && <Feedback className="mt-4">{t('loading')}</Feedback>}
     {report.isError && <Feedback tone="error" className="mt-4">{errorMessage(report.error, t('requestError'))}</Feedback>}
     {report.data && <div className="mt-6">
       <h2 className="section-title">{report.data.title}</h2>
-      {contextText(report.data.context) && <p className="mt-1 text-sm text-ink-muted">{contextText(report.data.context)}</p>}
+      {(contextText(report.data.context) || windowText) && <p className="mt-1 text-sm text-ink-muted">{contextText(report.data.context) || windowText}</p>}
       <TableFrame className="mt-4" label={report.data.title}>
         <table className="w-full min-w-max border-collapse text-sm">
           <caption className="sr-only">{report.data.title}</caption>
-          <thead className="sticky top-0 bg-surface"><tr className="border-b border-rule text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{header}</th>)}</tr></thead>
-          <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => <tr key={rowIndex} className="border-b border-rule last:border-0">{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>{String(cell ?? '—')}</td>)}</tr>) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
+          <thead className="sticky top-0 bg-surface"><tr className="text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{header}</th>)}</tr></thead>
+          <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>{String(cell ?? '—')}</td>)}</tr>) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
         </table>
       </TableFrame>
     </div>}
@@ -131,10 +132,9 @@ export function ReportsScreen() {
     <section className="schedule-history">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title">{t('scheduled')}</h2>
-        <Button aria-haspopup="dialog" onClick={() => openAction('schedule')} disabled={!valid}>{t('scheduleTitle')}</Button>
       </div>
 
-      <ul className="mt-4 divide-y divide-rule">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>
+      <ul className="mt-4">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>
     </section>
     </div>
     <BottomSheet open={narrow && filtersOpen} titleId="report-filters-title" onClose={() => setFiltersOpen(false)}>
@@ -151,7 +151,7 @@ function numericColumn(rows: Array<Array<string | number | null>>, index: number
 }
 
 function ExportPanel({ t, items }: { t: ReturnType<typeof useTranslations<'Reports'>>; items: Array<{ id: string; reportType: string; format: string; status: string; createdAt: string }> }) {
-  return <section aria-labelledby="exports-title" className="mt-8 border-t border-rule pt-6"><h2 id="exports-title" className="section-title">{t('exports')}</h2><ul className="mt-4 ruled-list">{items.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
+  return <section aria-labelledby="exports-title" className="export-history"><h2 id="exports-title" className="section-title">{t('exports')}</h2><ul className="mt-4 ruled-list">{items.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
 }
 
 function ExportRow({ item, t }: { item: { id: string; reportType: string; format: string; status: string; createdAt: string }; t: ReturnType<typeof useTranslations<'Reports'>> }) {

@@ -35,16 +35,16 @@ export function AdminScreen() {
       {profile.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback>
         : profile.isError ? <Feedback className="mt-4" tone="error">{t('profileError')}</Feedback>
         : visible.length ? (
-          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+          <div className="admin-directory mt-6 grid gap-8">
             {visible.map((group) => (
               <section key={group.title} aria-labelledby={group.title}>
                 <h2 id={group.title} className="section-title">{t(group.title)}</h2>
-                <ul className="mt-3 divide-y divide-rule border-y border-rule">
+                <ul className="grid gap-x-6 sm:grid-cols-2">
                   {group.destinations.map(({ key, href }) => (
                     <li key={key}>
-                      <Link className="flex min-h-11 flex-col justify-center gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" href={href}>
+                      <Link className="flex min-h-11 flex-col justify-center gap-1 py-3" href={href}>
                         <span className="font-semibold underline underline-offset-4">{t(key)}</span>
-                        <span className="text-sm text-ink-muted sm:max-w-[16rem] sm:text-end">{t(descriptions[key])}</span>
+                        <span className="text-sm text-ink-muted">{t(descriptions[key])}</span>
                       </Link>
                     </li>
                   ))}

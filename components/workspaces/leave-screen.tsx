@@ -144,7 +144,23 @@ export function LeaveScreen() {
 
   return (
     <div className="operations leave-work">
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader title={t('title')} description={t('description')} actions={view === 'personal' && (
+        <div className="leave-tools">
+          <Button variant="primary" aria-haspopup="dialog" disabled={!activeTypes.length} onClick={() => { create.reset(); setRequestOpen(true); }}>{t('request')}</Button>
+          {types.isPending && <Feedback className="mt-3">{t('loading')}</Feedback>}
+          {types.isError && <Feedback tone="error" className="mt-3">{leaveError(types.error, t)}</Feedback>}
+          {types.isSuccess && !activeTypes.length && <Feedback tone="empty" className="mt-3">{t(canCreateType ? 'setUpTypes' : 'noTypes')}</Feedback>}
+          {canCreateType && <LeaveTypeForm />}
+          {requestOpen && <WorkDialog label={t('request')} close={() => setRequestOpen(false)} busy={create.isPending}>
+            <h2>{t('request')}</h2>
+            {create.isError && <Feedback tone="error" className="mt-3">{leaveError(create.error, t)}</Feedback>}
+            {activeTypes.length > 0 && <LeaveRequestForm key={formVersion} types={activeTypes} saving={create.isPending} onSubmit={(input) => {
+              setNotice('');
+              create.mutate(input);
+            }} />}
+          </WorkDialog>}
+        </div>
+      )} />
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
       {!selected && decide.isError && <Feedback key={decide.submittedAt} tone="error" className="mt-4">{leaveError(decide.error, t)}</Feedback>}
       {views.length > 1 && (
@@ -162,13 +178,13 @@ export function LeaveScreen() {
           {rows.length > 0 && (
             <TableFrame label={t('balances')} className="mt-4">
               <table className="w-full border-collapse text-sm tabular-nums">
-                <thead><tr className="border-b border-rule text-ink-muted">
+                <thead><tr className="text-ink-muted">
                   <th scope="col" className="px-2 py-3 text-start">{t('type')}</th>
                   <th scope="col" className="px-2 py-3 text-end">{t('year')}</th>
                   <th scope="col" className="px-2 py-3 text-end">{t('used')}</th>
                   <th scope="col" className="px-2 py-3 text-end">{t('available')}</th>
                 </tr></thead>
-                <tbody className="divide-y divide-rule">{rows.map((balance) => (
+                <tbody>{rows.map((balance) => (
                   <tr key={`${balance.leaveTypeId}:${balance.year}`}>
                     <th scope="row" className="px-2 py-3 text-start font-medium">{leaveTypeName(balance.leaveType, t('unknownType'))}</th>
                     <td className="px-2 py-3 text-end">{format.number(balance.year, { useGrouping: false })}</td>
@@ -182,21 +198,6 @@ export function LeaveScreen() {
           {balances.isSuccess && !rows.length && <Feedback tone="empty" className="mt-3">{t('noBalances')}</Feedback>}
           {balances.hasNextPage && <Pagination hasMore loading={balances.isFetchingNextPage} label={t('moreBalances')} onLoadMore={() => void balances.fetchNextPage()} />}
         </section>
-        <div className="leave-tools">
-          <Button variant="primary" aria-haspopup="dialog" disabled={!activeTypes.length} onClick={() => { create.reset(); setRequestOpen(true); }}>{t('request')}</Button>
-          {types.isPending && <Feedback className="mt-3">{t('loading')}</Feedback>}
-          {types.isError && <Feedback tone="error" className="mt-3">{leaveError(types.error, t)}</Feedback>}
-          {types.isSuccess && !activeTypes.length && <Feedback tone="empty" className="mt-3">{t(canCreateType ? 'setUpTypes' : 'noTypes')}</Feedback>}
-          {canCreateType && <LeaveTypeForm />}
-          {requestOpen && <WorkDialog label={t('request')} close={() => setRequestOpen(false)} busy={create.isPending}>
-            <h2>{t('request')}</h2>
-          {create.isError && <Feedback tone="error" className="mt-3">{leaveError(create.error, t)}</Feedback>}
-          {activeTypes.length > 0 && <LeaveRequestForm key={formVersion} types={activeTypes} saving={create.isPending} onSubmit={(input) => {
-            setNotice('');
-            create.mutate(input);
-          }} />}
-          </WorkDialog>}
-        </div>
       <section aria-labelledby="leave-history" className="leave-history">
         <h2 id="leave-history" className="section-title">{t('history')}</h2>
         {mine.isLoading && <Feedback className="mt-3">{t('loading')}</Feedback>}
@@ -216,7 +217,7 @@ export function LeaveScreen() {
       </div>
       </>}
       {view === 'reviews' && canReview && (
-        <section aria-labelledby="leave-review" className="mt-8 border-t border-rule pt-6">
+        <section aria-labelledby="leave-review" className="mt-8">
           <h2 id="leave-review" className="section-title">{t('review')}</h2>
           {pending.isLoading && <Feedback className="mt-3">{t('loading')}</Feedback>}
           {pending.isError && <Feedback tone="error" className="mt-3">{leaveError(pending.error, t)}</Feedback>}
