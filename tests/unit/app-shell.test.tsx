@@ -36,9 +36,10 @@ it('marks active desktop and mobile sections and provides a skip link', async ()
   const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
   expect(within(rail).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
   expect(screen.queryByText('Task Tracker')).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
+  expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
   await userEvent.setup().click(screen.getByRole('button', { name: 'Open navigation' }));
   const drawer = screen.getByRole('dialog', { name: 'Primary navigation' });
+  expect(within(drawer).getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
   expect(within(drawer).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
   expect(within(drawer).getByRole('link', { name: 'More' })).toHaveAttribute('href', '/more');
   expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#workspace-content');
@@ -95,7 +96,7 @@ it('filters destinations from the keyboard and clears the search with Escape', a
   const [rail] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
   const search = within(rail).getByRole('textbox', { name: 'Find a destination' });
   expect(search).toHaveClass('text-ink');
-  expect(screen.getByText('Northwind Works')).toBeVisible();
+  expect(within(screen.getByRole('complementary')).getByText('Northwind Works')).toBeVisible();
   await user.type(search, 'adm');
   expect(within(rail).queryByRole('link', { name: 'Today' })).toBeNull();
   await user.keyboard('{ArrowDown}');

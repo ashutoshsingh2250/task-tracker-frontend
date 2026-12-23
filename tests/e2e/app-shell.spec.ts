@@ -102,7 +102,9 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await mockWorkspace(page, baseURL!, ['audit:read']);
   await page.goto('/tasks/board');
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-  await expect(page.getByRole('banner').getByText('Northwind Works')).toBeVisible();
+  const brand = page.getByRole('link', { name: 'Northwind Works' });
+  await expect(brand).toHaveCount(1);
+  await expect(brand).toBeVisible();
   await expect(page.getByRole('banner').getByText('Task Tracker')).toHaveCount(0);
   await expect(page.getByRole('main')).toHaveCount(1);
   const account = page.getByRole('banner').getByRole('button', { name: 'Asha' });
@@ -113,9 +115,11 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   if (isMobile) await open.click();
   else {
     await page.getByRole('button', { name: 'Collapse navigation' }).click();
+    await expect(page.getByRole('banner').getByText('Northwind Works')).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Tasks' })).toBeVisible();
     await page.getByRole('button', { name: 'Expand navigation' }).click();
   }
+  await expect(page.getByRole(isMobile ? 'dialog' : 'complementary').getByRole('link', { name: 'Northwind Works' })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
   const today = nav.getByRole('link', { name: 'Today' });

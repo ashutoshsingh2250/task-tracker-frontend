@@ -16,6 +16,17 @@ import { ThemeToggle } from './theme-toggle';
 import { useAuthMe } from './use-auth-me';
 import { getRailMode, getServerRailMode, setRailMode, subscribeRail, type RailMode } from '../lib/rail';
 
+function WorkspaceBrand({ name, className = '', onNavigate }: { name?: string; className?: string; onNavigate?: () => void }) {
+  const t = useTranslations('Navigation');
+  return (
+    <Link href="/today" title={name} aria-label={name || t('today')} onClick={onNavigate}
+      className={`workspace-brand flex min-h-11 min-w-0 items-center gap-2 ${className}`}>
+      <BrandMark size={32} />
+      <span data-tenant className="line-clamp-2 font-display text-lg font-semibold leading-tight wrap-anywhere">{name}</span>
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('Navigation');
@@ -51,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
         <div className={`flex h-16 shrink-0 items-center px-3 ${mode === 'compact' ? 'justify-center' : 'justify-between'}`}>
-          {mode === 'full' && <strong className="ps-2 text-sm">{t('primary')}</strong>}
+          {mode === 'full' && <WorkspaceBrand name={data?.tenantName} />}
           <RailToggle mode={mode} />
         </div>
         <DestinationNav idPrefix="rail" groups={groups} pathname={pathname} compact={mode === 'compact'} tone="rail" />
@@ -64,11 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="grid size-11 shrink-0 place-items-center min-[1024px]:hidden" onClick={() => setDrawer(true)}>
                 <Menu aria-hidden="true" size={22} />
               </button>
-              <Link href="/today" title={data?.tenantName} aria-label={data?.tenantName || t('today')}
-                className="flex min-h-11 min-w-0 items-center gap-2">
-                <BrandMark size={32} className="shrink-0" />
-                <span data-tenant className="truncate font-display text-lg font-semibold">{data?.tenantName}</span>
-              </Link>
+              {!drawer && <WorkspaceBrand name={data?.tenantName} className={mode === 'full' ? 'min-[1024px]:hidden' : ''} />}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <LanguageMenu open={languageOpen} onOpenChange={(open) => { setLanguageOpen(open); if (open) setAccountOpen(false); }} />
@@ -86,7 +93,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {drawer && (
         <Drawer titleId="shell-drawer-title" onClose={() => setDrawer(false)} backdropClassName="sidebar-backdrop min-[1024px]:hidden" className="sidebar-drawer">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="shell-drawer-title" className="font-display text-section font-semibold">{t('primary')}</h2>
+            <h2 id="shell-drawer-title" className="sr-only">{t('primary')}</h2>
+            <WorkspaceBrand name={data?.tenantName} onNavigate={() => setDrawer(false)} />
             <button type="button" aria-label={t('closeNavigation')} data-initial-focus className="grid size-11 shrink-0 place-items-center" onClick={() => setDrawer(false)}>
               <X size={21} aria-hidden="true" />
             </button>

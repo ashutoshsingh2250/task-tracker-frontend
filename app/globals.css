@@ -537,7 +537,9 @@ time {
 }
 .lane-picker { display: none; }
 .app-shell { --brand-mark: #ffdf82; }
-.app-shell > aside > div a > svg, .workspace-bar a[href="/today"] svg { color: var(--brand-mark); }
+.workspace-brand svg { color: var(--brand-mark); }
+.sidebar-drawer .workspace-brand svg { color: var(--primary); }
+.app-shell > aside .workspace-brand [data-tenant] { font-size: 16px; }
 .app-shell[data-day="true"] .app-content { max-width: 1320px; width: 92%; padding-inline: 0; }
 .work-meta, .work-lanes .work-stub, .lane-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .work-meta small, .work-stub small { font-size: 14px; }
