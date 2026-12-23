@@ -30,13 +30,17 @@ function shell() {
   return signOut;
 }
 
-it('marks active desktop and mobile sections and provides a skip link', () => {
+it('marks active desktop and mobile sections and provides a skip link', async () => {
   profile.permissions = ['audit:read'];
   shell();
-  const [rail, tabs] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
+  const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
   expect(within(rail).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
-  expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Today', 'Tasks', 'Leave', 'More']);
-  expect(within(tabs).getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.queryByText('Task Tracker')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Open navigation' }));
+  const drawer = screen.getByRole('dialog', { name: 'Primary navigation' });
+  expect(within(drawer).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
+  expect(within(drawer).getByRole('link', { name: 'More' })).toHaveAttribute('href', '/more');
   expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#workspace-content');
 });
 

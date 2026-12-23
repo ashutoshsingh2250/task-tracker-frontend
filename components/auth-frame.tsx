@@ -16,7 +16,6 @@ function ShiftLine() {
 }
 
 export async function AuthFrame({ slug, children }: { slug: string; children: ReactNode }) {
-  const app = await getTranslations('App');
   const auth = await getTranslations('Auth');
 
   return (
@@ -24,19 +23,17 @@ export async function AuthFrame({ slug, children }: { slug: string; children: Re
       <section className="hidden flex-col justify-between bg-navigation p-8 text-navigation-text lg:flex">
         <Link href="/" className="flex w-fit items-center gap-2 text-navigation-text">
           <BrandMark size={32} className="text-navigation-text" />
-          <span className="font-display text-[1.375rem] font-bold leading-7">{app('name')}</span>
+          <span className="font-display text-[1.375rem] font-bold leading-7"><span className="sr-only">{auth('workspace')} </span>{slug}</span>
         </Link>
         <ShiftLine />
-        <p className="text-sm"><span className="sr-only">{auth('workspace')}: </span>{slug}</p>
       </section>
       <section className="flex items-center justify-center bg-surface px-4 py-8 lg:px-8">
         <div className="w-full max-w-[400px]">
           <div className="mb-6 lg:hidden">
             <Link href="/" className="flex w-fit items-center gap-2">
               <BrandMark size={24} className="text-primary" />
-              <span className="wordmark">{app('name')}</span>
+              <span className="wordmark"><span className="sr-only">{auth('workspace')} </span>{slug}</span>
             </Link>
-            <p className="mt-4 text-sm font-semibold text-ink"><span className="sr-only">{auth('workspace')}: </span>{slug}</p>
           </div>
           <LocaleSwitch />
           {children}

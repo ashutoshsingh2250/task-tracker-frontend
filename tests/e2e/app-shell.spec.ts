@@ -57,7 +57,7 @@ async function mockWorkspace(page: Page, baseURL: string, permissions: string[] 
   const identity = { userId: 'user-1', tenantId: 'tenant-1' };
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL }]);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: { ...identity, sessionId: 'session-1' } }));
-  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', mfaEnabled, permissions, grants } }));
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { ...identity, name: 'Asha', tenantName: 'Northwind Works', mfaEnabled, permissions, grants } }));
   await page.route('**/api/v1/notifications**', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/notifications/preferences', (route) => route.fulfill({ json: { email: true, push: false } }));
   await page.route('**/api/v1/notifications/push/config', (route) => route.fulfill({ json: { enabled: false } }));
@@ -102,23 +102,31 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await mockWorkspace(page, baseURL!, ['audit:read']);
   await page.goto('/tasks/board');
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+  await expect(page.getByRole('banner').getByText('Northwind Works')).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Task Tracker')).toHaveCount(0);
+  await expect(page.getByRole('main')).toHaveCount(1);
+  const account = page.getByRole('banner').getByRole('button', { name: 'Asha' });
+  await account.click();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await account.click();
+  const open = page.getByRole('button', { name: 'Open navigation' });
+  if (isMobile) await open.click();
+  else {
+    await page.getByRole('button', { name: 'Collapse navigation' }).click();
+    await expect(nav.getByRole('link', { name: 'Tasks' })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand navigation' }).click();
+  }
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('main')).toHaveCount(1);
-  await page.getByRole('banner').getByRole('button', { name: 'Asha' }).click();
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toBeVisible();
   const today = nav.getByRole('link', { name: 'Today' });
   await today.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
-  await expect(today).toHaveAttribute('aria-current', 'page');
   if (isMobile) {
-    await expect(nav.getByRole('link')).toHaveText(['Today', 'Tasks', 'Leave', 'More']);
-    await nav.getByRole('link', { name: 'More' }).click();
-    await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
-    await page.getByRole('main').getByRole('link', { name: 'Admin' }).click();
-  } else {
-    await nav.getByRole('link', { name: 'Admin' }).click();
+    await expect(nav).toHaveCount(0);
+    await open.click();
   }
+  await expect(today).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Admin' }).click();
   const content = page.getByRole('main');
   await expect(content.getByRole('link', { name: 'Audit log' })).toBeVisible();
   await expect(content.getByRole('link', { name: 'Roles and permissions' })).toHaveCount(0);
@@ -241,11 +249,10 @@ test('Team requires explicit requests for sensitive attendance details and revie
   await page.goto('/team');
   await expect(page.getByRole('heading', { level: 1, name: 'Team attendance' })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
-  if (await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'More' }).count()) {
-    await expect(navigation.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
-  } else {
-    await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
-  }
+  const opener = page.getByRole('button', { name: 'Open navigation' });
+  if (await opener.isVisible()) await opener.click();
+  await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
+  if (await opener.isVisible()) await page.keyboard.press('Escape');
   await expect(page.getByRole('listitem').filter({ hasText: 'Ravi Kumar' })).toBeVisible();
   await expect(page.getByLabel('From')).toHaveCount(0);
   await page.getByRole('button', { name: 'Attendance register' }).click();
@@ -348,7 +355,7 @@ test('wide tables scroll locally without overflowing the shell at supported widt
   await expect(tableFrame.getByRole('table')).toBeVisible();
   for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
-    if (width >= 640 && width < 1024) {
+    if (width < 1024) {
       const close = page.getByRole('button', { name: 'Close navigation' });
       if (await close.isVisible()) await close.click();
       const opener = page.getByRole('button', { name: 'Open navigation' });
@@ -356,13 +363,14 @@ test('wide tables scroll locally without overflowing the shell at supported widt
     }
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await expect(nav).toHaveCount(1);
-    await expect(nav.getByRole('link', { name: width < 640 ? 'More' : 'Reports' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
     for (const link of await nav.getByRole('link').all()) {
       const bounds = await link.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);
+    if (width < 1024) await page.getByRole('button', { name: 'Close navigation' }).click();
     if (width === 360) {
       expect(await tableFrame.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
       await tableFrame.focus();
@@ -478,9 +486,11 @@ test('admin navigation follows permissions, direct sections, and keyboard back',
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   if (isMobile) {
     await page.goto('/today');
+    await page.getByRole('button', { name: 'Open navigation' }).click();
     await nav.getByRole('link', { name: 'More' }).click();
     await main.getByRole('link', { name: 'Admin' }).click();
-    await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await expect(nav.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
   } else {
     await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
   }
@@ -493,8 +503,9 @@ test('admin navigation follows permissions, direct sections, and keyboard back',
   await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
 
   await page.goto('/admin/audit');
-  if (isMobile) await expect(nav.getByRole('link', { name: 'More' })).toHaveAttribute('aria-current', 'page');
-  else await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
+  if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
+  if (isMobile) await page.keyboard.press('Escape');
 
   await page.route('**/api/v1/leave/**', (route) => route.fulfill({ json: { items: [], users: [], nextCursor: null } }));
   await page.route('**/api/v1/leave/types**', (route) => route.fulfill({ json: [] }));

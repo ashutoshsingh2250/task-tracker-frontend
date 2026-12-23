@@ -328,34 +328,14 @@ time {
 }
 .workspace-bar :is(button, a):not([role="dialog"] *):hover { background: var(--navigation-selected); }
 .workspace-bar [role="dialog"] { color: var(--ink); }
-.handoff-tabs [aria-current] { color: var(--primary); border-top: 3px solid; }
-.handoff-tabs [aria-current] > span:first-child:empty { display: none; }
-
-@media (width >= 1024px) {
-  .app-shell > aside {
-    position: static;
-    width: 100%;
-    flex-direction: row;
-    flex-shrink: 0;
-    align-items: center;
-    padding-inline: 20px;
-  }
-  .app-shell > aside + div { padding-inline-start: 0; }
-  .app-shell > aside nav {
-    display: flex;
-    align-items: center;
-    overflow-x: auto;
-    gap: 12px;
-  }
-  .app-shell > aside nav label:not(.sr-only) { width: 10rem; flex: none; font-size: 0; }
-  .app-shell > aside nav input { margin: 0; font-size: 14px; }
-  .app-shell > aside nav section, .app-shell > aside nav ul, .app-shell > aside nav li { margin: 0; }
-  .app-shell > aside nav ul { display: flex; white-space: nowrap; }
-  .app-shell > aside nav h2 { position: absolute; clip-path: inset(50%); }
-  .app-shell > aside nav a { min-width: 44px; gap: 6px; }
-  .app-shell > aside nav [aria-current] { box-shadow: inset 0 -3px var(--handoff); }
-  .workspace-bar { height: 48px; }
-}
+.app-shell > aside nav a[aria-current] { box-shadow: inset 3px 0 var(--handoff); }
+.app-shell > aside nav a:focus-visible { outline: 2px solid var(--handoff); outline-offset: 1px; }
+.app-shell > aside nav section + section { border-top: 1px solid color-mix(in srgb, var(--navigation-text) 20%, transparent); padding-top: 16px; }
+.app-shell > aside nav h2 { color: var(--handoff); }
+.app-shell > aside nav input { background: var(--surface); }
+.sidebar-backdrop { justify-content: flex-start; }
+.sidebar-drawer { width: min(88vw, 22rem); padding: 16px 8px; border-inline: 0; }
+.sidebar-drawer > div:first-child { padding-inline: 12px; }
 .work-lanes { display: grid; gap: 20px; }
 .work-entry {
   display: grid;
@@ -555,7 +535,7 @@ time {
   .work-dialog { padding: 20px; }
   .today-page [aria-labelledby="tasks-heading"] :is(button[aria-pressed],a[href="/tasks/new"]) { padding-inline: 5px; font-size: 13px; }
 }
-.day-brand, .lane-picker { display: none; }
+.lane-picker { display: none; }
 .app-shell { --brand-mark: #ffdf82; }
 .app-shell > aside > div a > svg, .workspace-bar a[href="/today"] svg { color: var(--brand-mark); }
 .app-shell[data-day="true"] .app-content { max-width: 1320px; width: 92%; padding-inline: 0; }
@@ -573,17 +553,6 @@ time {
 [aria-pressed="true"] .view-symbol { color: var(--handoff); }
 .today-page .work-ruler strong { font: 600 17px/1.3 var(--font-body); }
 .today-page .work-ruler .work-entry { padding-block: 10px; }
-@media (width >= 1024px) {
-  .app-shell[data-day="true"] > aside { padding-inline: 4% 360px; }
-  .app-shell[data-day="true"] > aside nav { justify-content: safe center; }
-  .app-shell[data-day="true"] > aside nav a > svg { display: none; }
-  .app-shell[data-day="true"] > aside nav a:has(span.sr-only) > svg { display: block; }
-  .app-shell[data-day="true"] > aside nav label:not(.sr-only) { width: 10rem; }
-  .app-shell[data-day="true"] .workspace-bar {
-    position: absolute; top: 0; right: 0; z-index: 21; width: 356px; height: 64px; padding: 0 16px 0 0;
-  }
-  .app-shell[data-day="true"] .workspace-bar > div:last-child > div:last-child > button { max-width: 132px; }
-}
 @media (width < 851px) {
   .app-shell[data-day="true"] .app-content { width: 100%; padding-inline: 16px; }
   .lane-picker { display: block; width: 40%; max-width: 150px; height: 44px; border: 1px solid var(--control-border); background: var(--surface); }
@@ -592,16 +561,23 @@ time {
   .view-symbol { display: none; }
 }
 @media (width < 640px) {
-  .app-shell[data-day="true"] .workspace-bar { padding-inline: 12px; gap: 4px; height: 56px; }
-  .app-shell[data-day="true"] .workspace-bar a[href="/today"] { display: flex; width: auto; gap: 6px; }
-  .app-shell[data-day="true"] .day-brand { display: block; font: 600 17px var(--font-display); }
-  .app-shell[data-day="true"] [data-tenant] { position: absolute; clip-path: inset(50%); }
-  .app-shell[data-day="true"] .handoff-tabs a { font-size: 14px; }
-  .app-shell[data-day="true"] .handoff-tabs svg { display: none; }
-  .app-shell[data-day="true"] .handoff-tabs [aria-current] { border-top: none; border-bottom: 3px solid; }
+  .workspace-bar { padding-inline: 6px; gap: 0; height: 56px; }
+  .workspace-bar > div { gap: 0; }
+  .workspace-bar a[href="/today"] { gap: 6px; }
+  .workspace-bar a[href="/today"] svg { width: 24px; }
+  .workspace-bar [data-tenant] {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  .workspace-bar [role="dialog"] { position: fixed; inset: 56px 8px auto auto; max-width: calc(100vw - 16px); }
 }
-@media (width < 360px) {
-  .app-shell[data-day="true"] .day-brand { display: none; }
+@media (width < 400px) {
+  .workspace-bar > div:last-child > :is(a, button), .workspace-bar > div:last-child > div > button { width: 40px; padding-inline: 2px; }
 }
 
 /* Handoff desk registers */

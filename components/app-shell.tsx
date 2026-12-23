@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ChevronDown, Languages, UserRound } from 'lucide-react';
+import { ChevronDown, Languages, Menu, UserRound, X } from 'lucide-react';
 import { breadcrumbFor, matchesDestination, shellGroups } from './app-navigation';
 import { BrandMark } from './brand-mark';
 import { LocaleSwitch } from './locale-switch';
@@ -20,16 +20,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const t = useTranslations('Navigation');
   const tasks = useTranslations('Tasks');
-  const app = useTranslations('App');
   const { data } = useAuthMe();
   const mode = useSyncExternalStore(subscribeRail, getRailMode, getServerRailMode);
   const [drawer, setDrawer] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
   const groups = shellGroups(data?.permissions, data?.grants);
-  const moreActive = groups.flatMap((group) => group.items).some(({ href }) => matchesDestination(pathname, href) && href !== '/today' && href !== '/tasks' && href !== '/leave')
-    || matchesDestination(pathname, '/more')
-    || matchesDestination(pathname, '/security');
   const permitted = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
   const crumb = breadcrumbFor(pathname);
   // Task views already provide view switching or a return action.
@@ -41,15 +37,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof matchMedia !== 'function') return;
     const desktop = matchMedia('(min-width: 1024px)');
-    const phone = matchMedia('(max-width: 639px)');
     function closeDrawer() {
-      if (desktop.matches || phone.matches) setDrawer(false);
+      if (desktop.matches) setDrawer(false);
     }
     desktop.addEventListener('change', closeDrawer);
-    phone.addEventListener('change', closeDrawer);
     return () => {
       desktop.removeEventListener('change', closeDrawer);
-      phone.removeEventListener('change', closeDrawer);
     };
   }, []);
 
@@ -57,11 +50,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div data-day={pathname === '/today'} className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
-        <div className="flex h-16 items-center justify-between gap-0 px-1">
-          <Link href="/today" className={`flex min-h-11 min-w-0 items-center text-navigation-text ${mode === 'compact' ? '' : 'gap-2'}`}>
-            <BrandMark size={mode === 'compact' ? 24 : 32} />
-            <span className={mode === 'compact' ? 'sr-only' : 'font-display text-[1.375rem] leading-7 font-bold'}>{app('name')}</span>
-          </Link>
+        <div className={`flex h-16 shrink-0 items-center px-3 ${mode === 'compact' ? 'justify-center' : 'justify-between'}`}>
+          {mode === 'full' && <strong className="ps-2 text-sm">{t('primary')}</strong>}
           <RailToggle mode={mode} />
         </div>
         <DestinationNav idPrefix="rail" groups={groups} pathname={pathname} compact={mode === 'compact'} tone="rail" />
@@ -70,9 +60,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="shrink-0 border-b border-rule bg-navigation text-navigation-text">
           <div className="workspace-bar app-frame flex h-16 items-center gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /><span className="day-brand">{app('name')}</span></Link>
-              <p data-tenant title={data?.tenantName} className="truncate text-sm font-semibold text-navigation-text">{data?.tenantName || app('name')}</p>
-              <button type="button" className="ms-auto hidden h-11 shrink-0 items-center rounded-control px-3 text-sm font-semibold min-[640px]:inline-flex min-[1024px]:hidden" onClick={() => setDrawer(true)}>{t('openNavigation')}</button>
+              <button type="button" aria-label={t('openNavigation')} aria-expanded={drawer} aria-haspopup="dialog"
+                className="grid size-11 shrink-0 place-items-center min-[1024px]:hidden" onClick={() => setDrawer(true)}>
+                <Menu aria-hidden="true" size={22} />
+              </button>
+              <Link href="/today" title={data?.tenantName} aria-label={data?.tenantName || t('today')}
+                className="flex min-h-11 min-w-0 items-center gap-2">
+                <BrandMark size={32} className="shrink-0" />
+                <span data-tenant className="truncate font-display text-lg font-semibold">{data?.tenantName}</span>
+              </Link>
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <LanguageMenu open={languageOpen} onOpenChange={(open) => { setLanguageOpen(open); if (open) setAccountOpen(false); }} />
@@ -87,21 +83,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      <nav className="app-tabs handoff-tabs z-20 flex shrink-0 border-t border-rule bg-surface min-[640px]:hidden" aria-label={t('primary')}>
-        <ul className="grid min-h-14 w-full grid-cols-4">
-          {groups[0]?.items.filter((item) => item.href !== '/timesheets').map((item) => (
-            <li key={item.href}><PhoneLink href={item.href} active={matchesDestination(pathname, item.href)} icon={item.key}>{t(item.key)}</PhoneLink></li>
-          ))}
-          <li><PhoneLink href="/more" active={moreActive || pathname === '/more'} icon="more">{t('more')}</PhoneLink></li>
-        </ul>
-      </nav>
       {drawer && (
-        <Drawer titleId="shell-drawer-title" onClose={() => setDrawer(false)} backdropClassName="min-[1024px]:hidden max-[639px]:hidden">
-          <div className="mb-4 flex items-center justify-between gap-3">
+        <Drawer titleId="shell-drawer-title" onClose={() => setDrawer(false)} backdropClassName="sidebar-backdrop min-[1024px]:hidden" className="sidebar-drawer">
+          <div className="mb-2 flex items-center justify-between gap-3">
             <h2 id="shell-drawer-title" className="font-display text-section font-semibold">{t('primary')}</h2>
-            <button type="button" className="inline-flex h-11 items-center rounded-control px-3 text-sm font-semibold" onClick={() => setDrawer(false)}>{t('closeNavigation')}</button>
+            <button type="button" aria-label={t('closeNavigation')} data-initial-focus className="grid size-11 shrink-0 place-items-center" onClick={() => setDrawer(false)}>
+              <X size={21} aria-hidden="true" />
+            </button>
           </div>
-          <DestinationNav idPrefix="drawer" groups={groups} pathname={pathname} compact={false} tone="surface" />
+          <DestinationNav idPrefix="drawer" groups={groups} pathname={pathname} compact={false} tone="surface" onNavigate={() => setDrawer(false)} />
         </Drawer>
       )}
     </div>
@@ -172,16 +162,16 @@ function RailToggle({ mode }: { mode: RailMode }) {
   const compact = mode === 'compact';
   const Icon = navigationIcons[compact ? 'railExpand' : 'railCollapse'];
   return (
-    <button type="button" aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')} title={t(compact ? 'expandNavigation' : 'collapseNavigation')} aria-pressed={!compact} onClick={() => setRailMode(compact ? 'full' : 'compact')} className={`grid shrink-0 place-items-center text-navigation-text hover:bg-navigation-selected focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${compact ? 'h-10 w-10' : 'h-11 w-11'}`}>
+    <button type="button" aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')} title={t(compact ? 'expandNavigation' : 'collapseNavigation')} aria-expanded={!compact} onClick={() => setRailMode(compact ? 'full' : 'compact')} className={`grid shrink-0 place-items-center text-navigation-text hover:bg-navigation-selected focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary h-11 w-11`}>
       <Icon aria-hidden="true" size={iconSize.navigation} strokeWidth={iconStrokeWidth} />
     </button>
   );
 }
 
-function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefix: string; groups: ReturnType<typeof shellGroups>; pathname: string; compact: boolean; tone: 'rail' | 'surface' }) {
+function DestinationNav({ idPrefix, groups, pathname, compact, tone, onNavigate }: { onNavigate?: () => void; idPrefix: string; groups: ReturnType<typeof shellGroups>; pathname: string; compact: boolean; tone: 'rail' | 'surface' }) {
   const t = useTranslations('Navigation');
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLocaleLowerCase();
+  const needle = compact ? '' : query.trim().toLocaleLowerCase();
   const visible = groups.map((group) => ({
     ...group,
     items: group.items.filter((item) => !needle || t(item.key).toLocaleLowerCase().includes(needle)),
@@ -199,7 +189,7 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
         }
       }}
     >
-      <label className={compact ? 'sr-only' : `block text-meta font-semibold ${tone === 'rail' ? 'text-navigation-text' : 'text-ink'}`}>
+      {!compact && <label className={`block text-meta font-semibold ${tone === 'rail' ? 'text-navigation-text' : 'text-ink'}`}>
         {t('findDestination')}
         <input
           placeholder={t('findDestination')}
@@ -211,9 +201,9 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
               event.currentTarget.closest('nav')?.querySelector('a')?.focus();
             }
           }}
-          className={compact ? 'sr-only' : 'form-control mt-2 w-full font-normal text-ink placeholder:text-ink-muted'}
+          className="form-control mt-2 w-full font-normal text-ink placeholder:text-ink-muted"
         />
-      </label>
+      </label>}
       {visible.length === 0 && <p role="status" className="px-2 py-3 text-sm">{t('noMatches')}</p>}
       {visible.map((group) => (
         <section key={group.key} aria-labelledby={`${idPrefix}-${group.key}`} className="mt-3">
@@ -223,7 +213,7 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
               const active = matchesDestination(pathname, item.href);
               return (
                 <li key={item.href}>
-                  <Link href={item.href} aria-current={active ? 'page' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm font-semibold ${tone === 'rail' ? `text-navigation-text ${active ? 'bg-navigation-selected' : 'hover:bg-navigation-selected'}` : `text-ink ${active ? 'bg-primary-subtle' : 'hover:bg-paper'}`} ${compact ? 'justify-center' : ''}`}>
+                  <Link href={item.href} title={compact ? t(item.key) : undefined} onClick={() => { setQuery(''); onNavigate?.(); }} aria-current={active ? 'page' : undefined} className={`flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm font-semibold ${tone === 'rail' ? `text-navigation-text ${active ? 'bg-navigation-selected' : 'hover:bg-navigation-selected'}` : `text-ink ${active ? 'bg-primary-subtle' : 'hover:bg-paper'}`} ${compact ? 'justify-center' : ''}`}>
                     {active && <span aria-hidden="true" className="h-4 w-1 shrink-0 bg-current min-[1024px]:hidden" />}
                     <DestinationIcon name={item.key} />
                     <span className={compact ? 'sr-only' : 'truncate'}>{t(item.key)}</span>
@@ -234,17 +224,11 @@ function DestinationNav({ idPrefix, groups, pathname, compact, tone }: { idPrefi
           </ul>
         </section>
       ))}
+      {onNavigate && !needle && <Link href="/more" onClick={onNavigate} aria-current={pathname === '/more' ? 'page' : undefined}
+        className="mt-3 flex min-h-11 items-center gap-3 border-t border-rule px-2 text-sm font-semibold">
+        <DestinationIcon name="more" />{t('more')}
+      </Link>}
     </nav>
-  );
-}
-
-function PhoneLink({ href, active, icon, children }: { href: string; active: boolean; icon: string; children: ReactNode }) {
-  return (
-    <Link href={href} aria-current={active ? 'page' : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-meta font-semibold ${active ? 'text-ink' : 'text-ink-muted'}`}>
-      {active && <span aria-hidden="true" className="absolute top-1 h-1 w-4 rounded-full bg-primary" />}
-      <DestinationIcon name={icon} />
-      {children}
-    </Link>
   );
 }
 

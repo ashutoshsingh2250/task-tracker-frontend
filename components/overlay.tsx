@@ -35,7 +35,7 @@ export function Overlay({ open = true, titleId, onClose, pending = false, varian
     const panel = panelRef.current;
     const items = panel ? focusable(panel) : [];
     const field = panel?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
-    (field ?? items[0] ?? panel)?.focus();
+    (items.find((item) => item.hasAttribute('data-initial-focus')) ?? field ?? items[0] ?? panel)?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         if (!pendingRef.current) onCloseRef.current();
