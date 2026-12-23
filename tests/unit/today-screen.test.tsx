@@ -66,15 +66,15 @@ describe('TodayScreen', () => {
   });
 
   it('submits the current version when changing a handoff status', async () => {
-    const review = { id: 'qa', category: 'REVIEW', name: 'Review' };
-    const done = { id: 'done', category: 'DONE', name: 'Complete' };
+    const review = { id: 'qa', active: true, position: 0, category: 'REVIEW', name: 'Review' };
+    const done = { id: 'done', active: true, position: 1, category: 'DONE', name: 'Complete' };
     let sent: unknown;
     fetchMock.mockImplementation((input, init) => {
       const url = String(input);
       if (url.includes('/auth/me')) return response({ permissions: ['tasks:write'] });
       if (url.includes('/reports/today')) return response(today);
       if (url.includes('/task-statuses')) return response([review, done]);
-      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'task-1', version: 7, status: sent ? done : review }], nextCursor: null });
+      if (url.includes('/tasks?')) return response({ items: [{ id: 'task-1', version: 7, status: sent ? done : review }], nextCursor: null });
       if (init?.method === 'PATCH') {
         sent = JSON.parse(String(init.body));
         return response({ warnings: [] });
@@ -86,7 +86,7 @@ describe('TodayScreen', () => {
     renderToday(true);
     fireEvent.change(await screen.findByRole('combobox', { name: /Check loading bay/ }), { target: { value: 'done' } });
     await waitFor(() => expect(sent).toEqual({ statusId: 'done', version: 7 }));
-    await waitFor(() => expect(screen.getByText('Check loading bay').closest('section')).toHaveTextContent('Finished'));
+    await waitFor(() => expect(screen.getByText('Check loading bay').closest('section')).toHaveAttribute('id', 'lane-done'));
   });
 
   it('separates overdue work and starts from later deadlines in both layouts', async () => {
@@ -97,7 +97,7 @@ describe('TodayScreen', () => {
         dueTasks: [...today.dueTasks, { id: 'late', title: 'Late task', dueAt: '2026-12-12T10:00:00Z', priority: 'LOW' }],
         startingTasks: [{ id: 'start', title: 'Begin inspection', startAt: '2026-12-13T10:00:00Z', priority: 'HIGH' }],
       });
-      if (url.includes('/tasks/mine')) return response({ items: [], nextCursor: null });
+      if (url.includes('/tasks?')) return response({ items: [], nextCursor: null });
       if (url.includes('/attendance/me/schedule')) return response(schedule);
       if (url.includes('/leave/balances/mine')) return response(leave);
       return response(context);
@@ -121,18 +121,24 @@ describe('TodayScreen', () => {
         ...today, dueTasks: [],
         startingTasks: [{ id: 'start', title: 'First inspection', startAt: '2026-12-13T18:29:00Z', priority: 'HIGH' }],
       });
-      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'start', status: { category: 'TODO', name: 'To do' } }], nextCursor: null });
+      if (url.includes('/task-statuses')) return response([
+        { id: 'review', category: 'REVIEW', position: 2, name: 'In review', active: true },
+        { id: 'retired', category: 'TODO', position: 0, name: 'Retired', active: false },
+        { id: 'todo', category: 'TODO', position: 0, name: 'To do', active: true },
+        { id: 'progress', category: 'IN_PROGRESS', position: 1, name: 'In progress', active: true },
+        { id: 'done', category: 'DONE', position: 3, name: 'Done', active: true },
+      ]);
+      if (url.includes('/tasks?')) return response({ items: [{ id: 'start', status: { id: 'todo', category: 'TODO', name: 'To do' } }], nextCursor: null });
       if (url.includes('/attendance/me/schedule')) return response(schedule);
       if (url.includes('/leave/balances/mine')) return response(leave);
       return response(context);
     });
     renderToday(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Handoff desk' }));
-    const card = await screen.findByText('To do');
-    expect(card.closest('section')).toHaveTextContent('With you');
-    expect(card.closest('article')).toHaveTextContent('Starts ');
-    expect(screen.getByRole('heading', { name: /Awaiting review/ })).toBeVisible();
-    expect(screen.getByRole('heading', { name: /Finished/ })).toBeVisible();
+    await waitFor(() => expect(screen.getByText('First inspection').closest('section')).toHaveAttribute('id', 'lane-todo'));
+    expect(screen.getByText('First inspection').closest('article')).toHaveTextContent('Starts ');
+    const lanes = screen.getAllByRole('heading', { level: 3 }).filter((heading) => heading.closest('.work-lanes'));
+    expect(lanes.map((heading) => heading.textContent)).toEqual(['To do1', 'In progress0', 'In review0', 'Done0']);
     fireEvent.click(screen.getByRole('button', { name: 'Shift ruler' }));
     expect(await screen.findByText('Task times')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Starts today' })).toBeVisible();
@@ -145,13 +151,13 @@ describe('TodayScreen', () => {
     fetchMock.mockImplementation((input) => {
       const url = String(input);
       if (url.includes('/reports/today')) return response(today);
-      if (url.includes('/tasks/mine')) return response({ items: [{ id: 'task-1', status: { category: 'REVIEW', name: 'QA review' } }], nextCursor: null });
+      if (url.includes('/tasks?')) return response({ items: [{ id: 'task-1', assigneeId: 'team-member', status: { id: 'qa', category: 'REVIEW', name: 'QA review' } }], nextCursor: null });
       if (url.includes('/attendance/me/schedule')) return response(schedule);
       if (url.includes('/leave/balances/mine')) return response(leave);
       return response(context);
     });
     const view = renderToday(true);
-    expect((await screen.findByText('QA review')).closest('section')).toHaveTextContent('Awaiting review');
+    expect((await screen.findByRole('heading', { name: /QA review/ })).closest('section')).toHaveTextContent('Check loading bay');
     fireEvent.click(screen.getByRole('button', { name: 'Shift ruler' }));
     expect(screen.getByText('Task deadlines')).toBeVisible();
     view.unmount();
