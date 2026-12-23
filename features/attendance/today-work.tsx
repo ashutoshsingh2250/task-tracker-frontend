@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useTaskLink } from '../../components/task-popup';
 import { useAuthMe } from '../../components/use-auth-me';
 import type { MyScheduleResponse, TaskSummaryResponse, TodayTask } from '../../lib/api/generated/types.gen';
 import { fetchMyTasks, taskKeys, fetchTaskStatuses } from '../tasks/api/tasks';
@@ -24,6 +25,7 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
   const t = useTranslations('Today');
   const taskText = useTranslations('Tasks');
   const profile = useAuthMe();
+  const taskLink = useTaskLink();
   const client = useQueryClient();
   const session = client.getQueryData<SessionResponse>(['auth', 'session']);
   const canEdit = Boolean(session && profile.data?.permissions?.includes('tasks:write'));
@@ -94,13 +96,24 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
     const position = schedule && deadlinePosition(schedule, task.dueAt);
     return { ...task, record, status, lane, position };
   });
+  const lanes = (['mine', 'reviewLane', 'finished', 'unknownStatus'] as const)
+    .filter((lane) => lane !== 'unknownStatus' || rows.some((row) => row.lane === lane));
   const snapshot = schedule && deadlinePosition(schedule, asOf);
   function entry(row: typeof rows[number]) {
     const record = row.record;
+    const priority = record?.priority ?? row.priority;
+    const priorityText = priority === 'HIGH' || priority === 'URGENT' || priority === 'MEDIUM' || priority === 'LOW' ? taskText(`priority_${priority}`) : priority;
     return <article key={row.id} className="work-entry" data-active={row.status?.category === 'IN_PROGRESS'}>
-      <time dateTime={row.dueAt}>{time(row.dueAt)}{layout === 'ruler' && row.position === null && <small className="block">{t('outsideShift')}</small>}</time>
-      <Link href={`/tasks/${encodeURIComponent(row.id)}`}><strong>{row.title}</strong></Link>
-      <span>
+      <div className="work-meta">
+        {layout === 'desk' && <small>{priorityText}</small>}
+        <time dateTime={row.dueAt}>{layout === 'desk' ? t('dueTime', { time: time(row.dueAt) }) : time(row.dueAt)}
+          {layout === 'ruler' && row.position === null && <small className="block">{t('outsideShift')}</small>}
+        </time>
+      </div>
+      <Link {...taskLink(row.id)}><strong>{row.title}</strong></Link>
+      {layout === 'desk' && record?.assigneeId && record.assigneeId === session?.userId && <small>{t('assignedYou')}</small>}
+      <span className="work-stub">
+        {layout === 'desk' && <small>{taskText('status')}</small>}
         {canEdit && record && options.data?.length ?
           <select aria-label={taskText('status') + ', ' + row.title} value={record.status.id} disabled={update.isPending}
             onChange={(event) => update.mutate({ task: record, statusId: event.target.value })}>
@@ -115,17 +128,31 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
       <h2 id="tasks-heading" className="sr-only">{t('tasks')}</h2>
       <div role="group" aria-labelledby="tasks-heading" className="flex border border-ink">
         {(['desk', 'ruler'] as const).map((value) => <button type="button" key={value} aria-pressed={layout === value}
-          className="min-h-11 px-3 text-sm font-semibold hover:underline aria-pressed:bg-ink aria-pressed:text-paper" onClick={() => choose(value)}>{t(value)}</button>)}
+          className="min-h-11 px-3 text-sm font-semibold hover:underline aria-pressed:bg-ink aria-pressed:text-paper" onClick={() => choose(value)}>
+          <svg aria-hidden="true" className="view-symbol" viewBox="0 0 20 20">
+            <path fill="currentColor" d={value === 'desk' ? 'M2 3h4v13H2zM8 3h4v9H8zM14 3h4v6h-4z' : 'M1 12h18v2H1zM2 5h2v6H2zM9 2h2v9H9zM16 5h2v6h-2z'} />
+          </svg>
+          {t(value)}
+        </button>)}
       </div>
-      {profile.data?.permissions?.includes('tasks:write') && <Link className="inline-flex min-h-11 items-center bg-primary px-4 font-semibold text-on-primary" href="/tasks/new">{taskText('createTask')}</Link>}
+      {profile.data?.permissions?.includes('tasks:write') && <Link className="inline-flex min-h-11 items-center bg-primary px-4 font-semibold text-on-primary" {...taskLink('new')}>＋ {taskText('newTask')}</Link>}
     </div>
+    {layout === 'desk' && <div className="lane-toolbar">
+      <strong>{schedule?.shift && t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}</strong>
+      {rows.length > 0 && <select className="lane-picker" aria-label={t('jumpLane')} onChange={(event) => {
+        const target = document.getElementById('lane-' + event.target.value);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'start' });
+      }}>
+        {lanes.map((lane) => <option key={lane} value={lane}>{t(lane)}</option>)}
+      </select>}
+    </div>}
     {notice && <p className="mb-3" role={update.isError ? 'alert' : 'status'}>{notice}</p>}
     {!rows.length ? <p>{t('noTasks')}</p> : layout === 'desk' ?
       <div className="work-lanes">
-        {(['mine', 'reviewLane', 'finished', 'unknownStatus'] as const).map((lane) => {
+        {lanes.map((lane) => {
           const items = rows.filter((item) => item.lane === lane);
-          if (lane === 'unknownStatus' && !items.length) return null;
-          return <section key={lane} className="bg-primary-subtle p-4">
+          return <section key={lane} tabIndex={-1} id={'lane-' + lane} className="bg-primary-subtle p-4">
             <h3 className="flex justify-between gap-2 border-b-2 border-ink pb-3 font-display text-lg font-semibold">
               {t(lane === 'unknownStatus' && statuses.isFetching ? 'loading' : lane)}<span>{items.length}</span>
             </h3>
@@ -137,11 +164,13 @@ export function TodayWork({ owner, tasks, schedule, asOf, time }: Props) {
         {schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
           <div className="flex flex-wrap justify-between gap-2"><strong>{t('deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
           <div aria-hidden="true" className="relative my-5 h-0.5 bg-ink">
+            {Array.from({ length: 33 }, (_, index) => <i key={index} className="absolute top-0 border-s border-ink" style={{ left: index * 100 / 32 + '%', height: index % 4 ? 5 : 10 }} />)}
             {rows.map((item) => item.position != null && <span key={item.id} className="absolute -top-1 size-2.5 -translate-x-1/2 rotate-45 bg-ink" style={{ left: item.position + '%' }} />)}
             {snapshot != null && <span className="absolute -top-3 h-6 w-1 bg-primary" style={{ left: snapshot + '%' }} />}
           </div>
           <div className="flex justify-between font-mono"><span>{schedule.shift.startTime}</span><span>{schedule.shift.endTime}</span></div>
         </div>}
+        <h3 className="section-title my-4">{t('dueToday')}</h3>
         {rows.map(entry)}
       </div>}
   </>;

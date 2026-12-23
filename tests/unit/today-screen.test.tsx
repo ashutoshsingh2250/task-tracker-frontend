@@ -58,7 +58,12 @@ function setTestProperty(target: object, key: PropertyKey, value: unknown) {
 }
 
 describe('TodayScreen', () => {
-  beforeEach(() => fetchMock.mockReset());
+  beforeEach(() => {
+    fetchMock.mockReset();
+    // jsdom lacks the native modal methods. Browser tests cover focus and dismissal.
+    setTestProperty(HTMLDialogElement.prototype, 'showModal', function (this: HTMLDialogElement) { this.open = true; });
+    setTestProperty(HTMLDialogElement.prototype, 'close', function (this: HTMLDialogElement) { this.open = false; });
+  });
 
   it('submits the current version when changing a handoff status', async () => {
     const review = { id: 'qa', category: 'REVIEW', name: 'Review' };
@@ -111,6 +116,7 @@ describe('TodayScreen', () => {
       return response(context);
     });
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Shift details' }));
     expect(await screen.findByText('Attendance')).toBeVisible();
     expect(screen.getByText('07:30')).toBeVisible();
     expect(screen.getByText('Checked in')).toBeVisible();
@@ -118,7 +124,7 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('9 days available')).toBeVisible();
     expect(screen.getByText('2 flagged punches need review')).toBeVisible();
     expect(await screen.findByRole('heading', { name: 'Shift timeline' })).toBeVisible();
-    expect(screen.getByText(/Day shift, 09:00–17:00/)).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Day shift, 09:00–17:00');
     expect(screen.getByText('check-in')).toBeVisible();
     expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
   });
@@ -137,6 +143,7 @@ describe('TodayScreen', () => {
     renderToday();
     expect(await screen.findByText('Checked in')).toBeVisible();
     expect(screen.getByText('09:30')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Check out' }));
     expect(screen.getByRole('slider', { name: 'Check out' })).toBeVisible();
   });
 
@@ -157,6 +164,7 @@ describe('TodayScreen', () => {
       return response({ ...today, punchState: null, punchSession: { open: false, startedAt: null }, dueTasks: [], leave: [], flaggedCount: 0 });
     });
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -193,6 +201,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -221,6 +230,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -246,6 +256,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -271,6 +282,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -316,6 +328,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     let slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -359,6 +372,7 @@ describe('TodayScreen', () => {
 
     const user = userEvent.setup();
     renderToday();
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');
@@ -393,6 +407,7 @@ describe('TodayScreen', () => {
       return response({ punch: { type: 'IN', status: 'ACCEPTED', serverTime: '2026-12-13T02:00:00.000Z' }, day: {}, punchSession: { open: true, startedAt: '2026-12-13T02:00:00.000Z' }, replayed: false }, 201);
     });
     renderToday(true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
     const slider = await screen.findByRole('slider', { name: 'Check in' });
     slider.focus();
     for (let index = 0; index < 9; index += 1) await user.keyboard('{ArrowRight}');

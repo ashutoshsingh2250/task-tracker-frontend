@@ -214,6 +214,10 @@
     "connectionError": "The service could not be reached. Check your connection and try again."
   },
   "Today": {
+    "dueTime": "Due {time}",
+    "jumpLane": "Jump to",
+    "dueToday": "Due today",
+    "assignedYou": "Assigned to you",
     "waitingSync": "Saved on this device. Waiting to sync.",
     "desk": "Handoff desk",
     "ruler": "Shift ruler",
@@ -335,6 +339,13 @@
     "moreTab": "More"
   },
   "Tasks": {
+    "newTask": "New task",
+    "addTask": "Add task",
+    "closePopup": "Close",
+    "saveStatus": "Save status",
+    "notesFiles": "Notes and files",
+    "discardPopup": "Discard unsaved changes?",
+    "shiftDetails": "Shift details",
     "filtersLabel": "Filters",
     "jumpColumn": "Jump to column",
     "allDates": "All dates",

@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
+    <div data-day={pathname === '/today'} className="app-shell flex h-dvh flex-col overflow-hidden bg-paper text-ink">
       <a href="#workspace-content" className="sr-only z-40 bg-surface px-4 py-3 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t('skip')}</a>
       <aside className={`fixed inset-y-0 start-0 z-20 hidden flex-col overflow-hidden bg-navigation text-navigation-text min-[1024px]:flex ${railWidth}`}>
         <div className="flex h-16 items-center justify-between gap-0 px-1">
@@ -70,8 +70,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="shrink-0 border-b border-rule bg-navigation text-navigation-text">
           <div className="workspace-bar app-frame flex h-16 items-center gap-3">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /></Link>
-              <p title={data?.tenantName} className="truncate text-sm font-semibold text-navigation-text">{data?.tenantName || app('name')}</p>
+              <Link href="/today" aria-label={app('name')} className="grid h-11 w-11 shrink-0 place-items-center text-primary min-[1024px]:hidden"><BrandMark size={24} /><span className="day-brand">{app('name')}</span></Link>
+              <p data-tenant title={data?.tenantName} className="truncate text-sm font-semibold text-navigation-text">{data?.tenantName || app('name')}</p>
               <button type="button" className="ms-auto hidden h-11 shrink-0 items-center rounded-control px-3 text-sm font-semibold min-[640px]:inline-flex min-[1024px]:hidden" onClick={() => setDrawer(true)}>{t('openNavigation')}</button>
             </div>
             <div className="flex shrink-0 items-center gap-1">

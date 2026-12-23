@@ -295,3 +295,45 @@ test('narrow task views expose filters and direct jumps without horizontal page 
   await expect(page.getByRole('button', { name: 'Hide dates' })).toBeVisible();
   expect(await page.getByRole('main').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
 });
+
+test('task popups keep the source list, search and keyboard focus in place', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'user-1', permissions: ['tasks:write'], grants: [] } }));
+  await page.goto('/tasks');
+  const search = page.getByRole('searchbox', { name: 'Search tasks' });
+  await search.fill('packing');
+  const item = page.getByRole('link', { name: task.title });
+  await item.focus();
+  await item.press('Enter');
+  const popup = page.getByRole('dialog');
+  await expect(popup.getByRole('heading', { name: task.title })).toBeVisible();
+  await expect(popup.locator('p').filter({ hasText: task.description })).toBeVisible();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await page.keyboard.press('Escape');
+  await expect(item).toBeFocused();
+  const create = page.getByRole('link', { name: 'Create task' });
+  await create.click();
+  await expect(popup.getByLabel('Task title')).toBeVisible();
+  await popup.getByRole('button', { name: 'Close' }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(search).toHaveValue('packing');
+});
+
+test('Today opens the new task form over the chosen layout and returns after saving', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'user-1', permissions: ['tasks:write'], grants: [] } }));
+  await page.route('**/api/v1/reports/today', (route) => route.fulfill({ json: {
+    date: '2026-12-14', asOf: '2026-12-14T08:00:00Z', punchSession: { open: false, startedAt: null }, punchState: null, dueTasks: [task], flaggedCount: 0,
+  } }));
+  await page.route('**/api/v1/users/me/context', (route) => route.fulfill({ json: { site: null, geofences: [] } }));
+  await page.route('**/api/v1/tasks', (route) => route.fulfill({ status: 201, json: { ...task, id: 'new-1' } }));
+  await page.goto('/today');
+  await page.getByRole('button', { name: 'Shift ruler' }).click();
+  await page.getByRole('link', { name: /New task/ }).click();
+  const popup = page.getByRole('dialog');
+  await popup.getByLabel('Task title').fill('Review shipment');
+  await popup.getByRole('button', { name: 'Add task' }).click();
+  await expect(popup).toHaveCount(0);
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByRole('button', { name: 'Shift ruler' })).toHaveAttribute('aria-pressed', 'true');
+});

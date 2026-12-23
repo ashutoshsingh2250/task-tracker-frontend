@@ -17,7 +17,7 @@ describe('brand', () => {
     expect(marks[2]).toHaveAttribute('width', '32');
     for (const mark of marks) {
       expect(mark).toHaveAttribute('aria-hidden', 'true');
-      expect(mark.querySelector('path')).toHaveAttribute('d', 'M3 16l7 7 11-14h8M27 5v9');
+      expect(mark.querySelector('path')).toHaveAttribute('d', 'M3 8v16m26-16v16M3 16h7l5 6L24 11h5');
     }
   });
 

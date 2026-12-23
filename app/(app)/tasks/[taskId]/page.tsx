@@ -1,8 +1,8 @@
-import { TaskDetailScreen } from '../../../../components/task-detail-screen';
+import { TaskPopup } from '../../../../components/task-popup';
 
 export const instant = false;
 
 export default async function TaskDetailPage({ params }: PageProps<'/tasks/[taskId]'>) {
   const { taskId } = await params;
-  return <TaskDetailScreen taskId={taskId} />;
+  return <TaskPopup taskId={taskId} />;
 }

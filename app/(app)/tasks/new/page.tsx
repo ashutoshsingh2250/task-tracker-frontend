@@ -1,7 +1,7 @@
-import NewTaskForm from './new-task-form';
+import { TaskPopup } from '../../../../components/task-popup';
 
 export const instant = false;
 
 export default function NewTaskPage() {
-  return <NewTaskForm />;
+  return <TaskPopup taskId="new" />;
 }

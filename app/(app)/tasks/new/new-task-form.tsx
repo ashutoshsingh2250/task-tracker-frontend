@@ -11,7 +11,7 @@ import { ApiError, apiRequest } from '../../../../lib/api/http';
 import { createTask, taskKeys, useTaskStatuses } from '../../../../features/tasks/api/tasks';
 import type { CreateTaskDto } from '../../../../lib/api/generated/types.gen';
 
-export default function NewTaskForm() {
+export default function NewTaskForm({ onCreated }: { onCreated?: () => void }) {
   const t = useTranslations('Tasks');
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -31,7 +31,14 @@ export default function NewTaskForm() {
   const [problem, setProblem] = useState('');
   const create = useMutation({
         mutationFn: () => createTask({ title: title.trim(), description: description.trim() || null, priority, ...(statusId ? { statusId } : {}), ...(startAt ? { startAt: new Date(startAt).toISOString() } : {}), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), ...(assigneeId.trim() ? { assigneeId: assigneeId.trim() } : {}), ...(recurrenceRule.trim() ? { recurrenceRule: recurrenceRule.trim() as unknown as CreateTaskDto['recurrenceRule'] } : {}) }),
-    onSuccess: async (task) => { await queryClient.invalidateQueries({ queryKey: taskKeys.all }); router.push(`/tasks/${encodeURIComponent(task.id)}`); },
+    onSuccess: async (task) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['reports', 'today'] }),
+      ]);
+      if (onCreated) onCreated();
+      else router.replace(`/tasks/${encodeURIComponent(task.id)}`);
+    },
     onError: (error) => setProblem(error instanceof ApiError && error.status === 403 ? t('forbidden') : error instanceof ApiError && error.status === 429 ? t('dailyLimit') : t('requestError')),
   });
 
@@ -44,19 +51,19 @@ export default function NewTaskForm() {
   }
 
   return <div className="new-work">
-    <button type="button" onClick={() => router.back()} className="min-h-11 text-sm underline underline-offset-4">{t('backToTasks')}</button>
-    <PageHeader title={t('createTask')} />
-    <form onSubmit={submit} className="work-composer">
-      <section className="assignment-fields">
-      <h2>{t('assignment')}</h2>
-      <label className="block text-sm font-semibold">{t('taskTitle')}<input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full" /></label>
+    <PageHeader title={t(onCreated ? 'newTask' : 'createTask')} />
+    <form onSubmit={submit} className="work-composer" aria-busy={create.isPending}
+      data-modified={Boolean(title || description || statusId || dueAt || startAt || assigneeSearch || recurrenceRule || priority !== 'MEDIUM')}>
+      <label className="block text-sm font-semibold">{t('taskTitle')}<input data-initial-focus required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full" /></label>
+      <details open={!onCreated} className="assignment-fields">
+        <summary>{t('assignment')}</summary>
       <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(''); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>{assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">{t('dueDate')}<input type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="form-control mt-2 w-full" /></label>
         <label className="block text-sm font-semibold">{t('status')}<select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="form-control mt-2 w-full"><option value="">{t('defaultStatus')}</option>{statusesQuery.data?.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}</select></label>
       </div>
-      </section>
-      <details open className="instruction-fields">
+      </details>
+      <details open={!onCreated} className="instruction-fields">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{t('instructions')}</summary>
         <div className="space-y-5 pt-3">
           <label className="block text-sm font-semibold">{t('description')}<textarea maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} rows={6} className="form-control mt-2 w-full py-3 text-secondary leading-6" /></label>
@@ -71,7 +78,7 @@ export default function NewTaskForm() {
       </details>
       <div className="task-actions">
       {problem && <p role="alert" className="border-s-2 border-flagged px-4 py-3 text-sm">{problem}</p>}
-      <Button variant="primary" type="submit" disabled={create.isPending || !title.trim()}>{create.isPending ? t('saving') : t('saveTask')}</Button>
+      <Button variant="primary" type="submit" disabled={create.isPending || !title.trim()}>{create.isPending ? t('saving') : t(onCreated ? 'addTask' : 'saveTask')}</Button>
       </div>
     </form>
   </div>;

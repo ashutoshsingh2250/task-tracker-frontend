@@ -214,6 +214,10 @@
     "connectionError": "सेवा से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें और फिर प्रयास करें।"
   },
   "Today": {
+    "dueTime": "समय {time}",
+    "jumpLane": "स्थिति चुनें",
+    "dueToday": "आज के कार्य",
+    "assignedYou": "आपको सौंपा गया",
     "waitingSync": "इस डिवाइस पर सहेजा गया। सिंक होना बाकी है।",
     "desk": "कार्य पट्ट",
     "ruler": "शिफ़्ट समयरेखा",
@@ -335,6 +339,13 @@
     "moreTab": "और"
   },
   "Tasks": {
+    "newTask": "नया कार्य",
+    "addTask": "कार्य जोड़ें",
+    "closePopup": "बंद करें",
+    "saveStatus": "स्थिति सहेजें",
+    "notesFiles": "नोट और फ़ाइलें",
+    "discardPopup": "बिना सहेजे बदलाव हटाएँ?",
+    "shiftDetails": "शिफ़्ट का विवरण",
     "filtersLabel": "फ़िल्टर",
     "jumpColumn": "कॉलम चुनें",
     "allDates": "सभी तारीखें",

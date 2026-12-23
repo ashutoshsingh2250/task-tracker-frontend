@@ -37,6 +37,7 @@ for (const retry of [false, true]) {
       return route.fulfill({ json: { punch: { type: 'IN', serverTime: new Date().toISOString(), status: 'FLAGGED', flags: ['LOW_ACCURACY'] }, day: { workDate: '2026-12-14', status: 'INCOMPLETE', workedMinutes: 0, firstIn: new Date().toISOString(), lastOut: null }, punchSession: { open: true, startedAt: new Date().toISOString() }, replayed: false } });
     });
     await page.goto('/today');
+    await page.getByRole('button', { name: 'Check in', exact: true }).click();
     const slider = page.getByRole('slider', { name: 'Check in' });
     for (let i = 0; i < 10; i++) await slider.press('ArrowRight');
     await slider.press('Enter');
@@ -133,8 +134,9 @@ test('the app root opens the Today workspace instead of a placeholder', async ({
 test('Today displays the shift timeline without narrow viewport overflow', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/today');
+  await page.getByRole('button', { name: 'Shift details' }).click();
   await expect(page.getByRole('heading', { name: 'Shift timeline' })).toBeVisible();
-  await expect(page.getByText('Day shift, 09:00–17:00')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Day shift, 09:00–17:00')).toBeVisible();
   for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);

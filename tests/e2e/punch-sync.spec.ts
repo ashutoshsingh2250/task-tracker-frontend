@@ -26,6 +26,7 @@ test('offline punch syncs once on reconnect with the original device evidence', 
     return route.fulfill({ json: path.includes('notifications') ? [] : { items: [], nextCursor: null } });
   });
   await page.goto('/today');
+  await page.getByRole('button', { name: 'Check in', exact: true }).click();
   const slider = page.getByRole('slider', { name: 'Check in' });
   await expect(slider).toBeVisible();
   await context.setOffline(true);
