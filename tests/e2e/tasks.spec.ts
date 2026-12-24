@@ -309,6 +309,19 @@ test('narrow task views expose filters and direct jumps without horizontal page 
   expect(await page.getByRole('main').evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
 });
 
+test('first Create task click opens a focused form without fetching more JavaScript', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'user-1', permissions: ['tasks:write'], grants: [] } }));
+  await page.goto('/tasks');
+  await expect(page.getByText(task.title)).toBeVisible();
+  const create = page.getByRole('link', { name: 'Create task' });
+  await expect(create).toBeVisible();
+  await page.route('**/*', (route) => route.request().resourceType() === 'script' ? route.abort() : route.fallback());
+  await create.click();
+  await expect(page.getByRole('dialog').getByLabel('Task title')).toBeFocused();
+  await expect(page).toHaveURL(/\/tasks$/);
+});
+
 test('task popups keep the source list, search and keyboard focus in place', async ({ page }) => {
   await setupTaskApi(page);
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'user-1', permissions: ['tasks:write'], grants: [] } }));

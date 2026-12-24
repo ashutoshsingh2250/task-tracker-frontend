@@ -4,9 +4,9 @@ import { createContext, useContext, useState, type MouseEvent, type ReactNode } 
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
+import NewTaskForm from '../app/(app)/tasks/new/new-task-form';
 import { WorkDialog } from './work-dialog';
 
-const NewTaskForm = dynamic(() => import('../app/(app)/tasks/new/new-task-form'));
 const TaskDetail = dynamic(() => import('./task-detail-screen').then((module) => module.TaskDetailScreen));
 type PopupRequest = { id: string; opener: HTMLAnchorElement };
 const OpenTask = createContext<((request: PopupRequest) => void) | null>(null);
