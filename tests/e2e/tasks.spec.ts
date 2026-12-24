@@ -128,7 +128,11 @@ test('task board supports keyboard moves and column pagination', async ({ page }
   await page.getByRole('button', { name: 'Load more tasks' }).click();
   expect(new URL((await more).url()).searchParams.get('q')).toBe('Inspect');
   await expect(page.getByRole('link', { name: 'Second task' })).toBeAttached();
-  await page.getByLabel('Move task: Inspect the packing line').selectOption('status-progress|');
+  const status = page.getByLabel('Status: Inspect the packing line');
+  await expect(status).toHaveValue('status-todo');
+  await expect(status.locator('option')).toHaveText(['To do', 'In progress']);
+  await expect(page.getByLabel('Move task: Inspect the packing line')).toBeVisible();
+  await page.getByLabel('Status: Inspect the packing line').selectOption('status-progress');
   await expect.poll(() => moveBody).toMatchObject({ statusId: 'status-progress', afterTaskId: null, version: 1 });
   expect(boardReads).toBeGreaterThanOrEqual(1);
 });
@@ -263,7 +267,7 @@ test('task board reports stale move failures and refreshes board data', async ({
   });
   await page.route('**/api/v1/tasks/task-1/move', async (route) => route.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ title: 'Conflict' }) }));
   await page.goto('/tasks/board');
-  await page.getByLabel('Move task: Inspect the packing line').selectOption('status-progress|');
+  await page.getByLabel('Status: Inspect the packing line').selectOption('status-progress');
   await expect(page.getByRole('alert').filter({ hasText: 'The task could not be moved.' }).first()).toContainText('The task could not be moved.');
   await expect.poll(() => boardReads).toBeGreaterThan(1);
 });

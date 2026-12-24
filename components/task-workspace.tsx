@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Columns3, List } from 'lucide-react';
+import { ArrowUpDown, CalendarDays, Columns3, List } from 'lucide-react';
 import { TaskExpand } from './task-expand';
 import { saveChange } from '../features/tasks/offline';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
@@ -311,10 +311,6 @@ function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: 
   const [loadingMore, setLoadingMore] = useState(false);
   const [problem, setProblem] = useState(false);
   const statuses = otherColumns.map((item) => item.status);
-  const moveTaskFromColumn = (task: TaskSummaryResponse, value: string) => {
-    const [statusId, afterTaskId] = value.split('|');
-    if (statusId) onMove(task, statusId, afterTaskId || null);
-  };
   return <section aria-label={`${column.status.name}, ${column.items.length}`} className="dispatch-column">
     <h2 className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}{column.nextCursor ? '+' : ''}</span></h2>
     {column.items.length === 0 ? <p className="px-3 py-4 text-sm text-ink-muted">{t('emptyColumn')}</p> : <ul>{column.items.map((task, index) => <li key={task.id} data-active={column.status.category === 'IN_PROGRESS'} className="dispatch-slip">
@@ -324,15 +320,20 @@ function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: 
         <TaskExpand task={task} />
       </div>
       <Link {...taskLink(task.id)} className="dispatch-title break-words hover:underline">{task.title}</Link>
-      <label className="sr-only" htmlFor={`move-${task.id}`}>{t('moveTask')}</label>
-      <select id={`move-${task.id}`} aria-label={`${t('moveTask')}: ${task.title}`} disabled={movePending} value="" onChange={(event) => moveTaskFromColumn(task, event.target.value)} className="dispatch-move">
-        <option value="">{t('moveTask')}</option>
-        {statuses.flatMap((status) => {
-          const target = otherColumns.find((item) => item.status.id === status.id);
-          const candidates = (target?.items ?? []).filter((item) => item.id !== task.id);
-          return [<option key={`${status.id}|top`} value={`${status.id}|`}>{`${status.name} · ${t('topOfColumn')}`}</option>, ...candidates.map((item) => <option key={`${status.id}|${item.id}`} value={`${status.id}|${item.id}`}>{`${status.name} · ${t('afterTask')}: ${item.title}`}</option>)];
-        })}
-      </select>
+      <div className="dispatch-move flex items-center">
+        <select aria-label={`${t('status')}: ${task.title}`} disabled={movePending} value={column.status.id}
+          onChange={(event) => onMove(task, event.target.value, null)} className="min-h-11 min-w-0 flex-1 bg-transparent px-3">
+          {statuses.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}
+        </select>
+        {column.items.length > 1 && <label className="relative grid size-11 place-items-center border-s border-rule focus-within:outline-2" title={t('moveTask')}>
+          <ArrowUpDown size={16} aria-hidden="true" />
+          <select aria-label={`${t('moveTask')}: ${task.title}`} disabled={movePending} value={column.items[index - 1]?.id ?? ''}
+            onChange={(event) => onMove(task, column.status.id, event.target.value || null)} className="absolute inset-0 size-full cursor-pointer opacity-0">
+            <option value="">{t('topOfColumn')}</option>
+            {column.items.filter((item) => item.id !== task.id).map((item) => <option key={item.id} value={item.id}>{t('afterTask')}: {item.title}</option>)}
+          </select>
+        </label>}
+      </div>
       <span className="sr-only">{index + 1}</span>
     </li>)}</ul>}
     {problem && <p role="alert" className="py-2 text-sm text-flagged">{t('moveFailed')}</p>}

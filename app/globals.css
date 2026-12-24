@@ -481,10 +481,8 @@ time {
 .dispatch-slip .work-meta > a { margin: -8px -10px -8px 0; }
 .dispatch-title { display: block; margin-block: 14px; font: 500 22px/1.16 var(--font-display); }
 .dispatch-move {
-  display: block;
   width: calc(100% + 32px);
   margin-inline: -16px;
-  padding-inline: 12px;
   min-height: 44px;
   background: var(--surface);
   color: var(--ink);
