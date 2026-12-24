@@ -155,6 +155,30 @@ function MobileTabs({ groups, pathname }: NavigationProps) {
   const items = groups.flatMap((group) => group.items);
 
   useEffect(() => {
+    const tabs = bar.current;
+    const shell = tabs?.closest<HTMLElement>('.app-shell');
+    if (!tabs || !shell) return;
+    const viewport = window.visualViewport;
+    // Mobile browser controls can change the visible height during a swipe.
+    const positionTabs = () => {
+      const inset = viewport && viewport.scale === 1
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      shell.style.setProperty('--tabs-inset', inset + 'px');
+      if (tabs.offsetHeight) shell.style.setProperty('--tabs-height', tabs.offsetHeight + 'px');
+    };
+    positionTabs();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(positionTabs) : null;
+    observer?.observe(tabs);
+    viewport?.addEventListener('resize', positionTabs);
+    viewport?.addEventListener('scroll', positionTabs);
+    return () => {
+      observer?.disconnect();
+      viewport?.removeEventListener('resize', positionTabs);
+      viewport?.removeEventListener('scroll', positionTabs);
+    };
+  }, []);
+
+  useEffect(() => {
     function revealCurrent() {
       const active = bar.current?.querySelector<HTMLElement>('[aria-current="page"]');
       if (active?.offsetWidth) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -165,7 +189,7 @@ function MobileTabs({ groups, pathname }: NavigationProps) {
   }, [pathname, items.length]);
 
   return (
-    <nav ref={bar} aria-label={t('primary')} className="app-tabs sticky bottom-0 z-20 flex shrink-0 overflow-x-auto overscroll-x-contain bg-navigation text-navigation-text min-[1024px]:hidden">
+    <nav ref={bar} aria-label={t('primary')} className="app-tabs fixed inset-x-0 z-20 flex overflow-x-auto overscroll-x-contain bg-navigation text-navigation-text min-[1024px]:hidden">
       {items.map(({ href, key }) => (
         <Link key={href} href={href} aria-current={matchesDestination(pathname, href) ? 'page' : undefined}
           className="flex min-h-14 min-w-max grow shrink-0 basis-1/4 flex-col items-center justify-center gap-0.5 whitespace-nowrap px-1.5 text-meta font-semibold sm:basis-auto sm:px-3">

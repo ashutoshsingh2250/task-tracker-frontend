@@ -157,9 +157,33 @@ test('mobile navigation stays in view while the install prompt is visible', asyn
   const header = page.getByRole('banner');
   await expect(tabs).toHaveCSS('background-color', await header.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(tabs).toBeInViewport({ ratio: 1 });
-  await page.getByRole('main').evaluate((main) => { main.scrollTop = main.scrollHeight; });
-  await expect(tabs).toHaveCSS('position', 'sticky');
-  await expect.poll(() => tabs.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(760);
+  await expect(tabs).toHaveCSS('position', 'fixed');
+  const content = page.getByRole('main');
+  await content.evaluate((main) => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '2400px';
+    main.append(spacer);
+  });
+  for (const fraction of [0.5, 1, 0]) {
+    const top = await content.evaluate((main, part) => {
+      main.scrollTop = (main.scrollHeight - main.clientHeight) * part;
+      return main.scrollTop;
+    }, fraction);
+    expect(top > 0).toBe(fraction > 0);
+    expect(await tabs.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom === innerHeight && el.contains(document.elementFromPoint(40, innerHeight - 25));
+    })).toBe(true);
+  }
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 620 });
+    window.visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  await expect.poll(() => tabs.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(620);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(window.visualViewport!, 'height');
+    window.visualViewport!.dispatchEvent(new Event('resize'));
+  });
   await page.setViewportSize({ width: 360, height: 580 });
   await expect(tabs).toBeInViewport({ ratio: 1 });
   await dismiss.click();
