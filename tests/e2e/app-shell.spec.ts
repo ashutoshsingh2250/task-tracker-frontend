@@ -142,6 +142,32 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await expect(content.getByRole('link', { name: 'Roles and permissions' })).toHaveCount(0);
 });
 
+test('mobile navigation stays in view while the install prompt is visible', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await mockWorkspace(page, baseURL!);
+  await page.goto('/today');
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('beforeinstallprompt'));
+    window.dispatchEvent(new Event('pwa-action'));
+  });
+  const dismiss = page.getByRole('button', { name: 'Not now' });
+  await expect(dismiss).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Primary navigation' });
+  const header = page.getByRole('banner');
+  await expect(tabs).toHaveCSS('background-color', await header.evaluate((el) => getComputedStyle(el).backgroundColor));
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await page.getByRole('main').evaluate((main) => { main.scrollTop = main.scrollHeight; });
+  await expect(tabs).toHaveCSS('position', 'sticky');
+  await expect.poll(() => tabs.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(760);
+  await page.setViewportSize({ width: 360, height: 580 });
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await dismiss.click();
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await tabs.getByRole('link', { name: 'Tasks' }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+});
+
 test('the app root opens the Today workspace instead of a placeholder', async ({ page, baseURL }) => {
   await mockWorkspace(page, baseURL!);
   await page.goto('/');

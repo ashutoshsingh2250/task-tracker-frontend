@@ -165,10 +165,10 @@ function MobileTabs({ groups, pathname }: NavigationProps) {
   }, [pathname, items.length]);
 
   return (
-    <nav ref={bar} aria-label={t('primary')} className="app-tabs flex shrink-0 overflow-x-auto overscroll-x-contain border-t border-rule bg-surface min-[1024px]:hidden">
+    <nav ref={bar} aria-label={t('primary')} className="app-tabs sticky bottom-0 z-20 flex shrink-0 overflow-x-auto overscroll-x-contain bg-navigation text-navigation-text min-[1024px]:hidden">
       {items.map(({ href, key }) => (
         <Link key={href} href={href} aria-current={matchesDestination(pathname, href) ? 'page' : undefined}
-          className="flex min-h-14 min-w-max grow shrink-0 basis-1/4 flex-col items-center justify-center gap-0.5 whitespace-nowrap px-1.5 sm:basis-auto sm:px-3 text-meta font-semibold text-ink-muted">
+          className="flex min-h-14 min-w-max grow shrink-0 basis-1/4 flex-col items-center justify-center gap-0.5 whitespace-nowrap px-1.5 text-meta font-semibold sm:basis-auto sm:px-3">
           <DestinationIcon name={key} />
           {t(key)}
         </Link>
