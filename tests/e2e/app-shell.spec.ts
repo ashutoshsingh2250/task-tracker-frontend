@@ -156,6 +156,13 @@ test('mobile navigation stays in view while the install prompt is visible', asyn
   const tabs = page.getByRole('navigation', { name: 'Primary navigation' });
   const header = page.getByRole('banner');
   await expect(tabs).toHaveCSS('background-color', await header.evaluate((el) => getComputedStyle(el).backgroundColor));
+  const selected = tabs.locator('a[aria-current="page"]');
+  await expect(selected).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const iconColor = await selected.locator('svg').evaluate((icon) => getComputedStyle(icon).color);
+  const labelColor = await tabs.evaluate((el) => getComputedStyle(el).color);
+  expect(iconColor).not.toBe(labelColor);
+  await expect(selected).toHaveCSS('color', labelColor);
+  expect(await selected.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(iconColor);
   await expect(tabs).toBeInViewport({ ratio: 1 });
   await expect(tabs).toHaveCSS('position', 'fixed');
   const content = page.getByRole('main');
