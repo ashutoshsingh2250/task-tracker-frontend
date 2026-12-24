@@ -392,29 +392,112 @@ time {
 .work-entry :is(a, select):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Tasks share the ruled register and handoff strips used on Today. */
-.task-browser > header { border-bottom: 2px solid var(--ink); padding-bottom: 16px; }
-.view-switch button { font-weight: 600; padding-inline: 18px; }
+.task-browser > header { border-bottom: 2px solid var(--ink); padding-bottom: 20px; margin-top: 10px; }
+.task-browser h1 { font: 500 42px/1.1 var(--font-display); letter-spacing: -1px; }
+.view-switch { margin-inline-end: auto; }
+.view-switch button { font-weight: 600; padding-inline: 16px; }
 .task-filters { display: flex; align-items: end; gap: 14px; padding-block: 16px; }
 .task-filters label { min-width: 0; font-weight: 600; }
 .task-filters label:first-child { flex: 1; }
 .task-filters select { width: 100%; }
 .filter-toggle, .date-toggle { display: none; }
-.task-register > div:first-child { background: var(--primary-subtle); color: var(--ink); padding-block: 12px; font-size: 14px; }
-.register-row { min-height: 68px; padding-inline: 12px; overflow-wrap: anywhere; }
-.register-row a, .agenda-day a { font-weight: 600; font-size: 1rem; }
-.register-row time, .dispatch-slip time { font-family: 'Courier New', monospace; font-weight: 600; }
-.register-row[data-stage="progress"] { box-shadow: inset 4px 0 var(--primary); }
-.agenda-row[data-stage="progress"] { box-shadow: inset 4px 0 var(--handoff); }
-.agenda-row[data-stage="progress"] .agenda-status > span,
-.register-row[data-stage="progress"] > div > span:first-child { color: var(--ink); background: var(--handoff); }
-.register-row:hover, .register-row:focus-within { background: var(--primary-subtle); }
-.dispatch-column { background: var(--primary-subtle); padding: 0 14px 18px; min-height: 100%; overflow-wrap: anywhere; }
-.dispatch-column h2 { font: 600 1.2rem/1.3 var(--font-display); padding: 16px 0; border-bottom: 2px solid var(--ink); }
-.dispatch-slip { border-inline-start: 4px solid var(--ink); padding: 16px 14px 0; margin-top: 16px; background: var(--surface); }
-.dispatch-slip a { font: 600 1.125rem/1.3 var(--font-display); }
-.dispatch-slip select { width: calc(100% + 28px); margin-inline: -14px; min-height: 44px; border: none; border-top: 1px dashed var(--rule); font-size: 14px; }
+/* The register and daily agenda share the same deadline rail. */
+.task-register, .agenda-day { container-type: inline-size; }
+.task-register { --deadline-width: 9rem; }
+.agenda-day { --deadline-width: 6.5rem; margin-bottom: 24px; }
+.task-head, .register-row, .agenda-row {
+  display: grid;
+  grid-template-columns: var(--deadline-width) minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 16px;
+  padding-inline: 12px 4px;
+  overflow-wrap: anywhere;
+}
+.task-head { display: none; background: var(--primary-subtle); font-size: 14px; font-weight: 600; padding-block: 12px; }
+.register-row, .agenda-row { min-height: 80px; border-bottom: 1px solid var(--rule); padding-block: 12px; }
+.task-register summary { border-bottom: 1px solid var(--rule); }
+.task-deadline { font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.deadline-short { display: none; }
+.task-deadline strong { display: block; color: var(--ink); font: bold 16px/1.35 'Courier New', monospace; }
+.task-deadline[data-late="true"], .task-deadline[data-late="true"] strong { color: var(--flagged); }
+.task-deadline[data-late="true"] > span { display: block; font-weight: 700; }
+:is(.register-row, .agenda-row) .task-deadline {
+  grid-row: 1 / 3;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  padding-inline-end: 12px;
+}
+:is(.register-row, .agenda-row) .task-deadline::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 -13px auto;
+  border-inline-end: 1px solid var(--rule);
+}
+:is(.register-row, .agenda-row) .task-deadline::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -3px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.ruler-title { font: 600 17px/1.3 var(--font-body); min-width: 0; }
+.ruler-meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 6px; }
+.ruler-meta > span { min-width: 0; justify-self: start; }
+:is(.register-row, .agenda-row) > a:last-child { grid-column: -2; grid-row: 1 / 3; }
+:is(.register-row, .agenda-row):is(:hover, :focus-within) { background: var(--primary-subtle); }
+:is(.register-row, .agenda-row)[data-stage="progress"] { box-shadow: inset 4px 0 var(--handoff); }
+[data-stage="progress"] .ruler-meta > span:last-child { color: var(--ink); background: var(--handoff); }
+@container (min-width: 44rem) {
+  .task-head, .register-row, .agenda-row {
+    grid-template-columns: var(--deadline-width) minmax(0,1fr) 6rem minmax(8rem, 16%) 44px;
+  }
+  .task-head { display: grid; }
+  .ruler-meta { display: contents; }
+  :is(.register-row, .agenda-row) .task-deadline, :is(.register-row, .agenda-row) > a:last-child { grid-row: 1; }
+}
+@container (max-width: 31rem) {
+  .register-row, .agenda-row { --deadline-width: 5.75rem; column-gap: 10px; padding-inline: 8px 0; }
+  .task-deadline { font-size: 12px; }
+  .register-row .deadline-date { display: none; }
+  .register-row .deadline-short { display: inline; }
+  .task-deadline strong { font-size: 14px; }
+  .ruler-title { font-size: 16px; }
+  .ruler-meta { grid-column: 2 / -1; }
+  :is(.register-row, .agenda-row) > a:last-child { grid-row: 1; }
+}
+.dispatch-lanes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 16px; }
+.dispatch-column { background: var(--primary-subtle); padding: 16px 12px; min-height: max(100%, 390px); overflow-wrap: anywhere; }
+.dispatch-column h2 { font: 600 22px/1.25 var(--font-display); padding: 0 0 12px; border-bottom: 2px solid var(--ink); }
+.dispatch-column h2 span:last-child, .agenda-day h3 span { font: 16px 'Courier New', monospace; }
+.dispatch-slip { border-inline-start: 4px solid var(--ink); padding: 14px 16px 0; margin-top: 16px; background: var(--surface); }
+.dispatch-slip .work-meta { align-items: start; gap: 4px; }
+.dispatch-slip .task-deadline { margin-inline-start: auto; text-align: end; }
+.dispatch-slip .work-meta > a { margin: -8px -10px -8px 0; }
+.dispatch-title { display: block; margin-block: 14px; font: 500 22px/1.16 var(--font-display); }
+.dispatch-move {
+  display: block;
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  padding-inline: 12px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  border-top: 1px dashed var(--rule);
+  font-size: 14px;
+  font-weight: 600;
+}
 .dispatch-slip[data-active="true"] { border-color: var(--primary); }
-.dispatch-slip[data-active="true"] select { background-color: var(--handoff); color: var(--ink); }
+.dispatch-slip[data-active="true"] .dispatch-move { background: var(--handoff); }
+@media (width < 640px) {
+  .dispatch-lanes { grid-auto-columns: 100%; }
+  .dispatch-title { font-size: 20px; }
+}
 .task-calendar { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr); gap: 28px; }
 .task-calendar > div:first-child { background: var(--primary-subtle); align-self: start; padding: 16px; }
 .month-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); }
@@ -424,26 +507,8 @@ time {
 button.agenda-date { color: var(--ink); background: var(--surface); border-bottom: 3px solid var(--primary); font-weight: 600; }
 .agenda-date small { font-weight: 700; }
 button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); color: var(--paper); }
-.agenda-day { margin-bottom: 24px; }
-.agenda-day h3 { border-bottom: 2px solid var(--ink); padding: 10px 8px; }
-.agenda-day { container-type: inline-size; }
-.agenda-row {
-  display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  padding: 8px;
-  border-bottom: 1px solid var(--rule);
-  overflow-wrap: anywhere;
-}
-.agenda-row > :first-child, .agenda-row time { grid-column: 1 / -1; }
-.agenda-row time { text-align: start; }
-@container (min-width: 35rem) {
-  .agenda-row { grid-template-columns: minmax(0, 1fr) 5rem 7rem 6rem; }
-  .agenda-row > :first-child, .agenda-row time { grid-column: auto; }
-  .agenda-row time { text-align: end; }
-  .agenda-row time > span:first-child { margin-inline-end: 0; }
-}
+.agenda-day h3 { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); padding: 10px 12px; }
+.agenda-day h3 span { color: var(--ink-muted); }
 .work-composer, .record-spread { display: grid; gap: 24px; margin-block: 20px; align-items: start; }
 .work-composer { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .record-spread { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -460,11 +525,7 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
 .work-composer .task-actions { grid-column: 1 / -1; justify-content: end; }
 .record-fields:has(button[type="submit"]:enabled) .task-actions { position: sticky; bottom: 0; z-index: 1; }
 .new-work .task-actions:has(button:enabled) { position: sticky; bottom: 0; z-index: 1; }
-.register-row > div > span:first-child { justify-self: start; }
 .task-browser :is(button, a, select, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (640px <= width < 850px) {
-  .task-register :is(.register-row, div:first-child) { grid-template-columns: minmax(0,1fr) 7rem 5rem 10rem; }
-}
 .task-actions [role="alert"] { flex: 1; }
 :is(.new-work,.task-record) :is(input,textarea,select,button) { scroll-margin-bottom: 90px; }
 @media (width < 1024px) {
@@ -479,12 +540,12 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
   .filter-toggle { display: block; border: 1px solid var(--control-border); font-weight: 600; min-height: 44px; padding: 0 12px; }
   .task-filters[data-open="false"] label:not(:first-child), .task-filters .invisible { display: none; }
   .task-filters > :nth-child(n+3) { grid-column: 1 / -1; }
-  .task-browser > header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
-  .task-browser > header > div, .task-browser > header > div > div { display: contents; }
+  .task-browser > header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 0; padding-bottom: 12px; }
+  .task-browser h1 { font-size: 30px; }
   .task-browser > header > a { grid-row: 1; grid-column: 2; }
-  .view-switch { grid-row: 2; grid-column: 1 / -1; }
+  .view-switch { grid-row: 2; grid-column: 1 / -1; margin: 0; }
   .view-switch button { flex: 1; padding-inline: 6px; }
-  .register-row { padding-block: 16px; }
+  .view-switch .view-symbol { display: inline; width: 16px; margin-inline-end: 5px; }
   .board-jump { margin-top: 0; }
   .board-jump button { width: 44px; padding: 0; font-size: 22px; }
   .board-jump select { min-width: 0; flex: 1; }
@@ -654,10 +715,10 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
 .report-controls, .week-controls { background: var(--primary-subtle); padding: 16px; }
 .table-frame thead, .register-head, .week-head { background: var(--primary-subtle); }
 .table-frame tbody tr:nth-child(even), .team-work ul > li.grid:nth-child(even):not([data-flagged="true"]),
-.week-lines > li:nth-child(even):not([data-excess="true"]), .task-register > ul > li:nth-child(even) {
+.week-lines > li:nth-child(even):not([data-excess="true"]) {
   background: color-mix(in srgb, var(--primary-subtle) 48%, var(--surface));
 }
-.table-frame tbody tr:hover, .task-register > ul > li:hover { background: var(--primary-subtle); }
+.table-frame tbody tr:hover { background: var(--primary-subtle); }
 .table-frame tbody.divide-y > tr { border: 0; }
 .inbox-day { display: grid; gap: 12px; padding-block: 12px; }
 .inbox-day h3 { padding-block-start: 16px; }

@@ -66,6 +66,8 @@ test('task list, board, and calendar load server tasks', async ({ page }) => {
   await expect(page.getByRole('region', { name: /To do/ })).toBeVisible();
   const expand = page.getByRole('link', { name: 'Open task in full page' });
   await expect(expand).toHaveAttribute('href', '/tasks/task-1');
+  await expect(page.locator('.dispatch-title')).toBeVisible();
+  expect(await expand.evaluate((link) => link.getBoundingClientRect().bottom <= link.closest('li')!.querySelector('.dispatch-title')!.getBoundingClientRect().top)).toBe(true);
   await page.getByRole('button', { name: 'Calendar' }).click();
   await expect(expand).toHaveAttribute('href', '/tasks/task-1');
   await expect(page.getByText(task.title)).toBeVisible();
@@ -143,6 +145,10 @@ test('calendar distinguishes low and medium priorities and highlights only work 
   const active = rows.filter({ hasText: 'Check stock' });
   const idle = rows.filter({ hasText: task.title });
   await expect(active).toBeVisible();
+  const deadlineColumn = await rows.locator('time').evaluateAll((times) => times.map((time) => time.getBoundingClientRect().left));
+  expect(deadlineColumn).toHaveLength(2);
+  expect(deadlineColumn[0]).toBe(deadlineColumn[1]);
+  expect(await active.evaluate((row) => row.querySelector('time')!.getBoundingClientRect().right < row.querySelector('a')!.getBoundingClientRect().left)).toBe(true);
   await expect(idle).toHaveCSS('box-shadow', 'none');
   await expect(active).toHaveCSS('box-shadow', /inset/);
   await expect(active.getByText('In progress')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -314,6 +320,9 @@ test('narrow task views expose filters and direct jumps without horizontal page 
     })),
   } }));
   await page.goto('/tasks');
+  const date = page.locator('.register-row .deadline-short').first();
+  await expect(date).toBeVisible();
+  expect(await date.evaluate((label) => label.getClientRects().length)).toBe(1);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByLabel('Sort')).toBeVisible();
   await page.getByRole('button', { name: 'Board', exact: true }).click();

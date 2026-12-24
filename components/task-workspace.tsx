@@ -1,5 +1,6 @@
 'use client';
 
+import { CalendarDays, Columns3, List } from 'lucide-react';
 import { TaskExpand } from './task-expand';
 import { saveChange } from '../features/tasks/offline';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
@@ -66,34 +67,45 @@ function SeriesRow({ items, partial }: { items: TaskSummaryResponse[]; partial: 
             t(next.overdue ? 'lastDue' : 'nextDue', { date: dueLabel(next.dueAt, format, '') })}</span>
         </span>
       </summary>
-      <ul className="border-s-2 border-ink ps-2">{ordered.map((task) => <TaskLink key={task.id} task={task} columns />)}</ul>
+      <ul className="border-s-2 border-ink ps-2">{ordered.map((task) => <TaskLink key={task.id} task={task} />)}</ul>
     </details>
   </li>;
 }
 
-function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; columns?: boolean }) {
-  const taskLink = useTaskLink();
+const viewIcons = { list: List, board: Columns3, calendar: CalendarDays };
+
+function Deadline({ task, timeOnly = false }: { task: TaskSummaryResponse; timeOnly?: boolean }) {
   const t = useTranslations('Tasks');
   const format = useFormatter();
+  const date = task.dueAt ? new Date(task.dueAt) : null;
+  return <div className="task-deadline" data-late={task.overdue}>
+    {task.overdue && <span>{t('overdue')}</span>}
+    {date ? <time dateTime={task.dueAt ?? undefined}>
+      {!timeOnly && <>
+        <span className="deadline-date">{format.dateTime(date, { dateStyle: 'medium' })}</span>
+        <span className="deadline-short">{format.dateTime(date, { dateStyle: 'short' })}</span>
+      </>}
+      <strong>{format.dateTime(date, { timeStyle: 'short' })}</strong>
+    </time> : <span>{t('noDueDate')}</span>}
+  </div>;
+}
+
+function TaskPriority({ task }: { task: TaskSummaryResponse }) {
+  const t = useTranslations('Tasks');
+  return <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />;
+}
+
+function TaskLink({ task, agenda = false }: { task: TaskSummaryResponse; agenda?: boolean }) {
+  const taskLink = useTaskLink();
   const category = task.status.category === 'DONE' ? 'done' : task.status.category === 'REVIEW' ? 'review' : task.status.category === 'IN_PROGRESS' ? 'progress' : 'todo';
-  const title = <span className="flex min-w-0 items-center justify-between gap-1"><Link {...taskLink(task.id)} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link><TaskExpand task={task} /></span>;
-  const status = <StatusMark category={category}>{task.status.name}</StatusMark>;
-  const priority = <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />;
-  const deadline = !columns && task.dueAt
-    ? format.dateTime(new Date(task.dueAt), { timeStyle: 'short' })
-    : dueLabel(task.dueAt, format, t('noDueDate'));
-  const due = <time className={task.overdue ? 'tabular-nums text-flagged sm:text-end' : 'tabular-nums text-ink-muted sm:text-end'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-2 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}<span className="whitespace-nowrap">{deadline}</span></time>;
-  if (columns) {
-    return <li data-stage={category} className="register-row px-2 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:items-center sm:gap-3">
-      {title}
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">{status}{priority}{due}</div>
-    </li>;
-  }
-  return <li data-stage={category} className="agenda-row text-sm hover:bg-surface">
-    {title}
-    {priority}
-    <span className="agenda-status min-w-0">{status}</span>
-    {due}
+  return <li data-stage={category} className={agenda ? 'agenda-row' : 'register-row'}>
+    <Deadline task={task} timeOnly={agenda} />
+    <Link {...taskLink(task.id)} className="ruler-title break-words hover:underline">{task.title}</Link>
+    <div className="ruler-meta">
+      <TaskPriority task={task} />
+      <StatusMark category={category}>{task.status.name}</StatusMark>
+    </div>
+    <TaskExpand task={task} />
   </li>;
 }
 
@@ -158,16 +170,20 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const boardColumns = (boardQuery.data?.columns ?? []).filter((column) => column.status.active);
   const columnIndex = Math.min(boardColumnOffset, Math.max(0, boardColumns.length - 1));
 
-  const viewToggle = <div role="group" aria-label={t('view')} className="view-switch flex border border-ink">{(['list', 'board', 'calendar'] as const).map((value) => <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)} className={`min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal ${layout === value ? 'bg-ink text-paper' : 'bg-surface text-ink'}`}>{t(value)}</button>)}</div>;
+  const viewToggle = <div role="group" aria-label={t('view')} className="view-switch flex border border-ink">
+    {(['list', 'board', 'calendar'] as const).map((value) => {
+      const Icon = viewIcons[value];
+      return <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}
+        className="min-h-11 text-sm hover:underline aria-pressed:bg-ink aria-pressed:text-paper">
+        <Icon className="view-symbol" aria-hidden="true" />{t(value)}
+      </button>;
+    })}
+  </div>;
   const listItems = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
   return <div className="task-browser">
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="font-display text-title font-bold tracking-display [overflow-wrap:anywhere]">{t('title')}</h1>
-          {viewToggle}
-        </div>
-      </div>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <h1>{t('title')}</h1>
+      {viewToggle}
       {canCreate && <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink>}
     </header>
     <div className="task-filters" data-open={filterOpen}>
@@ -179,9 +195,11 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
       {layout === 'list' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
       {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
     </div>
-    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="hidden px-2 py-2 text-xs font-semibold text-ink-muted sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:gap-3"><span>{t('task')}</span><span>{t('status')}</span><span>{t('priority')}</span><span className="text-end">{t('dueDate')}</span></div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
+    {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="task-head">
+      <span>{t('dueDate')}</span><span>{t('task')}</span><span>{t('priority')}</span><span>{t('status')}</span>
+    </div>{listQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : listQuery.isError ? <ErrorNotice error={listQuery.error} /> : listItems.length ? <ul>{groupSeries(listItems).map(([id, items]) =>
       items.length === 1 && !items[0].recurrenceRule && !items[0].recurrenceSourceId
-        ? <TaskLink key={id} task={items[0]} columns />
+        ? <TaskLink key={id} task={items[0]} />
         : <SeriesRow key={id} items={items} partial={listQuery.hasNextPage} />,
     )}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
     {layout === 'board' && <>
@@ -194,7 +212,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
         <span className="sr-only" aria-live="polite">{t('columnPosition', { current: columnIndex + 1, total: boardColumns.length })}</span>
       </div>}
       {boardMoveError && <p role="alert" className="mt-3 border-s-2 border-flagged bg-surface px-4 py-3 text-sm">{t('moveFailed')}</p>}
-      {boardQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : boardQuery.isError ? <ErrorNotice error={boardQuery.error} /> : boardColumns.length === 0 ? <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState>{t('noTasks')}</EmptyState>}</div> : <section data-testid="board-viewport" aria-label={t('board')} className="mt-3 min-w-0 overflow-x-auto pb-3"><div className="flex gap-4">{boardColumns.map((column, index) => <div key={column.status.id} className={`w-full shrink-0 min-[640px]:w-72 ${index === columnIndex ? '' : 'max-[639px]:hidden'}`}><BoardColumn column={column} otherColumns={boardColumns} movePending={moveMutation.isPending} onMove={(task, statusId, afterTaskId) => moveMutation.mutate({ taskId: task.id, statusId, afterTaskId, version: task.version })} onLoadMore={async (statusId, cursor) => {
+      {boardQuery.isPending ? <Feedback className="mt-4">{t('loading')}</Feedback> : boardQuery.isError ? <ErrorNotice error={boardQuery.error} /> : boardColumns.length === 0 ? <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState>{t('noTasks')}</EmptyState>}</div> : <section data-testid="board-viewport" aria-label={t('board')} className="mt-3 min-w-0 overflow-x-auto pb-3"><div className="dispatch-lanes">{boardColumns.map((column, index) => <div key={column.status.id} className={`min-w-0 ${index === columnIndex ? '' : 'max-[639px]:hidden'}`}><BoardColumn column={column} otherColumns={boardColumns} movePending={moveMutation.isPending} onMove={(task, statusId, afterTaskId) => moveMutation.mutate({ taskId: task.id, statusId, afterTaskId, version: task.version })} onLoadMore={async (statusId, cursor) => {
         const pageFilters = { ...boardFilters, cursor };
         const key = taskKeys.boardColumn(statusId, pageFilters);
         const page = await queryClient.fetchQuery({ queryKey: key, queryFn: () => fetchTaskBoardColumn(statusId, pageFilters) });
@@ -221,8 +239,8 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
           monthItems.length ? agendaGroups(monthItems, t('noDueDate'), format)
             .filter((group) => activeDay === null || group.key === String(activeDay))
             .map((group) => <section key={group.key} className="agenda-day">
-              <h3>{group.label}</h3>
-              <ul>{group.tasks.map((task) => <TaskLink key={task.id} task={task} />)}</ul>
+              <h3>{group.label}<span aria-hidden="true">{group.tasks.length}</span></h3>
+              <ul>{group.tasks.map((task) => <TaskLink key={task.id} task={task} agenda />)}</ul>
             </section>) : <Feedback tone="empty">{t('calendarEmpty')}</Feedback>}
         {calendarQuery.isFetchNextPageError && <ErrorNotice error={calendarQuery.error} />}
         {calendarQuery.hasNextPage && <Button className="mt-4" disabled={calendarQuery.isFetchingNextPage} onClick={() => void calendarQuery.fetchNextPage()}>
@@ -254,7 +272,7 @@ function MonthGrid({ month, tasks, selected, choose }: {
   const sunday = new Date(2026, 0, 4);
   return (
     <div className="mt-4">
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink-muted">{Array.from({ length: 7 }, (_, index) => <span key={index}>{format.dateTime(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + index), { weekday: 'narrow' })}</span>)}</div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink-muted">{Array.from({ length: 7 }, (_, index) => <span key={index}>{format.dateTime(new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + index), { weekday: 'short' })}</span>)}</div>
       <div className="mt-1 grid grid-cols-7 gap-1 text-center text-sm">
         {cells.map((day, index) => {
           if (!day) return <span key={index} />;
@@ -290,7 +308,6 @@ function agendaGroups(tasks: TaskSummaryResponse[], undatedLabel: string, format
 function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: { column: BoardColumnResponse; otherColumns: BoardColumnResponse[]; movePending: boolean; onMove: (task: TaskSummaryResponse, statusId: string, afterTaskId: string | null) => void; onLoadMore: (statusId: string, cursor: string) => Promise<void> }) {
   const taskLink = useTaskLink();
   const t = useTranslations('Tasks');
-  const format = useFormatter();
   const [loadingMore, setLoadingMore] = useState(false);
   const [problem, setProblem] = useState(false);
   const statuses = otherColumns.map((item) => item.status);
@@ -299,15 +316,16 @@ function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: 
     if (statusId) onMove(task, statusId, afterTaskId || null);
   };
   return <section aria-label={`${column.status.name}, ${column.items.length}`} className="dispatch-column">
-    <h2 className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}</span></h2>
+    <h2 className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}{column.nextCursor ? '+' : ''}</span></h2>
     {column.items.length === 0 ? <p className="px-3 py-4 text-sm text-ink-muted">{t('emptyColumn')}</p> : <ul>{column.items.map((task, index) => <li key={task.id} data-active={column.status.category === 'IN_PROGRESS'} className="dispatch-slip">
-      <div className="flex items-center justify-between gap-1"><Link {...taskLink(task.id)} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link><TaskExpand task={task} /></div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />
-        <time className={task.overdue ? 'text-xs tabular-nums text-flagged' : 'text-xs tabular-nums text-ink-muted'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-1 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}{dueLabel(task.dueAt, format, t('noDueDate'))}</time>
+      <div className="work-meta">
+        <TaskPriority task={task} />
+        <Deadline task={task} />
+        <TaskExpand task={task} />
       </div>
+      <Link {...taskLink(task.id)} className="dispatch-title break-words hover:underline">{task.title}</Link>
       <label className="sr-only" htmlFor={`move-${task.id}`}>{t('moveTask')}</label>
-      <select id={`move-${task.id}`} aria-label={`${t('moveTask')}: ${task.title}`} disabled={movePending} value="" onChange={(event) => moveTaskFromColumn(task, event.target.value)} className="form-control mt-3 w-full text-xs">
+      <select id={`move-${task.id}`} aria-label={`${t('moveTask')}: ${task.title}`} disabled={movePending} value="" onChange={(event) => moveTaskFromColumn(task, event.target.value)} className="dispatch-move">
         <option value="">{t('moveTask')}</option>
         {statuses.flatMap((status) => {
           const target = otherColumns.find((item) => item.status.id === status.id);
