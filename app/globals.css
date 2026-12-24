@@ -328,9 +328,8 @@ time {
 .app-shell > aside nav section + section { border-top: 1px solid color-mix(in srgb, var(--navigation-text) 20%, transparent); padding-top: 16px; }
 .app-shell > aside nav h2 { color: var(--handoff); }
 .app-shell > aside nav input { background: var(--surface); }
-.sidebar-backdrop { justify-content: flex-start; }
-.sidebar-drawer { width: min(88vw, 22rem); padding: 16px 8px; border-inline: 0; }
-.sidebar-drawer > div:first-child { padding-inline: 12px; }
+.app-tabs a[aria-current] { color: var(--primary); box-shadow: inset 0 3px var(--primary); }
+.app-tabs a:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .work-lanes { display: grid; gap: 20px; }
 .work-entry {
   display: grid;
@@ -553,7 +552,6 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
 .lane-picker { display: none; }
 .app-shell { --brand-mark: #ffdf82; }
 .workspace-brand svg { color: var(--brand-mark); }
-.sidebar-drawer .workspace-brand svg { color: var(--primary); }
 .app-shell > aside .workspace-brand [data-tenant] { font-size: 16px; }
 .app-shell .app-content { max-inline-size: 1320px; inline-size: 92%; padding-inline: 0; }
 .work-meta, .work-lanes .work-stub, .lane-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

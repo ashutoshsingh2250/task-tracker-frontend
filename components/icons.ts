@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Clock3,
-  Ellipsis,
   History,
   PanelLeftClose,
   PanelLeftOpen,
@@ -30,7 +29,6 @@ export const navigationIcons = {
   organization: Building2,
   security: ShieldCheck,
   audit: History,
-  more: Ellipsis,
   railCollapse: PanelLeftClose,
   railExpand: PanelLeftOpen,
 } as const satisfies Record<string, LucideIcon>;

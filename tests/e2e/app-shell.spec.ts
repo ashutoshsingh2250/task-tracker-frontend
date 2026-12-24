@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-test('direct More loads pass Next.js segment checks while the session resolves', async ({ page, baseURL }) => {
+test('old More bookmarks redirect to Today without segment errors', async ({ page, baseURL }) => {
   // Playwright routing disables browser caching and can bypass Next.js validation.
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: baseURL! }]);
   await page.addInitScript(() => {
@@ -18,7 +18,7 @@ test('direct More loads pass Next.js segment checks while the session resolves',
     if (message.type() === 'error' && message.text().includes('dropped from rendering')) errors.push(message.text());
   });
   await page.goto('/more');
-  await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/today$/);
   expect(errors).toEqual([]);
 });
 
@@ -111,15 +111,19 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await account.click();
   await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toBeVisible();
   await account.click();
-  const open = page.getByRole('button', { name: 'Open navigation' });
-  if (isMobile) await open.click();
-  else {
+  await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveCount(0);
+  if (isMobile) {
+    await expect(nav.getByRole('link', { name: 'More' })).toHaveCount(0);
+    expect(await nav.evaluate((bar) => bar.scrollWidth > bar.clientWidth)).toBe(true);
+    expect(await nav.evaluate((bar) => Math.abs(bar.getBoundingClientRect().bottom - innerHeight))).toBeLessThan(2);
+    await expect(nav.getByRole('link', { name: 'Tasks' }).locator('svg')).toBeVisible();
+  } else {
     await page.getByRole('button', { name: 'Collapse navigation' }).click();
     await expect(page.getByRole('banner').getByText('Northwind Works')).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Tasks' })).toBeVisible();
     await page.getByRole('button', { name: 'Expand navigation' }).click();
   }
-  await expect(page.getByRole(isMobile ? 'dialog' : 'complementary').getByRole('link', { name: 'Northwind Works' })).toBeVisible();
+  await expect(page.getByRole(isMobile ? 'banner' : 'complementary').getByRole('link', { name: 'Northwind Works' })).toBeVisible();
   await expect(nav).toHaveCount(1);
   await expect(nav.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
   const frame = () => page.getByRole('main').evaluate((main) => {
@@ -131,10 +135,6 @@ test('the visible navigation follows routes and exposes only permitted admin lin
   await today.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect.poll(frame).toEqual(tasksFrame);
-  if (isMobile) {
-    await expect(nav).toHaveCount(0);
-    await open.click();
-  }
   await expect(today).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Admin' }).click();
   const content = page.getByRole('main');
@@ -259,10 +259,7 @@ test('Team requires explicit requests for sensitive attendance details and revie
   await page.goto('/team');
   await expect(page.getByRole('heading', { level: 1, name: 'Team attendance' })).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
-  const opener = page.getByRole('button', { name: 'Open navigation' });
-  if (await opener.isVisible()) await opener.click();
   await expect(navigation.getByRole('link', { name: 'Team' })).toHaveAttribute('aria-current', 'page');
-  if (await opener.isVisible()) await page.keyboard.press('Escape');
   await expect(page.getByRole('listitem').filter({ hasText: 'Ravi Kumar' })).toBeVisible();
   await expect(page.getByLabel('From')).toHaveCount(0);
   await page.getByRole('button', { name: 'Attendance register' }).click();
@@ -365,12 +362,6 @@ test('wide tables scroll locally without overflowing the shell at supported widt
   await expect(tableFrame.getByRole('table')).toBeVisible();
   for (const width of [360, 390, 639, 640, 768, 1023, 1024, 1279, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 850 });
-    if (width < 1024) {
-      const close = page.getByRole('button', { name: 'Close navigation' });
-      if (await close.isVisible()) await close.click();
-      const opener = page.getByRole('button', { name: 'Open navigation' });
-      if (await opener.isVisible()) await opener.click();
-    }
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await expect(nav).toHaveCount(1);
     await expect(nav.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
@@ -380,7 +371,7 @@ test('wide tables scroll locally without overflowing the shell at supported widt
       expect(bounds?.width).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth))).toBe(width);
-    if (width < 1024) await page.getByRole('button', { name: 'Close navigation' }).click();
+    if (width < 1024) await expect(nav.getByRole('link', { name: 'Reports' })).toBeInViewport({ ratio: 0.95 });
     if (width === 360) {
       expect(await tableFrame.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
       await tableFrame.focus();
@@ -496,10 +487,8 @@ test('admin navigation follows permissions, direct sections, and keyboard back',
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   if (isMobile) {
     await page.goto('/today');
-    await page.getByRole('button', { name: 'Open navigation' }).click();
-    await nav.getByRole('link', { name: 'More' }).click();
-    await main.getByRole('link', { name: 'Admin' }).click();
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await nav.evaluate((bar) => { bar.scrollLeft = bar.scrollWidth; });
+    await nav.getByRole('link', { name: 'Admin' }).click();
     await expect(nav.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
   } else {
     await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -513,9 +502,7 @@ test('admin navigation follows permissions, direct sections, and keyboard back',
   await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
 
   await page.goto('/admin/audit');
-  if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click();
   await expect(nav.getByRole('link', { name: 'Admin', exact: true })).toHaveAttribute('aria-current', 'page');
-  if (isMobile) await page.keyboard.press('Escape');
 
   await page.route('**/api/v1/leave/**', (route) => route.fulfill({ json: { items: [], users: [], nextCursor: null } }));
   await page.route('**/api/v1/leave/types**', (route) => route.fulfill({ json: [] }));

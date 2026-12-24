@@ -74,12 +74,6 @@ export function OfflineTodayFallback() {
           <p role="status">{notice}</p>
         </div> : <p className="mt-4 text-sm text-ink-muted">{t('offlineAttendanceNotCached')}</p>}
       </section>
-      <nav aria-label={t('primaryNavigation')} className="mt-auto grid grid-cols-4 border-t border-rule bg-navigation text-navigation-text sm:hidden">
-        <span aria-current="page" className="flex min-h-14 items-center justify-center px-2 text-xs font-semibold">{t('todayTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('tasksTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('leaveTab')}</span>
-        <span className="flex min-h-14 items-center justify-center px-2 text-xs">{t('moreTab')}</span>
-      </nav>
     </main>
   );
 }

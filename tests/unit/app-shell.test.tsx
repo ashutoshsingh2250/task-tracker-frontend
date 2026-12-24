@@ -33,15 +33,14 @@ function shell() {
 it('marks active desktop and mobile sections and provides a skip link', async () => {
   profile.permissions = ['audit:read'];
   shell();
-  const rail = screen.getByRole('navigation', { name: 'Primary navigation' });
+  const [rail, tabs] = screen.getAllByRole('navigation', { name: 'Primary navigation' });
   expect(within(rail).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
   expect(screen.queryByText('Task Tracker')).not.toBeInTheDocument();
   expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Open navigation' }));
-  const drawer = screen.getByRole('dialog', { name: 'Primary navigation' });
-  expect(within(drawer).getByRole('link', { name: 'Northwind Works' })).toHaveAttribute('href', '/today');
-  expect(within(drawer).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
-  expect(within(drawer).getByRole('link', { name: 'More' })).toHaveAttribute('href', '/more');
+  expect(within(tabs).getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
+  expect(within(tabs).queryByRole('link', { name: 'More' })).toBeNull();
+  expect(within(tabs).getAllByRole('link').map((link) => link.getAttribute('href')))
+    .toEqual(within(rail).getAllByRole('link').map((link) => link.getAttribute('href')));
   expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#workspace-content');
 });
 
@@ -113,16 +112,14 @@ it('opens language choices from the aligned header control', async () => {
   expect(screen.getByRole('group', { name: 'Language' })).toHaveTextContent('EnglishHindi');
 });
 
-it('persists the rail width and closes the tablet drawer with Escape', async () => {
+it('persists the rail width without adding a mobile drawer', async () => {
   localStorage.setItem('task-tracker-rail', 'full');
   shell();
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Collapse navigation' }));
   expect(localStorage.getItem('task-tracker-rail')).toBe('compact');
   expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Open navigation' }));
-  expect(screen.getByRole('dialog', { name: 'Primary navigation' })).toBeInTheDocument();
-  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
   expect(screen.queryByRole('dialog', { name: 'Primary navigation' })).toBeNull();
 });
 

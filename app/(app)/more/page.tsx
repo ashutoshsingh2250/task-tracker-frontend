@@ -1,7 +1,7 @@
-import { MoreScreen } from '../../../components/workspaces/more-screen';
+import { redirect } from 'next/navigation';
 
 export const instant = false;
 
 export default function MorePage() {
-  return <MoreScreen />;
+  redirect('/today');
 }
