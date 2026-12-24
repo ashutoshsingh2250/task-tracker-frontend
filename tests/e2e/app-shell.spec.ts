@@ -161,7 +161,10 @@ test('mobile navigation stays in view while the install prompt is visible', asyn
   const iconColor = await selected.locator('svg').evaluate((icon) => getComputedStyle(icon).color);
   const labelColor = await tabs.evaluate((el) => getComputedStyle(el).color);
   expect(iconColor).not.toBe(labelColor);
-  await expect(selected).toHaveCSS('color', labelColor);
+  await expect(selected).toHaveCSS('color', iconColor);
+  await expect(selected).toHaveCSS('border-left-width', '0px');
+  await expect(selected).toHaveCSS('border-right-width', '0px');
+  await expect(selected).toHaveCSS('box-shadow', /inset.*3px|3px.*inset/);
   expect(await selected.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(iconColor);
   await expect(tabs).toBeInViewport({ ratio: 1 });
   await expect(tabs).toHaveCSS('position', 'fixed');
