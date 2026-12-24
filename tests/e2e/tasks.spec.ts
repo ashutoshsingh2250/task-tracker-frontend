@@ -132,6 +132,24 @@ test('task board supports keyboard moves and column pagination', async ({ page }
 });
 
 
+test('calendar distinguishes low and medium priorities and highlights only work in progress', async ({ page }) => {
+  await setupTaskApi(page);
+  await page.route('**/api/v1/tasks?**', (route) => route.fulfill({ json: { items: [
+    { ...task, priority: 'LOW' },
+    { ...task, id: 'task-2', title: 'Check stock', priority: 'MEDIUM', status: { ...task.status, name: 'In progress', category: 'IN_PROGRESS' } },
+  ], nextCursor: null } }));
+  await page.goto('/tasks/calendar');
+  const rows = page.locator('.agenda-row');
+  const active = rows.filter({ hasText: 'Check stock' });
+  const idle = rows.filter({ hasText: task.title });
+  await expect(active).toBeVisible();
+  await expect(idle).toHaveCSS('box-shadow', 'none');
+  await expect(active).toHaveCSS('box-shadow', /inset/);
+  await expect(active.getByText('In progress')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const color = (label: string) => rows.getByText(label, { exact: true }).evaluate((el) => getComputedStyle(el).color);
+  expect(await color('Low')).not.toBe(await color('Medium'));
+});
+
 test('task calendar navigates months and applies server date ranges', async ({ page }) => {
   await setupTaskApi(page);
   const requestedRanges: string[] = [];

@@ -89,10 +89,10 @@ function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; column
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">{status}{priority}{due}</div>
     </li>;
   }
-  return <li className="agenda-row text-sm hover:bg-surface">
+  return <li data-stage={category} className="agenda-row text-sm hover:bg-surface">
     {title}
     {priority}
-    <span className="min-w-0">{status}</span>
+    <span className="agenda-status min-w-0">{status}</span>
     {due}
   </li>;
 }

@@ -124,7 +124,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
     const priorityText = priority === 'HIGH' || priority === 'URGENT' || priority === 'MEDIUM' || priority === 'LOW' ? taskText(`priority_${priority}`) : priority;
     return <article key={row.id} className="work-entry" data-active={row.status?.category === 'IN_PROGRESS'}>
       <div className="work-meta">
-        {layout === 'desk' && <small>{priorityText}</small>}
+        {layout === 'desk' && <small data-priority={priority}>{priorityText}</small>}
         <time dateTime={row.at}>
           {late && layout === 'desk' && <small className="block text-flagged">{taskText('overdue')}</small>}
           {late && <small className="block text-flagged">{format.dateTime(new Date(row.at), { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</small>}

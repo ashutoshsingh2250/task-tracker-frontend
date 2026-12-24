@@ -43,8 +43,8 @@
   --status-progress: var(--information);
   --status-review: var(--warning);
   --status-done: var(--success);
-  --priority-low: var(--secondary);
-  --priority-medium: var(--information);
+  --priority-low: var(--success);
+  --priority-medium: #1d4ed8;
   --priority-high: var(--warning);
   --priority-urgent: var(--danger);
 
@@ -99,6 +99,7 @@ html:lang(en) {
   --warning: #fcd34d;
   --danger: #fca5a5;
   --information: #93c5fd;
+  --priority-medium: #93c5fd;
 }
 
 @theme inline {
@@ -377,6 +378,8 @@ time {
 .register-row a, .agenda-day a { font-weight: 600; font-size: 1rem; }
 .register-row time, .dispatch-slip time { font-family: 'Courier New', monospace; font-weight: 600; }
 .register-row[data-stage="progress"] { box-shadow: inset 4px 0 var(--primary); }
+.agenda-row[data-stage="progress"] { box-shadow: inset 4px 0 var(--handoff); }
+.agenda-row[data-stage="progress"] .agenda-status > span,
 .register-row[data-stage="progress"] > div > span:first-child { color: var(--ink); background: var(--handoff); }
 .register-row:hover, .register-row:focus-within { background: var(--primary-subtle); }
 .dispatch-column { background: var(--primary-subtle); padding: 0 14px 18px; min-height: 100%; overflow-wrap: anywhere; }
@@ -554,6 +557,10 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
 .app-shell > aside .workspace-brand [data-tenant] { font-size: 16px; }
 .app-shell .app-content { max-inline-size: 1320px; inline-size: 92%; padding-inline: 0; }
 .work-meta, .work-lanes .work-stub, .lane-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.work-meta [data-priority="LOW"] { color: var(--priority-low); }
+.work-meta [data-priority="MEDIUM"] { color: var(--priority-medium); }
+.work-meta [data-priority="HIGH"] { color: var(--priority-high); }
+.work-meta [data-priority="URGENT"] { color: var(--priority-urgent); }
 .work-meta small, .work-stub small { font-size: 14px; }
 .work-lanes .work-entry { position: relative; row-gap: 14px; }
 .work-lanes .work-entry a::after { content: ''; position: absolute; inset: 0; }
