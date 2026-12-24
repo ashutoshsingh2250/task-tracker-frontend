@@ -355,6 +355,7 @@ export type CreateAuditExportDto = {
 };
 
 export type ReportView = {
+    nextCursor: string | null;
     type: string;
     title: string;
     /**
@@ -365,6 +366,10 @@ export type ReportView = {
     } | null;
     headers: Array<string>;
     rows: Array<string>;
+    /**
+     * Task ID per row for task and utilization reports. Null for unlinked entries.
+     */
+    taskIds?: Array<string | null>;
 };
 
 export type ExportListItem = {
@@ -2573,6 +2578,7 @@ export type TeamCalendarUserLeaves = {
 };
 
 export type TeamCalendarResponse = {
+    nextCursor: string | null;
     from: string;
     to: string;
     users: Array<TeamCalendarUserLeaves>;
@@ -3442,6 +3448,14 @@ export type ReportsControllerReadData = {
         type: string;
     };
     query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
         /**
          * The window start, YYYY-MM-DD.
          */
@@ -6450,6 +6464,14 @@ export type LeaveCalendarControllerTeamData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Page size, 1 to 100.
+         */
+        limit?: string;
+        /**
+         * The nextCursor of the previous page.
+         */
+        cursor?: string;
         /**
          * The window start, YYYY-MM-DD. Default: 31 days ago.
          */

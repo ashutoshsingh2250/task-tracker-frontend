@@ -69,6 +69,8 @@ describe('TaskWorkspace list', () => {
     await user.click(summary);
     expect(summary.closest('details')).toHaveAttribute('open');
     const links = screen.getAllByRole('link', { name: 'Inspection' });
+    expect(screen.getAllByRole('link', { name: 'Open task in full page' }).map((link) => link.getAttribute('href')))
+      .toEqual(['/tasks/task-1', '/tasks/second', '/tasks/other']);
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/tasks/task-1', '/tasks/second', '/tasks/other']);
   });
 

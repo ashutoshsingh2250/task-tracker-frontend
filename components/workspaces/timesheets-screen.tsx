@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from '../task-expand';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -130,7 +131,7 @@ export function TimesheetsScreen() {
                 <li key={date} data-excess={day?.exceeds} data-empty={!entry} className="py-3">
                   <div className={`grid gap-2 ${row} lg:items-center`}>
                     <h3 className="font-semibold">{dateText(date)}</h3>
-                    <p className="text-sm">{entry ? `${entry.task?.title ?? t('noTask')}, ${t('minuteCount', { count: entry.minutes })}` : <span className="text-ink-muted">{t('noEntry')}</span>}</p>
+                    <p className="text-sm">{entry ? `${entry.task?.title ?? t('noTask')}, ${t('minuteCount', { count: entry.minutes })}` : <span className="text-ink-muted">{t('noEntry')}</span>}{entry?.task && <TaskExpand task={entry.task} />}</p>
                     <p className="text-sm tabular-nums"><span className="lg:hidden">{t('worked')} </span>{day ? t('minuteCount', { count: day.workedMinutes }) : '—'}</p>
                     <p className={entry ? 'text-sm' : 'hidden lg:block'}>{entry && t(entry.status)}</p>
                     {(!entry || editable(entry)) && <div className="flex flex-wrap gap-3">
@@ -145,7 +146,7 @@ export function TimesheetsScreen() {
                       <h2>{dateText(date)}</h2>
                       {mutation.isError && <Feedback tone="error">{mutationError(mutation.error, t)}</Feedback>}
                       {editing ? form : <>
-                        <p className="mt-4">{entry?.task?.title ?? t('noTask')}, {t('minuteCount', { count: entry?.minutes ?? 0 })}</p>
+                        <p className="mt-4">{entry?.task?.title ?? t('noTask')}, {t('minuteCount', { count: entry?.minutes ?? 0 })}{entry?.task && <TaskExpand task={entry.task} />}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <Button variant="danger" disabled={mutation.isPending} onClick={() => entry && mutation.mutate({ kind: 'remove', id: entry.id })}>{t('confirmRemove')}</Button>
                       <Button disabled={mutation.isPending} onClick={() => openEditor(null)}>{t('cancel')}</Button>

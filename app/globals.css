@@ -391,12 +391,30 @@ time {
 .month-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--ink); }
 .month-heading button { font-size: 26px; width: 44px; height: 44px; }
 .month-heading h2, .agenda-day h3, .assignment-fields h2, .instruction-fields summary { font: 600 1.25rem/1.25 var(--font-display); }
-.agenda-date { display: grid; color: var(--ink); background: var(--surface); border-bottom: 3px solid var(--primary); font-weight: 600; min-height: 48px; }
+.agenda-date { display: grid; grid-template-rows: 26px 16px; align-items: center; min-height: 48px; font-variant-numeric: tabular-nums; }
+button.agenda-date { color: var(--ink); background: var(--surface); border-bottom: 3px solid var(--primary); font-weight: 600; }
 .agenda-date small { font-weight: 700; }
-.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); color: var(--paper); }
+button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); color: var(--paper); }
 .agenda-day { margin-bottom: 24px; }
 .agenda-day h3 { border-bottom: 2px solid var(--ink); padding: 10px 8px; }
-.agenda-day li { overflow-wrap: anywhere; }
+.agenda-day { container-type: inline-size; }
+.agenda-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.agenda-row > :first-child, .agenda-row time { grid-column: 1 / -1; }
+.agenda-row time { text-align: start; }
+@container (min-width: 35rem) {
+  .agenda-row { grid-template-columns: minmax(0, 1fr) 5rem 7rem 6rem; }
+  .agenda-row > :first-child, .agenda-row time { grid-column: auto; }
+  .agenda-row time { text-align: end; }
+  .agenda-row time > span:first-child { margin-inline-end: 0; }
+}
 .work-composer, .record-spread { display: grid; gap: 24px; margin-block: 20px; align-items: start; }
 .work-composer { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .record-spread { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }

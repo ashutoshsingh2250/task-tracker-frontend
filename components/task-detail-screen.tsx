@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from './task-expand';
 import { saveChange } from '../features/tasks/offline';
 import type { MyContextResponse, SessionResponse } from '../lib/api/generated/types.gen';
 
@@ -92,7 +93,7 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
 
   const category = task.status.category === 'DONE' ? 'done' : task.status.category === 'REVIEW' ? 'review' : task.status.category === 'IN_PROGRESS' ? 'progress' : 'todo';
   return <div className="task-record">
-    <PageHeader title={task.title} actions={<div className="flex flex-wrap items-center gap-3"><StatusMark category={category}>{task.status.name}</StatusMark><PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} /></div>} />
+    <PageHeader title={task.title} actions={<div className="flex flex-wrap items-center gap-3">{onArchived && <TaskExpand task={task} />}<StatusMark category={category}>{task.status.name}</StatusMark><PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} /></div>} />
     {problem && <Feedback tone="error" className="mt-4">{problem}</Feedback>}
     {notice && <p role="status" className="mt-4 border-s-2 border-in-field px-4 py-3 text-sm">{notice}</p>}
     <div className="record-spread">
@@ -104,7 +105,7 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
         <Button type="button" variant="primary" className="justify-self-start" disabled={!statusChoice || update.isPending}
           onClick={() => update.mutate({ statusId: statusChoice })}>{t('saveStatus')}</Button>
         {!task.parentId && <details open={!onArchived || !!task.subtaskCount} className="subtask-disclosure">
-          <summary id="subtasks-heading" className="section-title">{t('subtasks')}</summary><p className="mt-2 text-sm text-ink-muted">{task.subtaskCount} ({task.openSubtaskCount} {t('open')})</p>{subtasksQuery.isError ? <Feedback tone="error" className="mt-2">{t('requestError')}</Feedback> : <ul className="mt-2 divide-y divide-rule">{(subtasksQuery.data?.items ?? []).map((subtask) => <li key={subtask.id} className="py-2"><Link {...taskLink(subtask.id)} className="break-words text-sm underline-offset-4 hover:underline">{subtask.title}</Link></li>)}</ul>}<div className="mt-3 flex flex-wrap gap-2"><label className="sr-only" htmlFor="subtask-title">{t('subtaskTitle')}</label><input id="subtask-title" value={subtaskTitle} onChange={(event) => setSubtaskTitle(event.target.value)} maxLength={200} className="form-control min-w-0 flex-1 text-sm" placeholder={t('subtaskTitle')} /><Button type="button" variant="secondary" onClick={() => { setProblem(''); if (subtaskTitle.trim()) subtaskMutation.mutate(); }} disabled={subtaskMutation.isPending || !subtaskTitle.trim()}>{subtaskMutation.isPending ? t('saving') : t('addSubtask')}</Button></div></details>}
+          <summary id="subtasks-heading" className="section-title">{t('subtasks')}</summary><p className="mt-2 text-sm text-ink-muted">{task.subtaskCount} ({task.openSubtaskCount} {t('open')})</p>{subtasksQuery.isError ? <Feedback tone="error" className="mt-2">{t('requestError')}</Feedback> : <ul className="mt-2 divide-y divide-rule">{(subtasksQuery.data?.items ?? []).map((subtask) => <li key={subtask.id} className="flex items-center justify-between gap-2 py-2"><Link {...taskLink(subtask.id)} className="break-words text-sm underline-offset-4 hover:underline">{subtask.title}</Link><TaskExpand task={subtask} /></li>)}</ul>}<div className="mt-3 flex flex-wrap gap-2"><label className="sr-only" htmlFor="subtask-title">{t('subtaskTitle')}</label><input id="subtask-title" value={subtaskTitle} onChange={(event) => setSubtaskTitle(event.target.value)} maxLength={200} className="form-control min-w-0 flex-1 text-sm" placeholder={t('subtaskTitle')} /><Button type="button" variant="secondary" onClick={() => { setProblem(''); if (subtaskTitle.trim()) subtaskMutation.mutate(); }} disabled={subtaskMutation.isPending || !subtaskTitle.trim()}>{subtaskMutation.isPending ? t('saving') : t('addSubtask')}</Button></div></details>}
         <details open={!onArchived} className="popup-editor">
           <summary>{t('moreDetails')}</summary>
         <div className="record-summary">

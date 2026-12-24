@@ -1570,6 +1570,26 @@
             }
           },
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1 to 100.",
+            "schema": {
+              "default": 50,
+              "example": "50",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "required": false,
             "in": "query",
@@ -7302,6 +7322,26 @@
         "operationId": "LeaveCalendarController_team",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1 to 100.",
+            "schema": {
+              "default": 50,
+              "example": "50",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The nextCursor of the previous page.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "required": false,
             "in": "query",
@@ -8744,6 +8784,10 @@
       "ReportView": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
           "type": {
             "type": "string"
           },
@@ -8766,9 +8810,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "taskIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Task ID per row for task and utilization reports. Null for unlinked entries."
           }
         },
         "required": [
+          "nextCursor",
           "type",
           "title",
           "context",
@@ -14523,6 +14576,10 @@
       "TeamCalendarResponse": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
           "from": {
             "type": "string",
             "format": "date"
@@ -14539,6 +14596,7 @@
           }
         },
         "required": [
+          "nextCursor",
           "from",
           "to",
           "users"

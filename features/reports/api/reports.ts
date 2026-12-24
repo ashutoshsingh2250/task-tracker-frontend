@@ -1,6 +1,6 @@
 'use client';
 
-import type { ExportListItem, ScheduleView } from '../../../lib/api/generated/types.gen';
+import type { ExportListItem, ReportView, ScheduleView } from '../../../lib/api/generated/types.gen';
 import { apiRequest } from '../../../lib/api/http';
 
 export type ReportType = 'attendance-register' | 'late-early' | 'overtime' | 'leave-balances' | 'task-completion' | 'overdue-tasks' | 'timesheet-utilization';
@@ -14,7 +14,7 @@ export type ExportStatusData = {
 
 
 
-export type ReportViewData = {
+export type ReportViewData = Pick<ReportView, 'taskIds'> & {
   type: string;
   title: string;
   context: string | null;

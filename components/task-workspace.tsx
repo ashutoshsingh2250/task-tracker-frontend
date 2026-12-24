@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from './task-expand';
 import { saveChange } from '../features/tasks/offline';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
 
@@ -75,18 +76,21 @@ function TaskLink({ task, columns = false }: { task: TaskSummaryResponse; column
   const t = useTranslations('Tasks');
   const format = useFormatter();
   const category = task.status.category === 'DONE' ? 'done' : task.status.category === 'REVIEW' ? 'review' : task.status.category === 'IN_PROGRESS' ? 'progress' : 'todo';
-  const title = <Link {...taskLink(task.id)} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link>;
+  const title = <span className="flex min-w-0 items-center justify-between gap-1"><Link {...taskLink(task.id)} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link><TaskExpand task={task} /></span>;
   const status = <StatusMark category={category}>{task.status.name}</StatusMark>;
   const priority = <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />;
-  const due = <time className={task.overdue ? 'tabular-nums text-flagged sm:text-end' : 'tabular-nums text-ink-muted sm:text-end'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-2 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}{dueLabel(task.dueAt, format, t('noDueDate'))}</time>;
+  const deadline = !columns && task.dueAt
+    ? format.dateTime(new Date(task.dueAt), { timeStyle: 'short' })
+    : dueLabel(task.dueAt, format, t('noDueDate'));
+  const due = <time className={task.overdue ? 'tabular-nums text-flagged sm:text-end' : 'tabular-nums text-ink-muted sm:text-end'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-2 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}<span className="whitespace-nowrap">{deadline}</span></time>;
   if (columns) {
     return <li data-stage={category} className="register-row px-2 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_6rem_13rem] sm:items-center sm:gap-3">
       {title}
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">{status}{priority}{due}</div>
     </li>;
   }
-  return <li className="flex min-h-14 flex-wrap items-center gap-3 px-2 py-2 text-sm hover:bg-surface sm:flex-nowrap">
-    <span className="min-w-0 basis-full sm:basis-auto sm:flex-1">{title}</span>
+  return <li className="agenda-row text-sm hover:bg-surface">
+    {title}
     {priority}
     <span className="min-w-0">{status}</span>
     {due}
@@ -260,7 +264,7 @@ function MonthGrid({ month, tasks, selected, choose }: {
           return count ? <button key={index} type="button" className="agenda-date" aria-pressed={selected === stamp}
             aria-label={t('dateCount', { date: format.dateTime(date, { dateStyle: 'full' }), count })} onClick={() => choose(stamp)}>
             {day}<small>{count}</small>
-          </button> : <span key={index} className="grid min-h-11 place-items-center text-ink-muted">{day}</span>;
+          </button> : <span key={index} className="agenda-date text-ink-muted">{day}</span>;
         })}
       </div>
     </div>
@@ -297,7 +301,7 @@ function BoardColumn({ column, otherColumns, movePending, onMove, onLoadMore }: 
   return <section aria-label={`${column.status.name}, ${column.items.length}`} className="dispatch-column">
     <h2 className="flex items-center justify-between gap-3 px-3 py-2 text-sm font-semibold"><span className="min-w-0 break-words">{column.status.name}</span><span className="shrink-0 font-normal tabular-nums text-ink-muted">{column.items.length}</span></h2>
     {column.items.length === 0 ? <p className="px-3 py-4 text-sm text-ink-muted">{t('emptyColumn')}</p> : <ul>{column.items.map((task, index) => <li key={task.id} data-active={column.status.category === 'IN_PROGRESS'} className="dispatch-slip">
-      <Link {...taskLink(task.id)} className="break-words font-medium underline-offset-4 hover:underline">{task.title}</Link>
+      <div className="flex items-center justify-between gap-1"><Link {...taskLink(task.id)} className="min-w-0 break-words font-medium underline-offset-4 hover:underline">{task.title}</Link><TaskExpand task={task} /></div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <PriorityMark priority={task.priority.toLowerCase() as 'low' | 'medium' | 'high' | 'urgent'} label={t(`priority_${task.priority}`)} />
         <time className={task.overdue ? 'text-xs tabular-nums text-flagged' : 'text-xs tabular-nums text-ink-muted'} dateTime={task.dueAt ?? undefined}>{task.overdue ? <span className="me-1 inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block size-1.5 border border-current" />{t('overdue')}</span> : null}{dueLabel(task.dueAt, format, t('noDueDate'))}</time>

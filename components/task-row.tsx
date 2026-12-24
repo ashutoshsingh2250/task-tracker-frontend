@@ -1,3 +1,4 @@
+import { TaskExpand } from './task-expand';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PriorityMark, StatusMark } from './status-priority';
@@ -36,6 +37,7 @@ export function TaskRow({ task, onOpen }: { task: TaskRowData; onOpen?: () => vo
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-4">{content}</div>
       )}
+      <TaskExpand task={task} />
     </li>
   );
 }

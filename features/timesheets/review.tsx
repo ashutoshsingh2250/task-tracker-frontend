@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from '../../components/task-expand';
 import { WorkDialog } from '../../components/work-dialog';
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -69,6 +70,7 @@ export function TimesheetReview() {
           <ul className="mt-2 space-y-2">
             {group.entries.map((entry) => <li key={entry.id} className="break-words text-secondary">
               {format.dateTime(utcDate(entry.workDate), { dateStyle: 'medium', timeZone: 'UTC' })}, {entry.task?.title ?? t('noTask')}, {t('minuteCount', { count: entry.minutes })}
+              {entry.task && <TaskExpand task={entry.task} />}
               {entry.note && <p className="whitespace-pre-wrap text-ink-muted">{entry.note}</p>}
             </li>)}
           </ul>

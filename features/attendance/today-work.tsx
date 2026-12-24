@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from '../../components/task-expand';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -131,7 +132,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
           {layout === 'ruler' && !late && row.position === null && <small className="block">{t('outsideShift')}</small>}
         </time>
       </div>
-      <Link {...taskLink(row.id)}><strong>{row.title}</strong></Link>
+      <div className="flex min-w-0 items-center justify-between gap-1"><Link {...taskLink(row.id)} className="min-w-0 break-words"><strong>{row.title}</strong></Link><TaskExpand task={row} /></div>
       {layout === 'desk' && record?.assigneeId && record.assigneeId === session?.userId && <small>{t('assignedYou')}</small>}
       <span className="work-stub">
         {layout === 'desk' && <small>{taskText('status')}</small>}

@@ -427,6 +427,7 @@
     "forbidden": "Your access does not allow these tasks. Ask a workspace administrator for help.",
     "unavailable": "This task is not available. It may have been moved or archived.",
     "requestError": "Tasks could not load. Check your connection and try again.",
+    "expandTask": "Open task in full page",
     "taskTitle": "Task title",
     "description": "Description",
     "assignee": "Assignee",

@@ -1,5 +1,6 @@
 'use client';
 
+import { TaskExpand } from '../task-expand';
 import { WorkDialog } from '../work-dialog';
 
 import { Button } from '../button';
@@ -112,7 +113,14 @@ export function ReportsScreen() {
         <table className="w-full min-w-max border-collapse text-sm">
           <caption className="sr-only">{report.data.title}</caption>
           <thead className="sticky top-0 bg-surface"><tr className="text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{header}</th>)}</tr></thead>
-          <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>{String(cell ?? '—')}</td>)}</tr>) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
+          <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => {
+            const taskId = report.data.taskIds?.[rowIndex];
+            const taskColumn = report.data.type === 'overdue-tasks' ? 0 : report.data.type === 'timesheet-utilization' ? 1 : -1;
+            return <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>
+              {String(cell ?? '—')}
+              {taskId && cellIndex === taskColumn && <TaskExpand task={{ id: taskId, title: String(cell) }} />}
+            </td>)}</tr>;
+          }) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
         </table>
       </TableFrame>
     </div>}

@@ -64,7 +64,10 @@ test('task list, board, and calendar load server tasks', async ({ page }) => {
   await expect(page.getByText(task.title)).toBeVisible();
   await page.getByRole('button', { name: 'Board' }).click();
   await expect(page.getByRole('region', { name: /To do/ })).toBeVisible();
+  const expand = page.getByRole('link', { name: 'Open task in full page' });
+  await expect(expand).toHaveAttribute('href', '/tasks/task-1');
   await page.getByRole('button', { name: 'Calendar' }).click();
+  await expect(expand).toHaveAttribute('href', '/tasks/task-1');
   await expect(page.getByText(task.title)).toBeVisible();
 });
 
@@ -327,6 +330,10 @@ test('task popups keep the source list, search and keyboard focus in place', asy
   await popup.getByRole('button', { name: 'Close' }).click();
   await expect(popup).toHaveCount(0);
   await expect(search).toHaveValue('packing');
+  await page.getByRole('link', { name: 'Open task in full page' }).click();
+  await expect(page).toHaveURL(/\/tasks\/task-1$/);
+  await expect(page.getByRole('heading', { name: task.title })).toBeVisible();
+  await expect(popup).toHaveCount(0);
 });
 
 test('Today opens the new task form over the chosen layout and returns after saving', async ({ page }) => {
