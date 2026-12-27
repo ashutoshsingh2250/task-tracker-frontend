@@ -19,7 +19,6 @@ export function SetupChecklist({ compact = false }: { compact?: boolean }) {
   const sites = useQuery({ queryKey: orgKeys.sites(), queryFn: () => listSites(), enabled: isTenantAdmin });
   const shifts = useQuery({ queryKey: ['attendance', 'shifts', 'list'], queryFn: listShifts, enabled: isTenantAdmin });
   const activePeople = useQuery({ queryKey: userKeys.list({ status: 'ACTIVE' }), queryFn: () => listUsers({ status: 'ACTIVE' }), enabled: isTenantAdmin });
-  const invitedPeople = useQuery({ queryKey: userKeys.list({ status: 'INVITED' }), queryFn: () => listUsers({ status: 'INVITED' }), enabled: isTenantAdmin });
   const today = sites.data?.items[0]?.timezone
     ? new Intl.DateTimeFormat('en-CA', { timeZone: sites.data.items[0].timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
     : new Date().toISOString().slice(0, 10);
@@ -32,21 +31,17 @@ export function SetupChecklist({ compact = false }: { compact?: boolean }) {
   })) });
 
   if (!isTenantAdmin) return null;
-  const pending = sites.isPending || shifts.isPending || activePeople.isPending || invitedPeople.isPending || assignments.isPending || fences.some((query) => query.isPending);
-  const failed = sites.isError || shifts.isError || activePeople.isError || invitedPeople.isError || assignments.isError || fences.some((query) => query.isError);
+  const pending = sites.isPending || shifts.isPending || activePeople.isPending || assignments.isPending || fences.some((query) => query.isPending);
+  const failed = sites.isError || shifts.isError || activePeople.isError || assignments.isError || fences.some((query) => query.isError);
   if (pending) return compact ? null : <section className="mt-5"><Feedback>{t('loading')}</Feedback></section>;
   if (failed) return compact ? null : <section className="mt-5"><Feedback tone="error">{t('loadError')}</Feedback></section>;
 
-  const people = [...(activePeople.data?.items ?? []), ...(invitedPeople.data?.items ?? [])];
-  const distinctPeople = new Set(people.map((person) => person.id));
+  const people = activePeople.data?.items ?? [];
   const hasSite = (sites.data?.items.length ?? 0) > 0;
   const hasFence = fences.some((query) => query.data?.items.some((fence) => fence.active));
   const hasShift = (shifts.data?.items.length ?? 0) > 0;
-  const hasPeople = distinctPeople.size >= 10;
-  const userId = profile.data?.userId;
-  const assignedEmployee = people.some((person) => person.id !== userId
-    && person.status === 'ACTIVE'
-    && assignments.data?.items.some((assignment) => assignment.userId === person.id));
+  const hasPeople = people.length > 0;
+  const assignedEmployee = people.some((person) => assignments.data?.items.some((assignment) => assignment.userId === person.id));
   const steps = [
     { key: 'site', href: '/admin/org', done: hasSite },
     { key: 'geofence', href: '/admin/settings', done: hasFence },
@@ -69,7 +64,7 @@ export function SetupChecklist({ compact = false }: { compact?: boolean }) {
     <h2 id="setup-title" className="font-display text-section font-bold">{complete ? t('completeTitle') : t('title')}</h2>
     <p className="mt-2 max-w-[70ch] text-secondary text-ink-muted">{complete ? t('completeDescription') : t('description')}</p>
     {!complete && <ol className="ruled-list mt-4">{steps.map((step) => <li key={step.key} className="flex min-h-14 items-center justify-between gap-3 py-2"><span className="min-w-0 break-words">{t(step.done ? 'done' : 'next', { step: t(step.key) })}</span><Link className="shell-action shrink-0" href={step.href}>{t(step.done ? 'review' : 'start')}</Link></li>)}</ol>}
-    <p className="mt-3 text-meta text-ink-muted">{t('peopleProgress', { count: Math.min(distinctPeople.size, 10) })}</p>
+    <p className="mt-3 text-meta text-ink-muted">{t('peopleProgress', { count: Math.min(people.length, 1) })}</p>
     <Link href="/admin/settings" className="shell-action mt-3 inline-flex min-h-11 items-center">{t('reviewPolicies')}</Link>
     <Link href="/today" className="shell-action mt-2 inline-flex min-h-11 items-center">{t('firstPunch')}</Link>
   </section>;

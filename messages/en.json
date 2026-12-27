@@ -1164,13 +1164,13 @@
     "site": "a worksite",
     "geofence": "an attendance geofence",
     "shift": "a shift",
-    "people": "at least ten team members",
+    "people": "at least one active user (you count)",
     "review": "Review",
     "start": "Start",
     "firstPunch": "Open Today to record a check-in",
     "assignment": "an active shift assignment",
     "continueSetup": "Continue setup",
-    "peopleProgress": "{count} of 10 team members added",
+    "peopleProgress": "Active user requirement: {count} of 1",
     "reviewPolicies": "Review workspace settings"
   },
   "TaskStatuses": {
