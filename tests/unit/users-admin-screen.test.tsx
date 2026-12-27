@@ -40,6 +40,7 @@ describe('UsersAdminScreen', () => {
     await user.type(screen.getByLabelText('Name'), 'New User');
     await user.type(screen.getByLabelText('Email'), 'new@example.test');
     await user.selectOptions(screen.getByLabelText('Site ID'), 'site-1');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveValue('Asia/Kolkata');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/users', expect.objectContaining({ method: 'POST', body: expect.stringContaining('site-1') })));
     expect(await screen.findByRole('status')).toHaveTextContent('Invitation sent. The person was added.');
@@ -57,6 +58,7 @@ describe('UsersAdminScreen', () => {
     renderScreen();
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(await screen.findByRole('option', { name: 'North Site' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveValue('');
     await user.clear(screen.getByLabelText('Name'));
     await user.type(screen.getByLabelText('Name'), 'Asha Updated');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));

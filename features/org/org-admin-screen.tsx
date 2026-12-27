@@ -1,5 +1,7 @@
 'use client';
 
+import { TimezoneSelect } from '../../components/timezone-select';
+
 import { Feedback, PageHeader } from '../../components/page-surface';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -219,7 +221,7 @@ export function OrgAdminScreen() {
               {error && <Feedback tone="error" className="mt-3">{error}</Feedback>}
               <label className="mt-5 block text-sm font-semibold">{t('name')}<input name="name" required maxLength={120} defaultValue={selection.mode === 'edit' ? currentName : ''} className="mt-2 form-control w-full font-normal" /></label>
               {selection.kind === 'site' && <>
-                <label className="mt-4 block text-sm font-semibold">{t('sites.timezone')}<input name="timezone" required defaultValue={currentSite?.timezone ?? 'UTC'} placeholder="Asia/Kolkata" className="mt-2 form-control w-full font-normal" /></label>
+                <label className="mt-4 block text-sm font-semibold">{t('sites.timezone')}<TimezoneSelect initial={currentSite?.timezone} /></label>
                 <p className="mt-2 text-sm text-ink-muted">{t('timezoneHint')}</p>
                 <label className="mt-4 block text-sm font-semibold">{t('sites.address')}<input name="address" defaultValue={currentSite?.address ?? ''} className="mt-2 form-control w-full font-normal" /></label>
                 <label className="mt-4 block text-sm font-semibold">{t('sites.legalEntity')}<select name="legalEntityId" defaultValue={parentDefault} className="mt-2 form-control w-full font-normal"><option value="">{t('none')}</option>{entities.map((entity) => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>

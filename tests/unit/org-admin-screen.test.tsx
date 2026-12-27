@@ -82,8 +82,8 @@ describe('OrgAdminScreen', () => {
     const user = userEvent.setup(); renderScreen();
     await user.click(await screen.findByRole('button', { name: /North Site/ }));
     const timezone = screen.getByLabelText('Timezone');
-    await user.clear(timezone);
-    await user.type(timezone, 'UTC');
+    expect(timezone).toHaveValue('Asia/Kolkata');
+    await user.selectOptions(timezone, 'UTC');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The timezone cannot change after attendance has been recorded at this site.');
     expect(timezone).toHaveValue('UTC');

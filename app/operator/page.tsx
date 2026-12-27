@@ -1,5 +1,7 @@
 'use client';
 
+import { TimezoneSelect } from '../../components/timezone-select';
+
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '../../components/button';
@@ -67,11 +69,10 @@ export default function OperatorPage() {
       {key ? <>
         <h2 className="section-title sm:col-span-2">{t('create')}</h2>
         {fields.map((field) => <label key={field} className="min-w-0 font-semibold">{t(field)}
-          <input name={field} type={field === 'adminEmail' ? 'email' : 'text'} required
+          {field === 'timezone' ? <TimezoneSelect /> : <input name={field} type={field === 'adminEmail' ? 'email' : 'text'} required
             maxLength={field === 'slug' ? 63 : field === 'adminEmail' ? 254 : 200}
             pattern={field === 'slug' ? '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?' : undefined}
-            defaultValue={field === 'timezone' ? Intl.DateTimeFormat().resolvedOptions().timeZone : ''}
-            className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3 font-normal" />
+            className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3 font-normal" />}
           {field === 'slug' && <span className="text-meta font-normal text-ink-muted">{t('slugHint')}</span>}
         </label>)}
       </> : <label className="min-w-0 font-semibold sm:col-span-2">{t('key')}

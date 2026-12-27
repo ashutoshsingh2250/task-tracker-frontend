@@ -28,6 +28,7 @@ test('operator can connect, provision a workspace, and lock the console', async 
   await page.getByRole('button', { name: 'Unlock and load workspaces' }).click();
   await expect(page.getByRole('heading', { name: 'Create a workspace' })).toBeVisible();
   await page.getByLabel('Workspace name').fill('North Shop');
+  await expect(page.locator('select[name=timezone]')).toHaveValue('Asia/Kolkata');
   await page.getByLabel('Workspace slug').fill('north-shop');
   await page.getByLabel('Tenant admin name').fill('Asha Patel');
   await page.getByLabel('Tenant admin email').fill('asha@example.test');

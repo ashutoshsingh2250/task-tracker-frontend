@@ -1,5 +1,7 @@
 'use client';
 
+import { TimezoneSelect } from '../../components/timezone-select';
+
 import { Feedback, PageHeader } from '../../components/page-surface';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -221,7 +223,7 @@ export function UsersAdminScreen() {
         </div></fieldset>
         <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('employment')}</legend><div className="mt-3 grid gap-4 sm:grid-cols-2">
           {fullProfile && <label className="text-sm font-semibold">{t('employeeCode')}<input name="employeeCode" defaultValue={selected?.employeeCode ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
-          {fullProfile && <label className="text-sm font-semibold">{t('timezone')}<input name="timezone" defaultValue={selected?.timezone ?? ''} placeholder={t('timezoneHint')} className="mt-1 form-control w-full font-normal" /></label>}
+          {fullProfile && <label className="text-sm font-semibold">{t('timezone')}<TimezoneSelect initial={selected ? selected.timezone ?? null : undefined} inheritLabel={t('timezoneHint')} className="mt-1 form-control w-full font-normal" /></label>}
           {(['siteId', 'departmentId', 'teamId'] as const).filter((field) => fullProfile || field !== 'departmentId').map((field) => {
             const kind = field.replace('Id', '') as 'site' | 'department' | 'team';
             const options = placementOptions[kind];

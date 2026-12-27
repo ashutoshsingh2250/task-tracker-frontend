@@ -69,7 +69,9 @@ test('workspace settings save grouped fields and explain a locked timezone', asy
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => saved?.accent).toBe('signal');
   expect(saved).toMatchObject({ timezone: 'Asia/Kolkata', locale: 'en', session: { idleMinutes: 60, absoluteHours: 24, maxConcurrent: 5 } });
-  await page.getByLabel('Timezone').fill('UTC');
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCSS('cursor', 'pointer');
+  await expect(page.getByRole('link').first()).toHaveCSS('cursor', 'pointer');
+  await page.getByRole('combobox', { name: 'Timezone' }).selectOption('UTC');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.locator('p[role="alert"]')).toContainText('The timezone cannot change after attendance has been recorded.');
   await expect(page.locator('p[role="alert"]')).not.toContainText('private attendance rows');
