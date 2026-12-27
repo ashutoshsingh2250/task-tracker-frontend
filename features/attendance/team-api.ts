@@ -86,6 +86,7 @@ export const shiftKeys = {
 };
 
 export const listShifts = () => apiRequest<ShiftPage>('/api/v1/shifts?limit=100');
+export const editShift = (id: string, body: CreateShiftDto) => apiRequest<ShiftResponse>(`/api/v1/shifts/${id}`, { method: 'PATCH', body });
 export const createShift = (body: CreateShiftDto) => apiRequest<ShiftResponse>('/api/v1/shifts', { method: 'POST', body });
 export const deactivateShift = (id: string) => apiRequest<void>(`/api/v1/shifts/${encodeURIComponent(id)}`, { method: 'DELETE' });
 export const createShiftAssignments = (body: { userIds: string[]; shiftId: string; effectiveFrom: string; effectiveTo?: string }) =>

@@ -34,7 +34,7 @@ function daysBetween(start: string, end: string) {
 }
 
 function scaleFor(schedule: MyScheduleResponse) {
-  if (!schedule.shift) return { start: 0, duration: 1440, padding: 0 };
+  if (!schedule.shift || schedule.flexible) return { start: 0, duration: 1440, padding: 0 };
   const start = minuteOfDay(schedule.shift.startTime);
   const end = minuteOfDay(schedule.shift.endTime);
   return { start, duration: end <= start ? end + 1440 - start : end - start, padding: 60 };
@@ -49,7 +49,7 @@ export function timelinePunches(schedule: MyScheduleResponse): TimelinePunch[] {
     const elapsed = daysBetween(schedule.workDate, local.date) * 1440 + local.minute - scale.start;
     const position = Math.max(0, Math.min(100, ((elapsed + scale.padding) / total) * 100));
     const isFlagged = punch.status !== 'ACCEPTED' || punch.flags.length > 0;
-    const isLate = punch.id === firstCheckIn?.id && Boolean(schedule.shift && elapsed > schedule.shift.graceMinutes);
+    const isLate = punch.id === firstCheckIn?.id && Boolean(schedule.shift && schedule.shift.flexWindowMinutes !== 0 && elapsed > minuteOfDay(schedule.shift.startTime) - scale.start + (schedule.shift.flexWindowMinutes ?? 0) + schedule.shift.graceMinutes);
     return {
       ...punch,
       position,
@@ -59,7 +59,7 @@ export function timelinePunches(schedule: MyScheduleResponse): TimelinePunch[] {
 }
 
 export function timelineShiftBand(schedule: MyScheduleResponse) {
-  if (!schedule.shift) return null;
+  if (!schedule.shift || schedule.flexible) return null;
   const scale = scaleFor(schedule);
   const total = scale.duration + scale.padding * 2;
   return {

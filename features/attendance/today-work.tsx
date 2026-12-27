@@ -160,7 +160,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
       {profile.data?.permissions?.includes('tasks:write') && <Link className="inline-flex min-h-11 items-center bg-primary px-4 font-semibold text-on-primary" {...taskLink('new')}>＋ {taskText('newTask')}</Link>}
     </div>
     {layout === 'desk' && <div className="lane-toolbar">
-      <strong>{schedule?.shift && t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}</strong>
+      <strong>{schedule?.shift && (schedule.flexible ? t('flexLabel', { name: schedule.shift.name }) : t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime }))}</strong>
       {lanes.size > 0 && <select className="lane-picker" aria-label={t('jumpLane')} onChange={(event) => {
         const target = document.getElementById('lane-' + event.target.value);
         target?.focus({ preventScroll: true });
@@ -187,7 +187,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
     </div>}
     {rows.length > 0 && layout === 'ruler' &&
       <div className="work-ruler">
-        {schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
+        {!schedule?.flexible && schedule?.shift && <div className="border-t-2 border-ink bg-primary-subtle px-5 py-4 text-sm">
           <div className="flex flex-wrap justify-between gap-2"><strong>{t(starts.length ? 'taskTimes' : 'deadlines')}</strong>{t('snapshot', { time: time(asOf) })}</div>
           <div aria-hidden="true" className="relative my-5 h-0.5 bg-ink">
             {Array.from({ length: 33 }, (_, index) => <i key={index} className="absolute top-0 border-s border-ink" style={{ left: index * 100 / 32 + '%', height: index % 4 ? 5 : 10 }} />)}

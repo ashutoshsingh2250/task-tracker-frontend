@@ -983,6 +983,8 @@ export type UpdateGeofenceDto = {
 };
 
 export type ShiftResponse = {
+    flexWindowMinutes: number | null;
+    halfDayPercent: number;
     id: string;
     name: string;
     startTime: string;
@@ -1012,6 +1014,11 @@ export type ShiftPage = {
 };
 
 export type CreateShiftDto = {
+    /**
+     * Omit or use null for fixed. Zero allows any start. Positive minutes from startTime to latest start. End minus start minus unpaid break sets the work target.
+     */
+    flexWindowMinutes?: number | null;
+    halfDayPercent?: number;
     name: string;
     /**
      * Local time at the site, 24-hour.
@@ -1037,6 +1044,11 @@ export type CreateShiftDto = {
 };
 
 export type UpdateShiftDto = {
+    /**
+     * Omit or use null for fixed. Zero allows any start. Positive minutes from startTime to latest start. End minus start minus unpaid break sets the work target.
+     */
+    flexWindowMinutes?: number | null;
+    halfDayPercent?: number;
     name?: string;
     startTime?: string;
     endTime?: string;
@@ -1195,6 +1207,8 @@ export type PunchRecordResponse = {
 };
 
 export type ShiftTimingResponse = {
+    flexWindowMinutes: number | null;
+    halfDayPercent: number;
     shiftId: string;
     startTime: string;
     endTime: string;
@@ -1601,7 +1615,16 @@ export type RegisterPage = {
     nextCursor: string | null;
 };
 
+export type FlexibleProgressResponse = {
+    requiredMinutes: number;
+    workedMinutes: number;
+    remainingMinutes: number;
+    expectedOut: string | null;
+};
+
 export type MyScheduleShiftResponse = {
+    flexWindowMinutes: number | null;
+    halfDayPercent: number;
     id: string;
     name: string;
     /**
@@ -1633,6 +1656,7 @@ export type MySchedulePunchResponse = {
 };
 
 export type MyScheduleResponse = {
+    flexible?: FlexibleProgressResponse;
     workDate: string;
     /**
      * IANA timezone used for workDate and shift times.

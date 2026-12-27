@@ -38,6 +38,22 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
   await page.getByRole('button', { name: 'Assign 1 person' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Shift assigned to 1 person.' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Edit shift' }).click();
+  await page.getByLabel('Flexible hours').check();
+  await page.getByLabel('Required hours').fill('9');
+  await page.getByLabel('Use a check-in window').check();
+  await page.getByLabel('Preferred start').fill('07:00');
+  await page.getByLabel('Latest start').fill('11:00');
+  await page.route('**/api/v1/shifts/shift-1', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(route.request().method()).toBe('PATCH');
+    expect(body).toMatchObject({ flexWindowMinutes: 240, startTime: '07:00', endTime: '16:00' });
+    shift = { id: 'shift-1', ...body, durationMinutes: 540 };
+    await route.fulfill({ json: shift });
+  });
+  await page.getByRole('button', { name: 'Save shift' }).click();
+  await expect(page.getByText('Flexible · 540 min required', { exact: false })).toBeVisible();
+
   for (const width of [360, 768, 1280, 2560]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

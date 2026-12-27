@@ -10334,6 +10334,13 @@
       "ShiftResponse": {
         "type": "object",
         "properties": {
+          "flexWindowMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "halfDayPercent": {
+            "type": "number"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -10391,6 +10398,8 @@
           }
         },
         "required": [
+          "flexWindowMinutes",
+          "halfDayPercent",
           "id",
           "name",
           "startTime",
@@ -10428,6 +10437,15 @@
       "CreateShiftDto": {
         "type": "object",
         "properties": {
+          "flexWindowMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Omit or use null for fixed. Zero allows any start. Positive minutes from startTime to latest start. End minus start minus unpaid break sets the work target."
+          },
+          "halfDayPercent": {
+            "type": "number",
+            "default": 50
+          },
           "name": {
             "type": "string",
             "example": "General"
@@ -10495,6 +10513,15 @@
       "UpdateShiftDto": {
         "type": "object",
         "properties": {
+          "flexWindowMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Omit or use null for fixed. Zero allows any start. Positive minutes from startTime to latest start. End minus start minus unpaid break sets the work target."
+          },
+          "halfDayPercent": {
+            "type": "number",
+            "default": 50
+          },
           "name": {
             "type": "string",
             "example": "General"
@@ -10975,6 +11002,13 @@
       "ShiftTimingResponse": {
         "type": "object",
         "properties": {
+          "flexWindowMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "halfDayPercent": {
+            "type": "number"
+          },
           "shiftId": {
             "type": "string",
             "format": "uuid"
@@ -11013,6 +11047,8 @@
           }
         },
         "required": [
+          "flexWindowMinutes",
+          "halfDayPercent",
           "shiftId",
           "startTime",
           "endTime",
@@ -12061,9 +12097,40 @@
           "nextCursor"
         ]
       },
+      "FlexibleProgressResponse": {
+        "type": "object",
+        "properties": {
+          "requiredMinutes": {
+            "type": "number"
+          },
+          "workedMinutes": {
+            "type": "number"
+          },
+          "remainingMinutes": {
+            "type": "number"
+          },
+          "expectedOut": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "requiredMinutes",
+          "workedMinutes",
+          "remainingMinutes",
+          "expectedOut"
+        ]
+      },
       "MyScheduleShiftResponse": {
         "type": "object",
         "properties": {
+          "flexWindowMinutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "halfDayPercent": {
+            "type": "number"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -12104,6 +12171,8 @@
           }
         },
         "required": [
+          "flexWindowMinutes",
+          "halfDayPercent",
           "id",
           "name",
           "startTime",
@@ -12184,6 +12253,9 @@
       "MyScheduleResponse": {
         "type": "object",
         "properties": {
+          "flexible": {
+            "$ref": "#/components/schemas/FlexibleProgressResponse"
+          },
           "workDate": {
             "type": "string",
             "format": "date"

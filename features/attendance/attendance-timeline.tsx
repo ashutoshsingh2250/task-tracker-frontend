@@ -26,7 +26,7 @@ export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse 
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: schedule.timezone,
   });
 
-  if (!schedule.shift && markers.length === 0) {
+  if (!!schedule.flexible && schedule.shift && markers.length === 0) {
     return <p className="mt-4 text-sm text-ink-muted">{t('noShift')}</p>;
   }
 
@@ -34,7 +34,7 @@ export function AttendanceTimeline({ schedule }: { schedule: MyScheduleResponse 
     <h3 id="shift-timeline-heading" className="mb-2 text-secondary font-bold">{t('shiftTimeline')}</h3>
     <p className="sr-only">{t('timelineAccessible', { count: markers.length })}</p>
     {schedule.shift
-      ? <p className="text-meta text-ink-muted">{t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime })}{schedule.shift.breakMinutes > 0 ? `, ${t('shiftBreak', { count: schedule.shift.breakMinutes })}` : ''}</p>
+      ? <p className="text-meta text-ink-muted">{(schedule.flexible ? t('flexLabel', { name: schedule.shift.name }) : t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime }))}{schedule.shift.breakMinutes > 0 ? `, ${t('shiftBreak', { count: schedule.shift.breakMinutes })}` : ''}</p>
       : <p className="text-meta text-ink-muted">{t('noShift')}</p>}
     {markers.length > 0 && <div className="relative mt-3 h-11 overflow-hidden border border-rule bg-surface">
       {band && <span aria-hidden="true" className="absolute inset-y-0 bg-ink-muted/20" style={band} />}

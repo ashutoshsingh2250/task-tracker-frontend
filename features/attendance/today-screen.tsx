@@ -164,7 +164,7 @@ export function TodayScreen() {
 
   const leaveBalances = useLeaveBalances();
   const todayQuery = useQuery({ queryKey: ['reports', 'today'], refetchOnWindowFocus: true, queryFn: () => apiRequest<TodayData>('/api/v1/reports/today') });
-  const scheduleQuery = useQuery({ queryKey: ['attendance', 'my-schedule'], queryFn: () => apiRequest<MyScheduleResponse>('/api/v1/attendance/me/schedule') });
+  const scheduleQuery = useQuery({ refetchInterval: (query) => query.state.data?.flexible ? 30_000 : false, queryKey: ['attendance', 'my-schedule'], queryFn: () => apiRequest<MyScheduleResponse>('/api/v1/attendance/me/schedule') });
   const contextQuery = useQuery({ queryKey: ['users', 'my-context'], queryFn: () => apiRequest<MyContextResponse>('/api/v1/users/me/context') });
   const [retryAfterLocationError, setRetryAfterLocationError] = useState(false);
   const policyKey = session && contextQuery.data
@@ -275,6 +275,8 @@ export function TodayScreen() {
 
   function startPunch(type: 'IN' | 'OUT', approved?: GeolocationPosition) {
     if (capture.current) return;
+    const remaining = scheduleQuery.data?.flexible?.remainingMinutes;
+    if (type === 'OUT' && !approved && remaining && !window.confirm(t('flexWarn', { minutes: remaining }))) return;
     capture.current = new AbortController();
     setRetryAfterLocationError(false);
     setReview(null);
@@ -289,6 +291,7 @@ export function TodayScreen() {
   if (!todayQuery.data || !contextQuery.data) return <Feedback tone="error">{t('loadError')}</Feedback>;
 
   const data = todayQuery.data;
+  const progress = scheduleQuery.data?.flexible;
   const context = contextQuery.data;
   const leaveYear = Number(data.date.slice(0, 4));
   const personalLeave = leaveBalances.data?.pages.flatMap((page) => page.items).filter((balance) => balance.year === leaveYear) ?? [];
@@ -332,7 +335,11 @@ export function TodayScreen() {
         <div className="shift-receipt">
           <div>
             <strong><span>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</span> {sessionTime && <time>{time(sessionTime)}</time>}</strong>
-            <p>{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</p>
+            {progress ? <>
+              <p>{t('flexProgress', { worked: progress.workedMinutes, required: progress.requiredMinutes, remaining: progress.remainingMinutes })}</p>
+              <progress className="w-full" aria-label={t('worked')} max={progress.requiredMinutes} value={Math.min(progress.workedMinutes, progress.requiredMinutes)} />
+              {progress.expectedOut && <p>{t('flexFinish', { time: format.dateTime(new Date(progress.expectedOut), { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: scheduleQuery.data?.timezone }) })}</p>}
+            </> : <p>{format.number(Math.floor((data.punchState?.workedMinutes ?? 0) / 60), { minimumIntegerDigits: 2 })}:{format.number((data.punchState?.workedMinutes ?? 0) % 60, { minimumIntegerDigits: 2 })} {t('worked')}</p>}
             <button type="button" aria-haspopup="dialog" className="underline" onClick={() => setShiftOpen(true)}>{taskText('shiftDetails')}</button>
           </div>
           <button type="button" className="punch-launch" aria-haspopup="dialog" onClick={() => setShiftOpen(true)}>

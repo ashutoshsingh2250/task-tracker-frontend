@@ -108,16 +108,17 @@ export function ReportsScreen() {
     {report.isError && <Feedback tone="error" className="mt-4">{errorMessage(report.error, t('requestError'))}</Feedback>}
     {report.data && <div className="mt-6">
       <h2 className="section-title">{report.data.title}</h2>
+      {report.data.type === 'attendance-register' && <ShiftSummary rows={report.data.rows} headers={report.data.headers} />}
       {(contextText(report.data.context) || windowText) && <p className="mt-1 text-sm text-ink-muted">{contextText(report.data.context) || windowText}</p>}
       <TableFrame className="mt-4" label={report.data.title}>
         <table className="w-full min-w-max border-collapse text-sm">
           <caption className="sr-only">{report.data.title}</caption>
-          <thead className="sticky top-0 bg-surface"><tr className="text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{header}</th>)}</tr></thead>
+          <thead className="sticky top-0 bg-surface"><tr className="text-ink-muted">{report.data.headers.map((header, index) => <th key={header} scope="col" className={`whitespace-nowrap px-3 py-3 font-medium ${numericColumn(report.data.rows, index) ? 'text-end' : 'text-start'}`}>{report.data.type === 'attendance-register' && shiftHeaders[header] ? t(shiftHeaders[header]) : header}</th>)}</tr></thead>
           <tbody>{report.data.rows.length ? report.data.rows.map((row, rowIndex) => {
             const taskId = report.data.taskIds?.[rowIndex];
             const taskColumn = report.data.type === 'overdue-tasks' ? 0 : report.data.type === 'timesheet-utilization' ? 1 : -1;
             return <tr key={rowIndex}>{row.map((cell, cellIndex) => <td key={cellIndex} className={`whitespace-nowrap px-3 py-3 tabular-nums ${typeof cell === 'number' ? 'text-end' : 'text-start'}`}>
-              {String(cell ?? '—')}
+              {report.data.headers[cellIndex] === 'Shift type' && cell ? t(cell === 'Flexible' ? 'flexKind' : 'fixedKind') : String(cell ?? '—')}
               {taskId && cellIndex === taskColumn && <TaskExpand task={{ id: taskId, title: String(cell) }} />}
             </td>)}</tr>;
           }) : <tr><td colSpan={report.data.headers.length} className="px-3 py-8 text-center text-ink-muted">{t('empty')}</td></tr>}</tbody>
@@ -188,4 +189,26 @@ function DateInput({ label, value, onChange }: { label: string; value: string; o
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
+}
+
+const shiftHeaders: Record<string, string> = {
+  'Shift type': 'kind', 'Required (min)': 'required', 'Short (min)': 'short', 'Expected checkout': 'expected', 'Completion (%)': 'completion',
+};
+
+function ShiftSummary({ rows, headers }: { rows: unknown[][]; headers: string[] }) {
+  const t = useTranslations('Reports');
+  const flexible = rows.filter((row) => row[headers.indexOf('Shift type')] === 'Flexible');
+  if (!flexible.length) return null;
+  const total = (key: string) => flexible.reduce((sum, row) => sum + Number(row[headers.indexOf(key)] ?? 0), 0);
+  const counts = {
+    flexDays: flexible.length,
+    met: flexible.filter((row) => Number(row[headers.indexOf('Worked (min)')]) >= Number(row[headers.indexOf('Required (min)')])).length,
+    shortDays: flexible.filter((row) => Number(row[headers.indexOf('Short (min)')]) > 0).length,
+    incompleteDays: flexible.filter((row) => row[headers.indexOf('Status')] === 'INCOMPLETE').length,
+    shortTotal: total('Short (min)'),
+    extraTotal: total('Overtime (min)'),
+  };
+  return <dl className="my-4 grid grid-cols-2 gap-3 border-y border-rule py-3 md:grid-cols-3">
+    {Object.entries(counts).map(([key, value]) => <div key={key}><dt className="text-meta text-ink-muted">{t(key)}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>)}
+  </dl>;
 }
