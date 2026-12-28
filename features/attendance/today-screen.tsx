@@ -67,6 +67,7 @@ function getDeviceId() {
 
 export function TodayScreen() {
   const t = useTranslations('Today');
+  const controls = useTranslations('Controls');
   const teamT = useTranslations('Team');
   const format = useFormatter();
   const queryClient = useQueryClient();
@@ -289,8 +290,21 @@ export function TodayScreen() {
     punchMutation.mutate({ type, approved });
   }
 
-  if (todayQuery.isPending || contextQuery.isPending) return <Feedback>{t('loading')}</Feedback>;
-  if (!todayQuery.data || !contextQuery.data) return <Feedback tone="error">{t('loadError')}</Feedback>;
+  if (!todayQuery.data || !contextQuery.data) {
+    const loading = todayQuery.isPending || contextQuery.isPending;
+    return <>
+      <PageHeader title={t('title')} />
+      <div className="mt-6 space-y-3">
+        {loading ? <Feedback>{t('loading')}</Feedback> : <>
+          <Feedback tone="error">{t('loadError')}</Feedback>
+          <Button pending={todayQuery.isFetching || contextQuery.isFetching} onClick={() => {
+            if (!todayQuery.data) void todayQuery.refetch();
+            if (!contextQuery.data) void contextQuery.refetch();
+          }}>{controls('retry')}</Button>
+        </>}
+      </div>
+    </>;
+  }
 
   const data = todayQuery.data;
   const progress = scheduleQuery.data?.flexible;
