@@ -205,6 +205,12 @@ test('task detail submits priority, schedule, assignment and recurrence edits', 
   await page.getByRole('button', { name: 'Save recurrence' }).click();
   await expect(due).toBeFocused();
   await expect(due).toHaveAccessibleDescription(/on or after the start/);
+  await expect.poll(() => due.evaluate((input) => {
+    const panel = input.closest('dialog')?.getBoundingClientRect();
+    const error = document.getElementById(input.getAttribute('aria-describedby')!);
+    return input.closest('label')!.getBoundingClientRect().top >= (panel?.top ?? 0)
+      && error!.getBoundingClientRect().bottom <= (panel?.bottom ?? innerHeight);
+  })).toBe(true);
   await due.fill('2026-12-16T17:00');
   await expect(due).not.toHaveAttribute('aria-invalid', 'true');
   let updateBody: unknown;
@@ -320,6 +326,40 @@ test('task create submits the supported task payload', async ({ page }) => {
   await page.getByRole('button', { name: 'Sam Person' }).click();
   await page.getByRole('button', { name: 'Create task' }).click();
   await expect(page).toHaveURL(/\/tasks\/task-2$/);
+});
+
+test('task creation reveals reversed dates and retries one retained draft', async ({ page }) => {
+  await setupTaskApi(page);
+  let posts = 0;
+  await page.route('**/api/v1/tasks', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    posts++;
+    const body = route.request().postDataJSON();
+    expect(body.startAt).toBe(body.dueAt);
+    return route.fulfill({ status: posts === 1 ? 503 : 201, json: task });
+  });
+  await page.goto('/tasks/new');
+  const title = page.getByLabel('Task title');
+  await title.fill('Check dates');
+  const due = page.locator('input[name=dueAt]');
+  const start = page.locator('.instruction-fields input[type=datetime-local]');
+  await due.fill('2026-12-22T09:00');
+  await start.fill('2026-12-22T09:01');
+  await page.locator('.assignment-fields summary').click();
+  const save = page.getByRole('button', { name: 'Create task', exact: true });
+  await save.click();
+  await expect(due).toBeFocused();
+  await expect(due).toHaveAccessibleDescription(/on or after the start/);
+  expect(posts).toBe(0);
+  await start.fill('2026-12-22T09:00');
+  await expect(due).not.toHaveAttribute('aria-invalid', 'true');
+  await page.locator('form.work-composer').evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
+  await expect(page.locator('.task-actions [role=alert]')).toBeVisible();
+  await expect(title).toHaveValue('Check dates');
+  expect(posts).toBe(1);
+  await save.click();
+  await expect(page).toHaveURL(/\/tasks\/task-1$/);
+  expect(posts).toBe(2);
 });
 
 test('narrow task views expose filters and direct jumps without horizontal page overflow', async ({ page }) => {

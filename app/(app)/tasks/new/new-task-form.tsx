@@ -4,7 +4,7 @@ import { ValidatedInput, RecurrenceInput } from '../../../../components/validate
 import { Button } from '../../../../components/button';
 import { PageHeader } from '../../../../components/page-surface';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -23,6 +23,8 @@ export default function NewTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [statusId, setStatusId] = useState('');
   const [startAt, setStartAt] = useState('');
   const [dueAt, setDueAt] = useState('');
+  const reversed = startAt && dueAt && Date.parse(dueAt) < Date.parse(startAt);
+  const submitting = useRef(false);
   const [assigneeId, setAssigneeId] = useState('');
   const [assigneeSearch, setAssigneeSearch] = useState('');
   const [assigneeSelected, setAssigneeSelected] = useState(false);
@@ -30,6 +32,7 @@ export default function NewTaskForm({ onCreated }: { onCreated?: () => void }) {
   const [recurrenceRule, setRecurrenceRule] = useState('');
   const [problem, setProblem] = useState('');
   const create = useMutation({
+    onSettled: () => { submitting.current = false; },
         mutationFn: () => createTask({ title: title.trim(), description: description.trim() || null, priority, ...(statusId ? { statusId } : {}), ...(startAt ? { startAt: new Date(startAt).toISOString() } : {}), ...(dueAt ? { dueAt: new Date(dueAt).toISOString() } : {}), ...(assigneeId.trim() ? { assigneeId: assigneeId.trim() } : {}), ...(recurrenceRule.trim() ? { recurrenceRule: recurrenceRule.trim() as unknown as CreateTaskDto['recurrenceRule'] } : {}) }),
     onSuccess: async (task) => {
       await Promise.all([
@@ -44,6 +47,16 @@ export default function NewTaskForm({ onCreated }: { onCreated?: () => void }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current || !title.trim()) return;
+    if (reversed) {
+      const due = event.currentTarget.querySelector<HTMLInputElement>('[name="dueAt"]');
+      const section = due?.closest('details');
+      if (section) section.open = true;
+      due?.focus({ preventScroll: true });
+      requestAnimationFrame(() => due?.scrollIntoView({ block: 'center' }));
+      return;
+    }
+    submitting.current = true;
     setProblem('');
     create.mutate();
   }
@@ -57,7 +70,8 @@ export default function NewTaskForm({ onCreated }: { onCreated?: () => void }) {
         <summary>{t('assignment')}</summary>
       <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(''); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>{assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">{t('dueDate')}<ValidatedInput type="datetime-local" value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="form-control mt-2 w-full" /></label>
+        <label className="block text-sm font-semibold">{t('dueDate')}<ValidatedInput type="datetime-local" name="dueAt" relatedError={reversed ? t('dueBeforeStart') : undefined}
+          value={dueAt} onChange={(event) => setDueAt(event.target.value)} className="form-control mt-2 w-full" /></label>
         <label className="block text-sm font-semibold">{t('status')}<select value={statusId} onChange={(event) => setStatusId(event.target.value)} className="form-control mt-2 w-full"><option value="">{t('defaultStatus')}</option>{statusesQuery.data?.map((status) => <option key={status.id} value={status.id}>{status.name}</option>)}</select></label>
       </div>
       </details>
