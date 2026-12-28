@@ -6,7 +6,17 @@ test("tenant login keeps a generic failure message", async ({ page }) => {
   });
   await page.goto("/t/acme/login");
   await page.getByLabel("Email or phone").fill("staff@example.test");
-  await page.getByRole("textbox", { name: "Password" }).fill("not-a-real-password");
+  const password = page.locator('#password');
+  await password.fill('not-a-real-password');
+  const concealed = await password.boundingBox();
+  await page.getByRole('button', { name: 'Show password', exact: true }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  expect(await password.boundingBox()).toEqual(concealed);
+  const hide = page.getByRole('button', { name: 'Hide password', exact: true });
+  const eye = await hide.boundingBox();
+  expect(Math.abs(eye!.x + eye!.width - concealed!.x - concealed!.width)).toBeLessThanOrEqual(1);
+  await hide.click();
+  await expect(password).toHaveAttribute('type', 'password');
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator('p[role="alert"]')).toHaveText("Sign-in details were not accepted. Check them and try again.");
 });

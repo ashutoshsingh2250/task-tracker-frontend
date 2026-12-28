@@ -460,7 +460,8 @@ label:has(> input[type="file"]:disabled) { cursor: not-allowed; opacity: .6; }
 }
 .form-control::placeholder { color: var(--ink-muted); opacity: 1; }
 .form-control:not(:disabled, [aria-invalid="true"]):hover { border-color: var(--ink); }
-.form-control:is([type="email"], [type="password"]) { --field-width: var(--field-id); }
+.form-control:is([type="email"], [type="password"], [autocomplete="username"], [autocomplete="organization"],
+  [autocomplete="current-password"], [autocomplete="new-password"], [autocomplete="one-time-code"]) { --field-width: var(--field-id); }
 .form-control:is([type="time"], [type="date"]) { --field-width: var(--field-date); }
 .form-control[type="datetime-local"] { --field-width: var(--field-timestamp); }
 .form-control[type="number"] { --field-width: var(--field-number); }

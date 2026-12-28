@@ -11,7 +11,7 @@ export function PasswordInput({ id, className, showLabel, hideLabel, ...inputPro
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative mt-1">
+    <div className="relative mt-1 max-w-[var(--field-id)]">
       <input
         {...inputProps}
         id={id}
