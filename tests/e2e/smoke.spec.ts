@@ -55,20 +55,70 @@ async function openRoles(page: import('@playwright/test').Page, person = '') {
   await page.goto("/admin/roles");
 }
 
-for (const locale of ['en', 'hi']) {
-  test(`assignment search fits and clears in ${locale}`, async ({ page, baseURL }, testInfo) => {
+for (const locale of ['en', 'hi']) for (const theme of ['light', 'dark']) {
+  test(`assignment search fits and clears in ${locale} ${theme}`, async ({ page, baseURL }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
     await page.setViewportSize({ width: mobile ? 360 : 1440, height: 800 });
     await page.context().addCookies([{ name: 'task-tracker-locale', value: locale, url: baseURL! }]);
-    if (locale === 'hi') await page.addInitScript(() => localStorage.setItem('task-tracker-theme', 'dark'));
+    if (theme === 'dark') await page.addInitScript(() => localStorage.setItem('task-tracker-theme', 'dark'));
     const person = 'Asha ' + 'अग्रवाल'.repeat(14);
     await openRoles(page, person);
     const input = page.getByRole('searchbox');
+    await expect(input).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const field = page.locator('.search-field');
+    const capture = (state: string) => field.screenshot({ path: testInfo.outputPath(state + '.png'), scale: 'css' });
+    await capture('empty');
+    const empty = await input.boundingBox();
+    await expect(input).toHaveCSS('height', '44px');
+    await input.fill((await input.getAttribute('placeholder'))!);
+    await capture('filled');
+    expect(await input.boundingBox()).toMatchObject({ width: empty!.width, height: empty!.height });
     const filtered = page.waitForRequest(request => new URL(request.url()).searchParams.get('q') === 'Asha');
     await input.fill('Asha');
     await filtered;
     await page.evaluate(() => document.fonts.ready);
     const section = page.locator('section[aria-labelledby="assignments-title"]');
+    const typography = await page.evaluate(() => {
+      function read(selector: string, pseudo?: string) {
+        const style = getComputedStyle(document.querySelector(selector)!, pseudo);
+        // Chromium reports normal for the native placeholder even when the field has a fixed line height.
+        return pseudo ? [style.fontSize, style.fontWeight] : [style.fontSize, style.lineHeight, style.fontWeight];
+      }
+      const sample = document.createElement('div');
+      sample.hidden = true;
+      sample.innerHTML = '<table><thead><tr><th>Heading</th></tr></thead></table><button role="tab">Tab</button><p role="alert">Alert</p><span class="permission-badge">Badge</span><span class="action-hint">Hint</span>';
+      sample.id = 'type-sample';
+      document.body.append(sample);
+      const styles = {
+        column: read('#type-sample th'),
+        tab: read('#type-sample button'),
+        alert: read('#type-sample p'),
+        badge: read('#type-sample .permission-badge'),
+        hint: read('#type-sample .action-hint'),
+        title: read('h1'),
+        section: read('#assignments-title'),
+        label: read('.search-field label'),
+        input: read('.search-field input'),
+        placeholder: read('.search-field input', '::placeholder'),
+        clear: read('.search-field button'),
+      };
+      sample.remove();
+      return styles;
+    });
+    expect(typography).toEqual({
+      column: ['14px', '20px', '600'],
+      tab: ['14px', '20px', '600'],
+      alert: ['14px', '20px', '400'],
+      badge: ['12px', '18px', '500'],
+      hint: ['14px', '20px', '400'],
+      title: ['28px', '36px', '700'],
+      section: ['20px', '28px', '600'],
+      label: ['14px', '20px', '600'],
+      input: ['16px', '24px', '400'],
+      placeholder: ['16px', '400'],
+      clear: ['14px', '20px', '600'],
+    });
     await section.screenshot({ path: testInfo.outputPath('assignment.png') });
     expect(await input.evaluate(el => el.clientWidth)).toBeLessThanOrEqual(384);
     await expect(input).toHaveAccessibleName(locale === 'en' ? 'Find a person' : 'व्यक्ति खोजें');

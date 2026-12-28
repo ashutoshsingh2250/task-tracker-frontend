@@ -237,7 +237,7 @@ export function RolesAdminScreen() {
             <>
               <p className="mt-3 text-sm leading-6 text-ink-muted">{selectedRole.isSystem ? t('systemRoleNote') : t('customRoleNote')}</p>
               <h3 className="mt-5 border-b border-rule pb-2 text-sm font-semibold">{t('grantedPermissions')}</h3>
-              {selectedRole.permissions.length ? permissionGroups(selectedRole.permissions).map(([domain, permissions]) => <div key={domain} className="mt-3"><p className="text-meta font-semibold text-ink-muted">{permissionDomains.includes(domain as typeof permissionDomains[number]) ? t(`domain_${domain}` as 'domain_roles') : domain}</p><ul className="mt-2 flex flex-wrap gap-2">{permissions.map((permission) => <li key={permission} className="border border-rule bg-surface px-2 py-1 text-sm">{permission}</li>)}</ul></div>) : <p className="mt-2 text-sm text-ink-muted">{t('noPermissions')}</p>}
+              {selectedRole.permissions.length ? permissionGroups(selectedRole.permissions).map(([domain, permissions]) => <div key={domain} className="mt-3"><p className="text-meta font-semibold text-ink-muted">{permissionDomains.includes(domain as typeof permissionDomains[number]) ? t(`domain_${domain}` as 'domain_roles') : domain}</p><ul className="mt-2 flex flex-wrap gap-2">{permissions.map((permission) => <li key={permission} className="permission-badge border border-rule bg-surface px-2 py-1">{permission}</li>)}</ul></div>) : <p className="mt-2 text-sm text-ink-muted">{t('noPermissions')}</p>}
               <p className="mt-5 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('scopeNote')}</p>
             </>
           ) : <p className="py-5 text-sm text-ink-muted">{t('selectRoleHint')}</p>}
