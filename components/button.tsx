@@ -50,7 +50,9 @@ export function IconButton({ className = '', children, ...props }: ButtonHTMLAtt
     tooltip.showPopover();
     const left = rect.left + (rect.width - tooltip.offsetWidth) / 2;
     tooltip.style.left = Math.max(8, Math.min(left, window.innerWidth - tooltip.offsetWidth - 8)) + 'px';
-    tooltip.style.top = (rect.top > tooltip.offsetHeight + 8 ? rect.top - tooltip.offsetHeight - 6 : rect.bottom + 6) + 'px';
+    const above = rect.top - tooltip.offsetHeight - 6;
+    const top = above >= 8 ? above : rect.bottom + 6;
+    tooltip.style.top = Math.max(8, Math.min(top, window.innerHeight - tooltip.offsetHeight - 8)) + 'px';
     const hide = () => setVisible(false);
     function escape(event: KeyboardEvent) {
       // Let the enclosing dialog handle the same Escape and restore focus.

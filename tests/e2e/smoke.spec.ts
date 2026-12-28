@@ -42,10 +42,11 @@ test("tenant login rejects external return destinations after sign-in", async ({
   await expect(page).toHaveURL(new URL('/today', baseURL!).toString());
 });
 
-async function openRoles(page: import('@playwright/test').Page, person = '') {
+async function openRoles(page: import('@playwright/test').Page, person = '', failFirst = false) {
   await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
   await page.route("**/api/v1/auth/me", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["roles:manage"], grants: [] }) }));
   await page.route("**/api/v1/admin/roles", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "admin", name: "Tenant Admin", description: "Full access", isSystem: true, systemKey: "TENANT_ADMIN", permissions: ["roles:manage"] }]) }));
+  if (failFirst) await page.route('**/api/v1/admin/roles', route => route.fulfill({ status: 408, json: {} }), { times: 1 });
   await page.route("**/api/v1/admin/permissions", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ permissions: ["roles:manage"] }) }));
   await page.route('**/api/v1/users/directory**', route => route.fulfill({ json: {
     items: person ? [{ id: 'person', name: person }] : [], nextCursor: null,
@@ -130,6 +131,17 @@ for (const locale of ['en', 'hi']) for (const theme of ['light', 'dark']) {
     const name = section.getByRole('heading', { name: person });
     await expect(name).toBeVisible();
     expect(await section.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const clear = section.locator('.icon-button');
+    await expect(clear).toHaveCSS('width', '44px');
+    await expect(clear).toHaveCSS('height', '44px');
+    if (!mobile) {
+      await clear.hover();
+      const hint = clear.locator('.action-hint');
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(hint).toBeHidden();
+      await expect(input).toHaveValue('Asha');
+    }
     await input.press('Tab');
     await expect(section.getByRole('button', { name: locale === 'en' ? 'Clear search' : 'खोज साफ़ करें' })).toBeFocused();
     await page.keyboard.press('Enter');
@@ -139,6 +151,16 @@ for (const locale of ['en', 'hi']) for (const theme of ['light', 'dark']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 }
+
+test('role register recovers without displaying an empty list on failure', async ({ page }) => {
+  await openRoles(page, '', true);
+  const register = page.locator('section[aria-labelledby="role-register-title"]');
+  await expect(register.getByRole('alert')).toBeVisible();
+  await expect(register.getByText(/No roles are available/)).toHaveCount(0);
+  await register.getByRole('button', { name: 'Retry' }).click();
+  await expect(register.getByRole('button', { name: /Tenant Admin/ })).toBeVisible();
+  await expect(register.getByRole('alert')).toHaveCount(0);
+});
 
 test("roles admin loads system roles as read-only", async ({ page }) => {
   await openRoles(page);

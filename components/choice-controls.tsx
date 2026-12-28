@@ -4,33 +4,48 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from './button';
 
 export function DropdownMenu({ label, items }: { label: string; items: Array<{ id: string; label: string; onSelect: () => void }> }) {
-  const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState(0);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState<number | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const open = index !== null && items.length > 0;
 
   useEffect(() => {
-    if (open) menuRef.current?.focus();
-  }, [open]);
+    if (!open) return;
+    root.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[Math.min(index, items.length - 1)]?.focus();
+  }, [open, index, items.length]);
+
+  function close() {
+    setIndex(null);
+    root.current?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
+  }
 
   return (
-    <div className="relative">
-      <Button aria-expanded={open} aria-haspopup="menu" onClick={() => { setIndex(0); setOpen((current) => !current); }}>{label}</Button>
+    <div ref={root} className="relative min-w-0" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setIndex(null);
+    }}>
+      <Button disabled={!items.length} aria-expanded={open} aria-haspopup="menu" onClick={() => setIndex(open ? null : 0)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+          event.preventDefault();
+          setIndex(event.key === 'ArrowDown' ? 0 : items.length - 1);
+        }}>{label}</Button>
       {open && (
-        <div
-          ref={menuRef}
-          tabIndex={-1}
-          role="menu"
-          aria-label={label}
-          className="absolute z-20 mt-1 min-w-44 border border-rule bg-surface py-1 outline-none"
+        <div role="menu" aria-label={label} className="absolute start-0 z-20 mt-1 max-h-[50dvh] w-max max-w-[min(20rem,90vw)] overflow-y-auto border border-rule bg-surface py-1"
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setOpen(false);
-            if (event.key === 'ArrowDown') { event.preventDefault(); setIndex((current) => (current + 1) % items.length); }
-            if (event.key === 'ArrowUp') { event.preventDefault(); setIndex((current) => (current - 1 + items.length) % items.length); }
-            if (event.key === 'Enter') { event.preventDefault(); items[index]?.onSelect(); setOpen(false); }
-          }}
-        >
-          {items.map((item, itemIndex) => (
-            <button key={item.id} type="button" role="menuitem" className={`block min-h-11 w-full px-3 text-start text-sm ${itemIndex === index ? 'bg-primary-subtle' : ''}`} onClick={() => { item.onSelect(); setOpen(false); }}>{item.label}</button>
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+              return;
+            }
+            const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            setIndex((next + items.length) % items.length);
+          }}>
+          {items.map((item) => (
+            <button key={item.id} role="menuitem" type="button" tabIndex={-1}
+              className="block min-h-11 w-full px-3 text-start [overflow-wrap:anywhere] hover:bg-primary-subtle focus:bg-primary-subtle focus-visible:-outline-offset-2"
+              onClick={() => { close(); item.onSelect(); }}>{item.label}</button>
           ))}
         </div>
       )}

@@ -46,6 +46,7 @@ function displayError(cause: unknown, t: ReturnType<typeof useTranslations<'Role
 
 export function RolesAdminScreen() {
   const t = useTranslations('RolesAdmin');
+  const controls = useTranslations('Controls');
   const profile = useAuthMe();
   const canManage = profile.data?.permissions.includes('roles:manage') === true;
   const queryClient = useQueryClient();
@@ -173,17 +174,22 @@ export function RolesAdminScreen() {
         actions={canManage ? <Button variant="primary" onClick={startCreate}>{t('createRole')}</Button> : undefined} />
 
       {notice && <Feedback className="mt-4">{notice}</Feedback>}
-      {rolesQuery.isError && <p role="alert" className="mt-4 text-sm text-flagged">{errorText(rolesQuery.error)}</p>}
       {permissionsQuery.isError && <p role="alert" className="mt-4 text-sm text-flagged">{errorText(permissionsQuery.error)}</p>}
 
       <div className="mt-6 grid gap-7 xl:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.6fr)]">
         <section aria-labelledby="role-register-title">
-          <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-2">
+          <div className="flex items-baseline justify-between gap-3 pb-2">
             <h2 id="role-register-title" className="section-title">{t('roleRegister')}</h2>
             <span className="text-sm tabular-nums text-ink-muted">{roles.length}</span>
           </div>
-          {rolesQuery.isLoading ? <p className="py-4 text-sm text-ink-muted">{t('loading')}</p> : roles.length === 0 ? <p className="py-4 text-sm text-ink-muted">{t('noRoles')}</p> : (
-            <ul className="divide-y divide-rule border-b border-rule">
+          {rolesQuery.isLoading ? <Feedback className="mt-3">{t('loading')}</Feedback> : rolesQuery.isError ? (
+            <div className="mt-3 space-y-3">
+              <Feedback tone="error">{errorText(rolesQuery.error)}</Feedback>
+              {!(rolesQuery.error instanceof ApiError && rolesQuery.error.status === 403) &&
+                <Button pending={rolesQuery.isFetching} onClick={() => void rolesQuery.refetch()}>{controls('retry')}</Button>}
+            </div>
+          ) : roles.length === 0 ? <Feedback tone="empty" className="mt-3">{t('noRoles')}</Feedback> : (
+            <ul className="divide-y divide-rule">
               {roles.map((role) => (
                 <li key={role.id}>
                   <button type="button" onClick={() => { setNotice(''); setEditing(false); setSelectedRoleId(role.id); }} aria-current={role.id === selectedRoleId ? 'true' : undefined} className={`min-h-16 w-full px-3 py-3 text-start ${role.id === selectedRoleId ? 'border-s-2 border-signal bg-surface' : 'hover:bg-surface'}`}>
@@ -200,7 +206,7 @@ export function RolesAdminScreen() {
         </section>
 
         <section aria-labelledby="role-detail-title" className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
             <h2 id="role-detail-title" className="section-title">{isCreating ? t('newRole') : selectedRole?.name ?? t('selectRole')}</h2>
             {selectedRole && !selectedRole.isSystem && !editing && canManage && <Button type="button" onClick={() => startEdit(selectedRole)}>{t('editRole')}</Button>}
           </div>
@@ -244,7 +250,7 @@ export function RolesAdminScreen() {
         </section>
       </div>
 
-      <section className="mt-9 border-t-2 border-ink pt-5" aria-labelledby="assignments-title">
+      <section className="mt-6" aria-labelledby="assignments-title">
         <h2 id="assignments-title" className="section-title">{t('assignments')}</h2>
         <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('assignmentHint')}</p>
         {!profile.isPending && !canManage && <Feedback className="mt-4">{t('restricted')}</Feedback>}
@@ -264,7 +270,7 @@ export function RolesAdminScreen() {
         {directoryQuery.isError && <p role="alert" className="mt-3 text-sm text-flagged">{errorText(directoryQuery.error)}</p>}
 
         {selectedUserId && <>
-          <form onSubmit={(event) => { event.preventDefault(); addAssignment.mutate(); }} className="mt-5 grid gap-3 border-y border-rule py-4 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] xl:items-end">
+          <form onSubmit={(event) => { event.preventDefault(); addAssignment.mutate(); }} className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] xl:items-end">
             <label className="block text-sm font-semibold">{t('role')}
               <select required value={assignmentRoleId} onChange={(event) => setAssignmentRoleId(event.target.value)} className="form-control mt-2 w-full">
                 <option value="">{t('chooseRole')}</option>

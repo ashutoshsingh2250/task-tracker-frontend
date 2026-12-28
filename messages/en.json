@@ -1,5 +1,6 @@
 {
   "Controls": {
+    "retry": "Retry",
     "clearSearch": "Clear search",
     "required": "Complete this field.",
     "invalid": "Check the value and try again.",

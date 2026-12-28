@@ -441,6 +441,12 @@ input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
   width: 1.125rem;
   height: 1.125rem;
 }
+input:is([type="checkbox"], [type="radio"], [type="file"]):enabled { cursor: pointer; }
+input[type="file"]:not(.sr-only) { max-inline-size: min(100%, var(--field-id)); min-inline-size: 0; font: var(--detail-type); }
+input[type="file"]::file-selector-button { font: var(--control-type); }
+label:has(> input[type="file"].sr-only:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+label:has(> input[type="file"]:disabled) { cursor: not-allowed; opacity: .6; }
+:is(input[type="date"], input[type="time"], input[type="datetime-local"]):enabled::-webkit-calendar-picker-indicator { cursor: pointer; }
 :where(input, select, textarea, button, summary, a[href]) { scroll-margin-block: 1rem; }
 [role="alert"] { font: var(--detail-type); }
 :where([role="alert"], [role="status"]) { overflow-wrap: anywhere; }

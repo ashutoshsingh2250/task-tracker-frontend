@@ -85,9 +85,18 @@ describe('shared controls', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     render(<DropdownMenu label="Actions" items={[{ id: 'edit', label: 'Edit', onSelect }, { id: 'close', label: 'Close', onSelect: vi.fn() }]} />);
-    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    await user.click(trigger);
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Close' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowDown}');
     await user.keyboard('{Enter}');
     expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveFocus();
 
     const onClose = vi.fn();
     render(<CommandPalette label="Destinations" items={[{ id: 'today', label: 'Today' }, { id: 'tasks', label: 'Tasks' }]} onClose={onClose} />);
@@ -103,6 +112,11 @@ describe('shared controls', () => {
     const onLoadMore = vi.fn();
     const { rerender } = render(<Pagination hasMore loading={false} label="More balances" onLoadMore={onLoadMore} />);
     await user.click(screen.getByRole('button', { name: 'More balances' }));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    rerender(<Pagination hasMore loading label="More balances" onLoadMore={onLoadMore} />);
+    const busy = screen.getByRole('button', { name: 'More balances' });
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    await user.click(busy);
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     rerender(<Pagination hasMore={false} label="More balances" onLoadMore={onLoadMore} />);
     expect(screen.queryByRole('button', { name: 'More balances' })).not.toBeInTheDocument();

@@ -24,8 +24,19 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
   await page.getByLabel('CSV file').setInputFiles({ name: 'people-invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('email,name\\nbad,New Person') });
+  const file = page.getByLabel('CSV file');
+  await file.focus();
+  await expect(file).toBeFocused();
+  expect(await file.evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(448);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await file.locator('..').screenshot({ path: test.info().outputPath('csv.png'), scale: 'css' });
   const validateButton = page.getByRole('button', { name: 'Validate CSV' });
   await validateButton.scrollIntoViewIfNeeded();
+  const fileBox = await file.boundingBox();
+  const templateBox = await page.getByRole('button', { name: 'Download CSV template' }).boundingBox();
+  if (page.viewportSize()!.width >= 640) {
+    expect(Math.abs(templateBox!.x - fileBox!.x - fileBox!.width - 12)).toBeLessThanOrEqual(1);
+  }
   await validateButton.click();
   await expect(page.getByText('Email is invalid')).toBeVisible();
   await expect(page.getByText('Fix the listed rows and validate the file again before applying. No invitations were sent.')).toBeVisible();
