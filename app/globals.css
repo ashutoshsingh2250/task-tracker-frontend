@@ -457,7 +457,7 @@ input:is([type="checkbox"], [type="radio"]):not(.sr-only) {
 .form-control[type="number"] { --field-width: var(--field-number); }
 .form-control:is([name="latitude"], [name="longitude"], [name="lat"], [name="lng"]) { --field-width: var(--field-timestamp); }
 select.form-control { --field-width: var(--field-choice); }
-select.form-control[name="timezone"] { --field-width: var(--field-name); }
+select.form-control:is([name="timezone"], [data-width="name"]) { --field-width: var(--field-name); }
 textarea.form-control { --field-width: var(--field-note); resize: vertical; }
 :is(.work-composer, .record-fields) input[maxlength="200"] { --field-width: var(--field-title); }
 label.block > .form-control, label:has(> .form-control) > .form-control.mt-2 { display: block; }
@@ -760,7 +760,7 @@ button.agenda-date:is(:hover, [aria-pressed="true"]) { background: var(--ink); c
 .work-dialog .work-composer { gap: 6px; }
 .work-dialog .work-composer > .task-actions { margin-top: 12px; }
 .work-dialog .work-composer .grid { grid-template-columns: minmax(0,1fr); }
-.work-dialog .form-control { min-width: 0; max-width: 100%; }
+.work-dialog :is(label, .form-control) { min-inline-size: 0; }
 .work-dialog .record-discussion h2 { font-size: 18px; }
 .work-dialog .record-discussion section { padding-block: 12px; }
 .work-dialog .record-fields > section > h2 { font-size: 18px; }

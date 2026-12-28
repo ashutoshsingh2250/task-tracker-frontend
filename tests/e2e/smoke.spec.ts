@@ -42,14 +42,56 @@ test("tenant login rejects external return destinations after sign-in", async ({
   await expect(page).toHaveURL(new URL('/today', baseURL!).toString());
 });
 
-test("roles admin loads system roles as read-only", async ({ page }) => {
+async function openRoles(page: import('@playwright/test').Page, person = '') {
   await page.route("**/api/v1/auth/session", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", sessionId: "session-1" }) }));
   await page.route("**/api/v1/auth/me", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ userId: "user-1", tenantId: "tenant-1", name: "Staff", email: "staff@example.test", mfaEnabled: true, permissions: ["roles:manage"], grants: [] }) }));
   await page.route("**/api/v1/admin/roles", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: "admin", name: "Tenant Admin", description: "Full access", isSystem: true, systemKey: "TENANT_ADMIN", permissions: ["roles:manage"] }]) }));
   await page.route("**/api/v1/admin/permissions", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ permissions: ["roles:manage"] }) }));
-  await page.route("**/api/v1/users/directory**", async (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], nextCursor: null }) }));
+  await page.route('**/api/v1/users/directory**', route => route.fulfill({ json: {
+    items: person ? [{ id: 'person', name: person }] : [], nextCursor: null,
+  } }));
+  await page.route('**/api/v1/admin/users/person/role-assignments', route => route.fulfill({ json: [] }));
   await page.context().addCookies([{ name: "tt_session", value: "session", url: "http://localhost:3000" }]);
   await page.goto("/admin/roles");
+}
+
+for (const locale of ['en', 'hi']) {
+  test(`assignment search fits and clears in ${locale}`, async ({ page, baseURL }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.setViewportSize({ width: mobile ? 360 : 1440, height: 800 });
+    await page.context().addCookies([{ name: 'task-tracker-locale', value: locale, url: baseURL! }]);
+    if (locale === 'hi') await page.addInitScript(() => localStorage.setItem('task-tracker-theme', 'dark'));
+    const person = 'Asha ' + 'अग्रवाल'.repeat(14);
+    await openRoles(page, person);
+    const input = page.getByRole('searchbox');
+    const filtered = page.waitForRequest(request => new URL(request.url()).searchParams.get('q') === 'Asha');
+    await input.fill('Asha');
+    await filtered;
+    await page.evaluate(() => document.fonts.ready);
+    const section = page.locator('section[aria-labelledby="assignments-title"]');
+    await section.screenshot({ path: testInfo.outputPath('assignment.png') });
+    expect(await input.evaluate(el => el.clientWidth)).toBeLessThanOrEqual(384);
+    await expect(input).toHaveAccessibleName(locale === 'en' ? 'Find a person' : 'व्यक्ति खोजें');
+    if (!mobile) {
+      await page.locator('aside button[aria-expanded][title]').first().click();
+      await expect(input).toHaveCSS('width', '384px');
+    }
+    await section.getByRole('combobox').selectOption('person');
+    const name = section.getByRole('heading', { name: person });
+    await expect(name).toBeVisible();
+    expect(await section.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await input.press('Tab');
+    await expect(section.getByRole('button', { name: locale === 'en' ? 'Clear search' : 'खोज साफ़ करें' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(input).toHaveValue('');
+    await expect(name).toHaveCount(0);
+    await expect(input).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+}
+
+test("roles admin loads system roles as read-only", async ({ page }) => {
+  await openRoles(page);
   await expect(page.getByRole("heading", { name: "Roles and permissions" })).toBeVisible();
   const intro = page.getByText("Define the permissions a role carries, then assign it to a person at the scope where that access applies.");
   const createRole = page.getByRole("button", { name: "Create a role" });

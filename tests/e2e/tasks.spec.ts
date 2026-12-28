@@ -366,6 +366,11 @@ test('task popups keep the source list, search and keyboard focus in place', asy
   await expect(popup.getByRole('heading', { name: task.title })).toBeVisible();
   await expect(popup.locator('p').filter({ hasText: task.description })).toBeVisible();
   await expect(page).toHaveURL(/\/tasks$/);
+  await popup.locator('.popup-editor > summary').click();
+  const due = popup.locator('input[type="datetime-local"]').first();
+  await expect(due).toBeVisible();
+  expect(await due.evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(320);
+  expect(await popup.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
   await expect(item).toBeFocused();
   const create = page.getByRole('link', { name: 'Create task' });

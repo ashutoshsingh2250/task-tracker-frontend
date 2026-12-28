@@ -10,6 +10,7 @@ import { useAuthMe } from '../use-auth-me';
 import type { CreateRoleDto, RoleResponse, RoleScope } from '../../lib/api/generated/types.gen';
 import type { Permission } from '../../features/admin/api/roles';
 import { ApiError } from '../../lib/api/http';
+import { SearchField } from '../search-field';
 import { Button } from '../button';
 import {
   createAssignment,
@@ -81,6 +82,7 @@ export function RolesAdminScreen() {
 
   const roles = rolesQuery.data ?? [];
   const selectablePeople = directoryQuery.data?.items ?? [];
+  const selectedName = selectablePeople.find((person) => person.id === selectedUserId)?.name;
   const selectedRole = roles.find((role) => role.id === selectedRoleId) ?? null;
   const isCreating = editing && selectedRoleId === null;
   const targets = useMemo((): Target[] => {
@@ -207,10 +209,10 @@ export function RolesAdminScreen() {
             <form onSubmit={(event) => { event.preventDefault(); saveRole.mutate(); }} className="mt-4 space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-semibold">{t('roleName')}
-                  <input required maxLength={100} value={roleName} onChange={(event) => setRoleName(event.target.value)} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal" />
+                  <input required maxLength={100} value={roleName} onChange={(event) => setRoleName(event.target.value)} className="form-control mt-2 w-full" />
                 </label>
                 <label className="block text-sm font-semibold">{t('roleDescription')}
-                  <input maxLength={500} value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal" />
+                  <input maxLength={500} value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} className="form-control mt-2 w-full" />
                 </label>
               </div>
               <fieldset>
@@ -247,12 +249,13 @@ export function RolesAdminScreen() {
         <p className="mt-2 max-w-[70ch] text-sm leading-6 text-ink-muted">{t('assignmentHint')}</p>
         {!profile.isPending && !canManage && <Feedback className="mt-4">{t('restricted')}</Feedback>}
         {canManage && <>
-        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(14rem,1fr)_minmax(12rem,1fr)]">
-          <label className="block text-sm font-semibold">{t('findPerson')}
-            <input type="search" value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelectedUserId(''); }} placeholder={t('searchPeople')} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal" />
-          </label>
-          <label className="block text-sm font-semibold">{t('person')}
-            <select value={selectedUserId} onChange={(event) => { setSelectedUserId(event.target.value); setNotice(''); }} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal">
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[repeat(2,minmax(0,var(--field-name)))]">
+          <SearchField label={t('findPerson')} placeholder={t('searchPeople')} value={userSearch} onChange={(value) => {
+            setUserSearch(value);
+            setSelectedUserId('');
+          }} />
+          <label className="block min-w-0 text-sm font-semibold">{t('person')}
+            <select value={selectedUserId} onChange={(event) => { setSelectedUserId(event.target.value); setNotice(''); }} className="form-control mt-2 w-full" data-width="name">
               <option value="">{t('choosePerson')}</option>
               {(selectablePeople).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
             </select>
@@ -263,18 +266,18 @@ export function RolesAdminScreen() {
         {selectedUserId && <>
           <form onSubmit={(event) => { event.preventDefault(); addAssignment.mutate(); }} className="mt-5 grid gap-3 border-y border-rule py-4 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_auto] xl:items-end">
             <label className="block text-sm font-semibold">{t('role')}
-              <select required value={assignmentRoleId} onChange={(event) => setAssignmentRoleId(event.target.value)} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal">
+              <select required value={assignmentRoleId} onChange={(event) => setAssignmentRoleId(event.target.value)} className="form-control mt-2 w-full">
                 <option value="">{t('chooseRole')}</option>
                 {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
               </select>
             </label>
             <label className="block text-sm font-semibold">{t('scope')}
-              <select value={assignmentScope} onChange={(event) => { setAssignmentScope(event.target.value as RoleScope); setAssignmentScopeId(''); }} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal">
+              <select value={assignmentScope} onChange={(event) => { setAssignmentScope(event.target.value as RoleScope); setAssignmentScopeId(''); }} className="form-control mt-2 w-full">
                 {ROLE_SCOPES.map((scope) => <option key={scope} value={scope}>{t(`scope_${scope}` as 'scope_TENANT')}</option>)}
               </select>
             </label>
             {needsOrgTarget && <label className="block text-sm font-semibold">{t('scopeTarget')}
-              <select required value={assignmentScopeId} onChange={(event) => setAssignmentScopeId(event.target.value)} disabled={targetsQuery.isLoading || targetsQuery.isError || targets.length === 0} className="mt-2 h-11 w-full border border-rule bg-surface px-3 font-normal disabled:opacity-60">
+              <select required value={assignmentScopeId} onChange={(event) => setAssignmentScopeId(event.target.value)} disabled={targetsQuery.isLoading || targetsQuery.isError || targets.length === 0} className="form-control mt-2 w-full disabled:opacity-60">
                 <option value="">{targetsQuery.isLoading ? t('loadingTargets') : t('chooseTarget')}</option>
                 {targets.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
               </select>
@@ -285,7 +288,7 @@ export function RolesAdminScreen() {
           {targetsQuery.isError && needsOrgTarget && <p role="alert" className="mt-3 text-sm text-flagged">{t('targetsUnavailable')}</p>}
           {addAssignment.isError && <p role="alert" className="mt-3 text-sm text-flagged">{errorText(addAssignment.error)}</p>}
 
-          <h3 className="mt-5 text-sm font-semibold">{t('currentAssignments')}</h3>
+          <h3 className="mt-5 text-sm font-semibold">{t('currentAssignments')}<span className="block [overflow-wrap:anywhere]">{selectedName}</span></h3>
           {assignmentsQuery.isLoading ? <p className="mt-2 text-sm text-ink-muted">{t('loading')}</p> : assignmentsQuery.isError ? <p role="alert" className="mt-2 text-sm text-flagged">{errorText(assignmentsQuery.error)}</p> : assignmentsQuery.data?.length ? (
             <ul className="mt-2 ruled-list">
               {assignmentsQuery.data.map((assignment) => <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
