@@ -79,6 +79,16 @@ test('workspace settings save grouped fields and explain a locked timezone', asy
   });
   await page.goto('/admin/settings');
   await expect(page.getByRole('group', { name: 'Branding' })).toBeVisible();
+  for (const key of ['idleMinutes', 'absoluteHours', 'maxConcurrent']) {
+    const field = page.locator('input[name=' + key + ']');
+    const original = await field.inputValue();
+    await field.clear();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleDescription('Complete this field.');
+    expect(saved).toBeUndefined();
+    await field.fill(original);
+  }
   await expect(page.getByText('12–128 characters, and not your email. This rule is set by the workspace and is not edited here.')).toBeVisible();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => saved?.accent).toBe('signal');
@@ -125,4 +135,19 @@ test('logo rejects empty and oversized files and allows same-file retry after fa
   await expect(page.locator('#logo-error')).toHaveCount(0);
   await expect(button).toBeEnabled();
   expect(sizes).toEqual([2097152, 2097152]);
+});
+
+test('policy distinguishes a blank close buffer from an explicit zero', async ({ page }) => {
+  await mockAdminApi(page);
+  await page.goto('/admin/settings');
+  await page.getByRole('button', { name: 'Attendance policy' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  const field = page.locator('input[name=dayCloseBufferMinutes]');
+  await field.clear();
+  await page.locator('form:has(#policy-form-title) button[type=submit]').click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription('Complete this field.');
+  await field.fill('0');
+  await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(field).toHaveValue('0');
 });

@@ -36,6 +36,15 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
   const unpaid = page.locator('input[name="breakMinutes"]');
   await page.getByLabel('Start time').fill('23:30');
   await page.getByLabel('End time').fill('00:30');
+  for (const key of ['breakMinutes', 'graceMinutes', 'overtimeThresholdMinutes']) {
+    const field = page.locator('input[name=' + key + ']');
+    await field.clear();
+    await save.click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAccessibleDescription('Complete this field.');
+    await field.fill('0');
+  }
+  expect(attempts).toBe(0);
   await unpaid.fill('60');
   await save.click();
   await expect(unpaid).toBeFocused();
