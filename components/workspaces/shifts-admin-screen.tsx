@@ -3,7 +3,7 @@
 import { ValidatedInput } from '../validated-input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { editShift, createShift, createShiftAssignments, deactivateShift, listShifts, shiftKeys } from '../../features/attendance/team-api';
 import { listUsers, userKeys } from '../../features/users/api/users';
 import type { CreateShiftDto, ShiftResponse } from '../../lib/api/generated/types.gen';
@@ -34,7 +34,9 @@ export function ShiftsAdminScreen() {
   const [flex, setFlex] = useState(false);
   const [bounded, setBounded] = useState(false);
   const [paid, setPaid] = useState(false);
+  const [problem, setProblem] = useState<{ field: string; message: string }>();
   function selectEdit(shift?: ShiftResponse) {
+    setProblem(undefined);
     setEditing(shift);
     setFlex(shift?.flexWindowMinutes != null);
     setBounded(Boolean(shift?.flexWindowMinutes));
@@ -61,7 +63,8 @@ export function ShiftsAdminScreen() {
     client.invalidateQueries({ queryKey: userKeys.all }),
     client.invalidateQueries({ queryKey: ['admin', 'settings'] }),
   ]);
-  const create = useMutation({ mutationFn: (body: CreateShiftDto) => editing ? editShift(editing.id, body) : createShift(body), onSuccess: async () => { setNotice(t(editing ? 'updated' : 'created')); if (editing) selectEdit(); setError(''); await refresh(); }, onError: mutationError });
+  const savingShift = useRef(false);
+  const create = useMutation({ onSettled: () => { savingShift.current = false; }, mutationFn: (body: CreateShiftDto) => editing ? editShift(editing.id, body) : createShift(body), onSuccess: async () => { setNotice(t(editing ? 'updated' : 'created')); if (editing) selectEdit(); setError(''); await refresh(); }, onError: mutationError });
   const assign = useMutation({ mutationFn: createShiftAssignments, onSuccess: async (result) => { setNotice(t('assigned', { count: result.createdCount })); setError(''); setSelectedUsers([]); await refresh(); }, onError: mutationError });
   const remove = useMutation({ mutationFn: deactivateShift, onSuccess: async () => { setNotice(t('deactivated')); setError(''); await refresh(); }, onError: mutationError });
 
@@ -70,20 +73,37 @@ export function ShiftsAdminScreen() {
 
   function submitShift(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    if (savingShift.current) return;
+    const form = event.currentTarget;
+    function reject(field: string, message: string) {
+      setProblem({ field, message });
+      const input = form.elements.namedItem(field);
+      if (input instanceof HTMLInputElement) {
+        input.focus({ preventScroll: true });
+        requestAnimationFrame(() => input.scrollIntoView({ block: 'center' }));
+      }
+    }
+    const data = new FormData(form);
     const workingDays = days.filter((day) => data.get(`day-${day}`) === 'on');
     if (!workingDays.length) { setError(t('chooseDay')); return; }
     const start = flex && !bounded ? 0 : clockMinutes(String(data.get('startTime')));
     const windowMinutes = bounded ? clockMinutes(String(data.get('latest'))) - start : 0;
     const unpaid = flex && paid ? 0 : Number(data.get('breakMinutes'));
     const span = Number(data.get('hours')) * 60 + Number(data.get('minutes')) + unpaid;
-    if (flex && (span <= unpaid || span > 960 || (bounded && windowMinutes <= 0))) { setError(t('invalidFlex')); return; }
+    if (flex && (span <= unpaid || span > 960)) return reject('hours', t('invalidFlex'));
+    if (flex && bounded && windowMinutes <= 0) return reject('latest', t('laterStart'));
+    if (!flex) {
+      const end = clockMinutes(String(data.get('endTime')));
+      const duration = end > start ? end - start : 1440 + end - start;
+      if (unpaid >= duration) return reject('breakMinutes', t('shorterBreak'));
+    }
     const body: CreateShiftDto = {
       name: String(data.get('name')).trim(), startTime: clockText(start), endTime: flex ? clockText(start + span) : String(data.get('endTime')),
       flexWindowMinutes: flex ? windowMinutes : null, halfDayPercent: Number(data.get('halfDayPercent')),
       breakMinutes: unpaid, graceMinutes: Number(data.get('graceMinutes')), workingDays,
       overtimeThresholdMinutes: Number(data.get('overtimeThresholdMinutes')),
     };
+    savingShift.current = true;
     setError(''); setNotice(''); create.mutate(body);
   }
 
@@ -96,20 +116,20 @@ export function ShiftsAdminScreen() {
     {notice && <Feedback className="mt-4">{notice}</Feedback>}
     <section className="mt-6" aria-labelledby="shift-create-title">
       <h2 id="shift-create-title" className="mb-4 section-title">{t(editing ? 'edit' : 'create')}</h2>
-      <form key={editing?.id ?? 'new'} className="field-grid shift-fields" onSubmit={submitShift}>
+      <form key={editing?.id ?? 'new'} className="field-grid shift-fields" onSubmit={submitShift} onChange={() => setProblem(undefined)}>
         <label className="grid gap-1 text-secondary font-semibold col-span-full">{t('name')}<ValidatedInput required name="name" defaultValue={editing?.name} maxLength={100} className="form-control" /></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={flex} onChange={(e) => setFlex(e.target.checked)} />{t('flex')}</label>
         {flex && <>
-          <label className="grid gap-1">{t('hours')}<ValidatedInput className="form-control" name="hours" type="number" min={0} max={16} required defaultValue={editing ? Math.floor((editing.durationMinutes - editing.breakMinutes) / 60) : 8} /></label>
+          <label className="grid gap-1">{t('hours')}<ValidatedInput className="form-control" name="hours" relatedError={problem?.field === 'hours' ? problem.message : undefined} type="number" min={0} max={16} required defaultValue={editing ? Math.floor((editing.durationMinutes - editing.breakMinutes) / 60) : 8} /></label>
           <label className="grid gap-1">{t('minutes')}<ValidatedInput className="form-control" name="minutes" type="number" min={0} max={59} required defaultValue={editing ? (editing.durationMinutes - editing.breakMinutes) % 60 : 0} /></label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={bounded} onChange={(e) => setBounded(e.target.checked)} />{t('window')}</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />{t('paid')}</label>
         </>}
         {(!flex || bounded) && <label className="grid gap-1">{t(flex ? 'earliest' : 'start')}<ValidatedInput required name="startTime" type="time" defaultValue={editing?.startTime} className="form-control" /></label>}
         {!flex && <label className="grid gap-1">{t('end')}<ValidatedInput required name="endTime" type="time" defaultValue={editing?.endTime} className="form-control" /></label>}
-        {flex && bounded && <label className="grid gap-1">{t('latest')}<ValidatedInput required name="latest" type="time" className="form-control" defaultValue={editing?.flexWindowMinutes ? clockText(clockMinutes(editing.startTime) + editing.flexWindowMinutes) : undefined} /></label>}
+        {flex && bounded && <label className="grid gap-1">{t('latest')}<ValidatedInput required name="latest" relatedError={problem?.field === 'latest' ? problem.message : undefined} type="time" className="form-control" defaultValue={editing?.flexWindowMinutes ? clockText(clockMinutes(editing.startTime) + editing.flexWindowMinutes) : undefined} /></label>}
         <label className="grid gap-1">{t('halfDay')}<ValidatedInput name="halfDayPercent" required type="number" min={0} max={100} defaultValue={editing?.halfDayPercent ?? 50} className="form-control" /></label>
-        <label className="grid gap-1 text-secondary font-semibold">{t('break')}<ValidatedInput name="breakMinutes" disabled={flex && paid} type="number" min={0} max={959} defaultValue={editing?.breakMinutes ?? 0} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('break')}<ValidatedInput name="breakMinutes" relatedError={problem?.field === 'breakMinutes' ? problem.message : undefined} disabled={flex && paid} type="number" min={0} max={959} defaultValue={editing?.breakMinutes ?? 0} className="form-control" /></label>
         <label className="grid gap-1 text-secondary font-semibold">{t('grace')}<ValidatedInput name="graceMinutes" disabled={flex && !bounded} type="number" min={0} max={120} defaultValue={editing?.graceMinutes ?? 0} className="form-control" /></label>
         <label className="grid gap-1 text-secondary font-semibold ">{t('overtime')}<ValidatedInput name="overtimeThresholdMinutes" type="number" min={0} max={480} defaultValue={editing?.overtimeThresholdMinutes ?? 0} className="form-control" /></label>
         <fieldset className="col-span-full"><legend className="mb-2 text-secondary font-semibold">{t('workingDays')}</legend><div className="flex flex-wrap gap-x-4 gap-y-2">{days.map((day) => <label key={day} className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name={`day-${day}`} defaultChecked={editing ? editing.workingDays.includes(day) : day !== 'SAT' && day !== 'SUN'} />{t(day)}</label>)}</div></fieldset>

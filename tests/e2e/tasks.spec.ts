@@ -199,8 +199,14 @@ test('task detail submits priority, schedule, assignment and recurrence edits', 
   await page.getByLabel('Assignee').fill('Sam');
   await page.getByRole('button', { name: 'Sam Person' }).click();
   await page.getByLabel('Start date and time').fill('2026-12-15T09:30');
-  await page.getByLabel('Due date').fill('2026-12-16T17:00');
   await page.getByLabel('Recurrence rule').fill('FREQ=DAILY;INTERVAL=2');
+  const due = page.getByLabel('Due date');
+  await due.fill('2026-12-15T09:29');
+  await page.getByRole('button', { name: 'Save recurrence' }).click();
+  await expect(due).toBeFocused();
+  await expect(due).toHaveAccessibleDescription(/on or after the start/);
+  await due.fill('2026-12-16T17:00');
+  await expect(due).not.toHaveAttribute('aria-invalid', 'true');
   let updateBody: unknown;
   await page.route('**/api/v1/tasks/task-1', async (route) => {
     if (route.request().method() === 'PATCH') {

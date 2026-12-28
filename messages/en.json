@@ -1,5 +1,6 @@
 {
   "Controls": {
+    "phoneFormat": "Enter a country code and number, for example +919876543210.",
     "retry": "Retry",
     "clearSearch": "Clear search",
     "required": "Complete this field.",
@@ -428,6 +429,7 @@
     "recurringTask": "Recurring task",
     "recurrenceRule": "Recurrence rule",
     "recurrenceHelp": "Use a supported RRULE, such as FREQ=DAILY;INTERVAL=2 or FREQ=WEEKLY;BYDAY=MO,WE,FR. The server validates supported rules.",
+    "dueBeforeStart": "Choose a due date and time on or after the start.",
     "recurrenceFormatError": "Enter one RRULE beginning with FREQ=DAILY, FREQ=WEEKLY, or FREQ=MONTHLY. The server validates supported options.",
     "saveRecurrence": "Save recurrence",
     "more": "Load more tasks",
@@ -620,6 +622,7 @@
     "importHint": "Download the template, choose a CSV, then validate every row before applying the import.",
     "downloadTemplate": "Download CSV template",
     "csvFile": "CSV file",
+    "csvTooLarge": "Choose a CSV file no larger than 2 MB.",
     "chooseFile": "Choose a CSV file.",
     "dryRun": "Validate CSV",
     "checkingFile": "Checking file…",
@@ -1273,6 +1276,8 @@
     "paid": "Include scheduled break in target (no automatic deduction)",
     "halfDay": "Mark half day below (%)",
     "target": "Flexible · {minutes} min required",
+    "shorterBreak": "Enter a break shorter than the shift.",
+    "laterStart": "Choose a latest start after the preferred start on the same day.",
     "invalidFlex": "Choose a positive target within 16 hours including the break. Latest start must follow preferred start.",
     "edit": "Edit shift",
     "updated": "Shift updated.",

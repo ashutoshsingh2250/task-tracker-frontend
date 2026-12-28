@@ -3,17 +3,18 @@
 import { useId, useState, type InputHTMLAttributes } from 'react';
 import { useTranslations } from 'next-intl';
 
-export function ValidatedInput({ onChange, disabled, pattern, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function ValidatedInput({ onChange, disabled, pattern, relatedError, ...props }: InputHTMLAttributes<HTMLInputElement> & { relatedError?: string }) {
   const t = useTranslations('Controls');
   const id = useId();
   const [error, setError] = useState('');
-  const invalid = !disabled && Boolean(error);
+  const invalid = !disabled && Boolean(error || relatedError);
 
   function message(input: HTMLInputElement) {
     const state = input.validity;
     if (state.valid) return '';
     if (state.badInput) return t('invalid');
     if (state.valueMissing || !input.value.trim()) return t('required');
+    if (state.patternMismatch && input.type === 'tel') return t('phoneFormat');
     if (state.customError) return input.validationMessage;
     if (state.rangeUnderflow) return t(input.type === 'date' ? 'dateMin' : 'min', { min: input.min });
     if (state.rangeOverflow) return t(input.type === 'date' ? 'dateMax' : 'max', { max: input.max });
@@ -23,8 +24,8 @@ export function ValidatedInput({ onChange, disabled, pattern, ...props }: InputH
   }
 
   return <>
-    <input {...props} disabled={disabled} pattern={pattern ?? (props.required && !props.type ? '.*\\S.*' : undefined)}
-      aria-invalid={invalid || undefined} aria-describedby={invalid ? id : props['aria-describedby']}
+    <input {...props} disabled={disabled} pattern={pattern ?? (props.required && (!props.type || props.type === 'text' || props.type === 'search') ? '.*\\S.*' : undefined)}
+      aria-invalid={invalid || undefined} aria-describedby={[props['aria-describedby'], invalid && id].filter(Boolean).join(' ') || undefined}
       onChange={(event) => {
         onChange?.(event);
         if (invalid) setError(message(event.currentTarget));
@@ -43,7 +44,7 @@ export function ValidatedInput({ onChange, disabled, pattern, ...props }: InputH
         input.focus({ preventScroll: true });
         requestAnimationFrame(() => input.scrollIntoView?.({ block: 'center' }));
       }} />
-    {invalid && <span id={id} role="alert" className="field-error">{error}</span>}
+    {invalid && <span id={id} role="alert" className="field-error">{error || relatedError}</span>}
   </>;
 }
 

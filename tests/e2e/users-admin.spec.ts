@@ -23,6 +23,10 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
   await page.route('**/api/v1/users/import/dry-run', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ planId: null, planExpiresAt: null, fileSha256: 'abc', rowCount: 1, errors: [{ row: 2, column: 'email', message: 'Email is invalid' }], plan: [] }) }));
   await page.context().addCookies([{ name: 'tt_session', value: 'session', url: 'http://localhost:3000' }]);
   await page.goto('/admin/users');
+  const upload = page.getByLabel('CSV file');
+  await upload.setInputFiles({ name: 'large.csv', mimeType: 'text/csv', buffer: Buffer.alloc(2 * 1024 * 1024 + 1) });
+  await expect(upload).toHaveAccessibleDescription(/2 MB/);
+  await expect(page.getByRole('button', { name: 'Validate CSV' })).toBeDisabled();
   await page.getByLabel('CSV file').setInputFiles({ name: 'people-invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('email,name\\nbad,New Person') });
   const file = page.getByLabel('CSV file');
   await file.focus();

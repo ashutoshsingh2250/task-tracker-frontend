@@ -11,7 +11,10 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
     grants: [{ roleId: 'tenant-admin', roleName: 'Tenant Admin', systemKey: 'TENANT_ADMIN', scope: 'TENANT', scopeId: null, permissions: ['attendance:configure', 'attendance:read', 'org:read', 'users:read'] }],
   } }));
   await page.route('**/api/v1/shifts?**', (route) => route.fulfill({ json: { items: shift ? [shift] : [], nextCursor: null } }));
+  let attempts = 0;
   await page.route('**/api/v1/shifts', async (route) => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 503, json: {} });
     const body = route.request().postDataJSON();
     expect(body).toMatchObject({ name: 'Day shift', startTime: '09:00', endTime: '17:00', workingDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'] });
     expect(body.workingDays).toEqual(['MON', 'TUE', 'WED', 'THU', 'FRI']);
@@ -29,10 +32,31 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
 
   await page.goto('/admin/shifts');
   await page.getByLabel('Shift name').fill('Day shift');
+  const save = page.getByRole('button', { name: 'Save shift' });
+  const unpaid = page.locator('input[name="breakMinutes"]');
+  await page.getByLabel('Start time').fill('23:30');
+  await page.getByLabel('End time').fill('00:30');
+  await unpaid.fill('60');
+  await save.click();
+  await expect(unpaid).toBeFocused();
+  await expect(unpaid).toHaveAccessibleDescription('Enter a break shorter than the shift.');
+  await unpaid.locator('..').screenshot({ path: test.info().outputPath('break.png'), scale: 'css' });
+  await unpaid.fill('0');
+  await expect(unpaid).not.toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Start time').fill('09:00');
   await page.getByLabel('End time').fill('17:00');
+  await save.evaluate(button => {
+    const form = button.closest('form')!;
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Shift name')).toHaveValue('Day shift');
+  await expect(save).toBeEnabled();
+  expect(attempts).toBe(1);
   await page.getByRole('button', { name: 'Save shift' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Shift created.' })).toBeVisible();
+  expect(attempts).toBe(2);
   await page.getByRole('combobox', { name: 'Shift' }).selectOption('shift-1');
   await page.getByRole('checkbox', { name: 'Ravi (E-1), Invitation pending' }).check();
   await page.getByRole('button', { name: 'Assign 1 person' }).click();
@@ -43,7 +67,13 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
   await page.getByLabel('Required hours').fill('9');
   await page.getByLabel('Use a check-in window').check();
   await page.getByLabel('Preferred start').fill('07:00');
-  await page.getByLabel('Latest start').fill('11:00');
+  const latest = page.getByLabel('Latest start');
+  await latest.fill('07:00');
+  await save.click();
+  await expect(latest).toBeFocused();
+  await expect(latest).toHaveAccessibleDescription(/after the preferred start/);
+  await latest.locator('..').screenshot({ path: test.info().outputPath('window.png'), scale: 'css' });
+  await latest.fill('11:00');
   await page.route('**/api/v1/shifts/shift-1', async (route) => {
     const body = route.request().postDataJSON();
     expect(route.request().method()).toBe('PATCH');

@@ -50,6 +50,7 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
   const [assigneeSelected, setAssigneeSelected] = useState(false);
   const directoryQuery = useQuery({ queryKey: ['users', 'task-assignee', assigneeSearch], queryFn: () => apiRequest<{ items: Array<{ id: string; name: string }> }>(`/api/v1/users/directory?q=${encodeURIComponent(assigneeSearch.trim())}&limit=10`), enabled: assigneeSearch.trim().length > 0 && !assigneeSelected });
   const [startAt, setStartAt] = useState<string | null | undefined>(undefined);
+  const [checkSchedule, setCheckSchedule] = useState(false);
   const [dueAt, setDueAt] = useState<string | null | undefined>(undefined);
   const [recurrenceRule, setRecurrenceRule] = useState<string | null | undefined>(undefined);
   const [subtaskTitle, setSubtaskTitle] = useState('');
@@ -61,6 +62,9 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
     onError: (error) => setProblem(error instanceof ApiError && error.status === 409 ? t('subtaskLimit') : t('requestError')),
   });
   const task = taskQuery.data;
+  const start = startAt === undefined ? task?.startAt : startAt;
+  const due = dueAt === undefined ? task?.dueAt : dueAt;
+  const reversed = start && due && Date.parse(due) < Date.parse(start);
   const dirty = title !== null || description !== null || priority !== null || assigneeId !== undefined || startAt !== undefined || dueAt !== undefined || recurrenceRule !== undefined;
   const update = useMutation({
     networkMode: 'always',
@@ -97,7 +101,14 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
     {problem && <Feedback tone="error" className="mt-4">{problem}</Feedback>}
     {notice && <p role="status" className="mt-4 border-s-2 border-in-field px-4 py-3 text-sm">{notice}</p>}
     <div className="record-spread">
-      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setProblem(''); update.mutate(statusChoice ? { statusId: statusChoice } : {}); }} className="record-fields"
+      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault();
+        if (reversed) {
+          setCheckSchedule(true);
+          const field = event.currentTarget.querySelector<HTMLInputElement>('[name="dueAt"]');
+          field?.focus();
+          return;
+        }
+        setProblem(''); update.mutate(statusChoice ? { statusId: statusChoice } : {}); }} className="record-fields"
         data-modified={dirty || Boolean(statusChoice || subtaskTitle)} aria-busy={update.isPending || archive.isPending}>
         <p className="font-semibold">{task.dueAt ? t('dueDate') + ' ' + format.dateTime(new Date(task.dueAt), { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: timezone }) : t('noDueDate')}</p>
         {onArchived && task.description && <p className="whitespace-pre-wrap">{task.description}</p>}
@@ -119,7 +130,7 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
           <h2>{t('assignment')}</h2>
         <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch || (assigneeId === undefined && task.assigneeId ? task.assigneeId : '')} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(null); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>
         {assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
-        <label className="block text-sm font-semibold">{t('dueDate')}<ValidatedInput type="datetime-local" value={dueAt !== undefined ? dateTimeLocal(dueAt) : dateTimeLocal(task.dueAt)} onChange={(event) => setDueAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
+        <label className="block text-sm font-semibold">{t('dueDate')}<ValidatedInput name="dueAt" type="datetime-local" relatedError={checkSchedule && reversed ? t('dueBeforeStart') : undefined} value={dateTimeLocal(due ?? null)} onChange={(event) => setDueAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
         </section>
         <div className="border-y border-rule py-3">
           <div className="space-y-5 pt-3">

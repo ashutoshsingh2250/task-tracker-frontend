@@ -37,6 +37,7 @@ export function UsersAdminScreen() {
   const [deactivateTarget, setDeactivateTarget] = useState<UserResponse | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [fileError, setFileError] = useState('');
   const [importError, setImportError] = useState('');
   const [notice, setNotice] = useState('');
   const [blocker, setBlocker] = useState('');
@@ -200,7 +201,18 @@ export function UsersAdminScreen() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h2 id="import-title" className="section-title">{t('importTitle')}</h2><p className="mt-2 max-w-[70ch] text-sm text-ink-muted">{t('importHint')}</p></div>
       </div>
-      <div className="mt-5"><h3 className="text-sm font-semibold">{t('stepUpload')}</h3><div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"><label className="block min-w-0 max-w-[var(--field-id)] flex-1 text-sm font-semibold">{t('csvFile')}<input type="file" accept=".csv,text/csv" onChange={(event) => { setImportFile(event.target.files?.[0] ?? null); setImportResult(null); setImportError(''); }} className="mt-2 block h-11 w-full cursor-pointer border border-rule bg-paper text-sm font-normal text-ink file:me-3 file:h-full file:cursor-pointer file:border-0 file:border-e file:border-rule file:bg-surface file:px-4 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" /></label><Button onClick={async () => { try { download(await downloadUserImportTemplate(), 'users-import-template.csv'); } catch { setImportError(t('requestError')); } }}>{t('downloadTemplate')}</Button></div></div>
+      <div className="mt-5"><h3 className="text-sm font-semibold">{t('stepUpload')}</h3><div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"><label className="block min-w-0 max-w-[var(--field-id)] flex-1 text-sm font-semibold">{t('csvFile')}<input type="file" accept=".csv,text/csv" disabled={importMutation.isPending || applyMutation.isPending}
+        aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? 'csv-file-error' : undefined}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0] ?? null;
+          const oversized = file && file.size > 2 * 1024 * 1024;
+          setFileError(oversized ? t('csvTooLarge') : '');
+          setImportFile(oversized ? null : file);
+          setImportResult(null);
+          setImportError('');
+        }} className="mt-2 block h-11 w-full cursor-pointer border border-rule bg-paper text-sm font-normal text-ink file:me-3 file:h-full file:cursor-pointer file:border-0 file:border-e file:border-rule file:bg-surface file:px-4 file:font-semibold file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal" />
+        {fileError && <span role="alert" id="csv-file-error" className="field-error">{fileError}</span>}
+      </label><Button onClick={async () => { try { download(await downloadUserImportTemplate(), 'users-import-template.csv'); } catch { setImportError(t('requestError')); } }}>{t('downloadTemplate')}</Button></div></div>
       <div className="mt-5"><h3 className="text-sm font-semibold">{t('stepCheck')}</h3><Button className="mt-3" disabled={!importFile || importMutation.isPending || applyMutation.isPending} onClick={() => importMutation.mutate()}>{t(importMutation.isPending ? 'checkingFile' : 'dryRun')}</Button></div>
       <div className="mt-5"><h3 className="text-sm font-semibold">{t('stepReview')}</h3>
         {importError && <Feedback tone="error" className="mt-3">{importError}</Feedback>}
@@ -221,7 +233,7 @@ export function UsersAdminScreen() {
         <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('identity')}</legend><div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-semibold">{t('name')}<ValidatedInput name="name" required maxLength={200} defaultValue={selected?.name ?? ''} className="mt-1 form-control w-full font-normal" /></label>
           {fullProfile && <label className="text-sm font-semibold">{t('email')}<ValidatedInput name="email" type="email" required disabled={Boolean(selected)} defaultValue={selected?.email ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
-          {fullProfile && <label className="text-sm font-semibold">{t('phone')}<input name="phone" type="tel" defaultValue={selected?.phone ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
+          {fullProfile && <label className="text-sm font-semibold">{t('phone')}<ValidatedInput name="phone" type="tel" pattern="[+][1-9][0-9]{1,14}" defaultValue={selected?.phone ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
           {fullProfile && <label className="text-sm font-semibold">{t('locale')}<select name="locale" defaultValue={selected?.locale ?? 'en'} className="mt-1 form-control w-full font-normal"><option value="en">{nav('english')}</option><option value="hi">{nav('hindi')}</option></select></label>}
         </div></fieldset>
         <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('employment')}</legend><div className="mt-3 grid gap-4 sm:grid-cols-2">

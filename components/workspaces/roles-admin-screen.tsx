@@ -10,6 +10,7 @@ import { useAuthMe } from '../use-auth-me';
 import type { CreateRoleDto, RoleResponse, RoleScope } from '../../lib/api/generated/types.gen';
 import type { Permission } from '../../features/admin/api/roles';
 import { ApiError } from '../../lib/api/http';
+import { ValidatedInput } from '../validated-input';
 import { SearchField } from '../search-field';
 import { Button } from '../button';
 import {
@@ -215,7 +216,7 @@ export function RolesAdminScreen() {
             <form onSubmit={(event) => { event.preventDefault(); saveRole.mutate(); }} className="mt-4 space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-semibold">{t('roleName')}
-                  <input required maxLength={100} value={roleName} onChange={(event) => setRoleName(event.target.value)} className="form-control mt-2 w-full" />
+                  <ValidatedInput required maxLength={100} value={roleName} onChange={(event) => setRoleName(event.target.value)} className="form-control mt-2 w-full" />
                 </label>
                 <label className="block text-sm font-semibold">{t('roleDescription')}
                   <input maxLength={500} value={roleDescription} onChange={(event) => setRoleDescription(event.target.value)} className="form-control mt-2 w-full" />
@@ -235,7 +236,7 @@ export function RolesAdminScreen() {
               </fieldset>
               {saveRole.isError && <p role="alert" className="text-sm text-flagged">{errorText(saveRole.error)}</p>}
               <div className="flex flex-wrap gap-3">
-                <Button type="submit" variant="primary" disabled={saveRole.isPending || !roleName.trim()}>{saveRole.isPending ? t('saving') : t('saveRole')}</Button>
+                <Button type="submit" variant="primary" disabled={saveRole.isPending}>{saveRole.isPending ? t('saving') : t('saveRole')}</Button>
                 <Button type="button" onClick={() => { setEditing(false); if (isCreating) setSelectedRoleId(null); }}>{t('cancel')}</Button>
               </div>
             </form>

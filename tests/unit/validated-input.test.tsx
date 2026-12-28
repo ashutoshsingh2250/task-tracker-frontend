@@ -45,3 +45,30 @@ it('blocks invalid values and reveals the first error inside collapsed options',
   expect(submit).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('keeps hints linked and rejects blank text and malformed international numbers until corrected', async () => {
+  const user = userEvent.setup();
+  const submit = vi.fn();
+  render(<NextIntlClientProvider locale="en" messages={en}>
+    <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <span id="hint">Public name</span>
+      <ValidatedInput type="text" required aria-label="Name" aria-describedby="hint" />
+      <ValidatedInput type="tel" aria-label="Phone" pattern="[+][1-9][0-9]{1,14}" />
+      <button>Save</button>
+    </form>
+  </NextIntlClientProvider>);
+  const name = screen.getByLabelText('Name');
+  const phone = screen.getByLabelText('Phone');
+  await user.type(name, '   ');
+  await user.type(phone, '123');
+  await user.click(screen.getByText('Save'));
+  expect(name).toHaveAccessibleDescription('Public name ' + en.Controls.required);
+  expect(phone).toHaveAccessibleDescription(en.Controls.phoneFormat);
+  expect(submit).not.toHaveBeenCalled();
+  await user.type(name, 'Ravi');
+  await user.clear(phone);
+  await user.type(phone, '+919876543210');
+  await user.click(screen.getByText('Save'));
+  expect(name).toHaveAccessibleDescription('Public name');
+  expect(submit).toHaveBeenCalledOnce();
+});
