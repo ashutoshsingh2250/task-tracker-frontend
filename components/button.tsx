@@ -53,11 +53,8 @@ export function IconButton({ className = '', children, ...props }: ButtonHTMLAtt
     tooltip.style.top = (rect.top > tooltip.offsetHeight + 8 ? rect.top - tooltip.offsetHeight - 6 : rect.bottom + 6) + 'px';
     const hide = () => setVisible(false);
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        hide();
-      }
+      // Let the enclosing dialog handle the same Escape and restore focus.
+      if (event.key === 'Escape') hide();
     }
     window.addEventListener('keydown', escape, true);
     window.addEventListener('scroll', hide, true);
