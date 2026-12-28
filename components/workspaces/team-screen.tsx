@@ -1,6 +1,8 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useFormMutation } from '../../lib/use-form-mutation';
+
+import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { decideRegularization, getDayMap, getPunchSelfieUrl, regularizationKeys, reviewPunch, teamKeys, useAttendanceRegister, useFlaggedPunches, useLiveBoard, usePendingRegularizations } from '../../features/attendance/team-api';
@@ -84,7 +86,7 @@ export function TeamScreen() {
   const [selfieError, setSelfieError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
-  const review = useMutation({
+  const review = useFormMutation({
     mutationFn: ({ punchId, decision }: { punchId: string; decision: 'ACKNOWLEDGED' | 'REJECTED' }) =>
       reviewPunch(punchId, { decision, comment: comment[punchId]?.trim() ?? '' }),
     onSuccess: async (_, variables) => {
@@ -103,7 +105,7 @@ export function TeamScreen() {
       setFeedback('');
     },
   });
-  const decideCorrection = useMutation({
+  const decideCorrection = useFormMutation({
     mutationFn: ({ requestId, action }: { requestId: string; action: 'approve' | 'reject' }) => {
       const note = correctionComment[requestId]?.trim() ?? '';
       return decideRegularization(requestId, action, action === 'reject' || note ? { comment: note } : {});

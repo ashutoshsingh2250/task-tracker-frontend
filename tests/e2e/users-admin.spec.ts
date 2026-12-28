@@ -52,7 +52,14 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
 test('employee admin invites a person', async ({ page }) => {
   await page.route('**/api/v1/auth/session', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
   await page.route('**/api/v1/auth/me', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', email: 'admin@example.test', mfaEnabled: true, permissions: ['users:read', 'users:write'], grants: [] }) }));
+  let attempts = 0;
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/v1/users', async (route) => {
+    if (route.request().method() === 'POST' && ++attempts === 1) {
+      await waiting;
+      return route.fulfill({ status: 503, json: {} });
+    }
     if (route.request().method() === 'POST') return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ view: 'full', id: 'new-1', name: 'New Person', email: 'new@example.test', employeeCode: null, status: 'INVITED', site: null, team: null }) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
   });
@@ -64,8 +71,23 @@ test('employee admin invites a person', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Back to Admin' })).toHaveAttribute('href', '/admin');
   await page.getByRole('button', { name: 'Invite person' }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
-  await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');
+  const email = page.locator('input[name=email]');
+  await email.fill('invalid');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAccessibleDescription(/email/i);
+  await email.fill('new@example.test');
   await page.getByLabel('Site ID').selectOption('site-1');
+  await page.locator('form:has(#user-form-title)').evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
+  await expect.poll(() => attempts).toBe(1);
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(email).toBeVisible();
+  release();
+  await expect(page.locator('form:has(#user-form-title) [role=alert]')).toBeVisible();
+  await expect(email).toHaveValue('new@example.test');
+  await expect(page.getByLabel('Site ID')).toHaveValue('site-1');
+  expect(attempts).toBe(1);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Invitation sent. The person was added.' })).toBeVisible();
 });

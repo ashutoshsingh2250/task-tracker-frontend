@@ -1,7 +1,9 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { ValidatedInput } from '../validated-input';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 import { createTaskStatus, deactivateTaskStatus, fetchTaskStatuses, taskKeys, updateTaskStatus } from '../../features/tasks/api/tasks';
@@ -39,9 +41,9 @@ export function TaskStatusesAdminScreen() {
       : code === 'task-status-in-use' ? t('inUse') : code === 'task-status-category-required' ? t('requiredCategory')
       : code === 'task-status-inactive' ? t('inactive') : cause instanceof ApiError && cause.status === 403 ? t('permissionDenied') : t('requestError'));
   };
-  const create = useMutation({ mutationFn: createTaskStatus, onSuccess: async () => { setMessage(t('created')); setError(''); createForm.current?.reset(); await refresh(); }, onError: mutationError });
-  const update = useMutation({ mutationFn: ({ id, input }: { id: string; input: { name: string; category: TaskStatusResponse['category']; position: number } }) => updateTaskStatus(id, input), onSuccess: async () => { setMessage(t('updated')); setError(''); setEditing(null); await refresh(); }, onError: mutationError });
-  const deactivate = useMutation({ mutationFn: deactivateTaskStatus, onSuccess: async () => { setMessage(t('deactivated')); setError(''); setConfirmId(null); await refresh(); }, onError: mutationError });
+  const create = useFormMutation({ mutationFn: createTaskStatus, onSuccess: async () => { setMessage(t('created')); setError(''); createForm.current?.reset(); await refresh(); }, onError: mutationError });
+  const update = useFormMutation({ mutationFn: ({ id, input }: { id: string; input: { name: string; category: TaskStatusResponse['category']; position: number } }) => updateTaskStatus(id, input), onSuccess: async () => { setMessage(t('updated')); setError(''); setEditing(null); await refresh(); }, onError: mutationError });
+  const deactivate = useFormMutation({ mutationFn: deactivateTaskStatus, onSuccess: async () => { setMessage(t('deactivated')); setError(''); setConfirmId(null); await refresh(); }, onError: mutationError });
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

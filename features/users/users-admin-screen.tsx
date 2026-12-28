@@ -1,11 +1,13 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { ValidatedInput } from '../../components/validated-input';
 import { TimezoneSelect } from '../../components/timezone-select';
 
 import { Feedback, PageHeader } from '../../components/page-surface';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { AdminLocalNav } from '../../components/admin-local-nav';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -98,7 +100,7 @@ export function UsersAdminScreen() {
       mutation.mutate({ kind: 'update', id: selected.id, input: patch as UpdateUserDto });
     } else mutation.mutate({ kind: 'create', input: { ...common, email: String(data.get('email') ?? '').trim() } as CreateUserDto });
   }
-  const mutation = useMutation({
+  const mutation = useFormMutation({
     mutationFn: async (action: UserAction) => {
       if (action.kind === 'create') return createUser(action.input);
       if (action.kind === 'update') return updateUser(action.id, action.input);
@@ -122,7 +124,7 @@ export function UsersAdminScreen() {
       else setRowNote({ id: action.id, tone: 'error', text: message });
     },
   });
-  const importMutation = useMutation({
+  const importMutation = useFormMutation({
     mutationFn: async () => {
       if (!importFile) throw new Error(t('chooseFile'));
       return dryRunUserImport(importFile);
@@ -130,7 +132,7 @@ export function UsersAdminScreen() {
     onSuccess: (result) => { setImportResult(result); setImportError(''); },
     onError: (cause) => { setImportError(cause instanceof Error ? cause.message : t('requestError')); },
   });
-  const applyMutation = useMutation({
+  const applyMutation = useFormMutation({
     mutationFn: async () => {
       if (!importFile || !importResult?.planId) throw new Error(t('runDryRunFirst'));
       return applyUserImport(importFile, importResult.planId);
@@ -247,7 +249,7 @@ export function UsersAdminScreen() {
           })}
         </div></fieldset>
         {fullProfile && <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('reporting')}</legend><label className="mt-3 block text-sm font-semibold">{t('managerId')}<input name="managerId" defaultValue={selected?.manager?.id ?? ''} placeholder={t('managerIdHint')} className="mt-1 form-control w-full font-normal" /></label></fieldset>}
-        <div className="mt-6 flex justify-end gap-2"><Button onClick={() => { setForm(null); setBlocker(''); }}>{t('cancel')}</Button><Button type="submit" variant="primary" disabled={mutation.isPending}>{t(mutation.isPending ? 'saving' : 'save')}</Button></div>
+        <div className="mt-6 flex justify-end gap-2"><Button disabled={mutation.isPending} onClick={() => { setForm(null); setBlocker(''); }}>{t('cancel')}</Button><Button type="submit" variant="primary" disabled={mutation.isPending}>{t(mutation.isPending ? 'saving' : 'save')}</Button></div>
       </form>
     </Drawer>}
   </section>;

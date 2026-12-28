@@ -1,7 +1,9 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { ValidatedInput } from '../validated-input';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 import { createHoliday, holidayKeys, listHolidays, removeHoliday, updateHoliday } from '../../features/attendance/holidays-api';
@@ -35,9 +37,9 @@ export function HolidaysAdminScreen() {
     setError(cause instanceof ApiError && cause.status === 409 ? t('duplicate')
       : cause instanceof ApiError && cause.status === 403 ? t('permissionDenied') : t('requestError'));
   };
-  const create = useMutation({ mutationFn: createHoliday, onSuccess: async () => { setNotice(t('created')); setError(''); createForm.current?.reset(); await refresh(); }, onError: mutationError });
-  const update = useMutation({ mutationFn: ({ id, name, date }: { id: string; name: string; date: string }) => updateHoliday(id, { name, date }), onSuccess: async () => { setNotice(t('updated')); setError(''); setEditing(null); await refresh(); }, onError: mutationError });
-  const remove = useMutation({ mutationFn: removeHoliday, onSuccess: async () => { setNotice(t('deleted')); setError(''); await refresh(); }, onError: mutationError });
+  const create = useFormMutation({ mutationFn: createHoliday, onSuccess: async () => { setNotice(t('created')); setError(''); createForm.current?.reset(); await refresh(); }, onError: mutationError });
+  const update = useFormMutation({ mutationFn: ({ id, name, date }: { id: string; name: string; date: string }) => updateHoliday(id, { name, date }), onSuccess: async () => { setNotice(t('updated')); setError(''); setEditing(null); await refresh(); }, onError: mutationError });
+  const remove = useFormMutation({ mutationFn: removeHoliday, onSuccess: async () => { setNotice(t('deleted')); setError(''); await refresh(); }, onError: mutationError });
   const rows = holidays.data?.pages.flatMap((page) => page.items) ?? [];
 
   function submitCreate(event: FormEvent<HTMLFormElement>) {
@@ -48,7 +50,6 @@ export function HolidaysAdminScreen() {
     if (!name || !date) return;
     setError(''); setNotice('');
     create.mutate({ name, date, siteId: String(data.get('siteId') ?? '') || null });
-    event.currentTarget.reset();
   }
 
   function submitUpdate(event: FormEvent<HTMLFormElement>, id: string) {

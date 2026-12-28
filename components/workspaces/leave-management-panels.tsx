@@ -1,7 +1,9 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { ValidatedInput } from '../validated-input';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import {
@@ -72,7 +74,7 @@ export function LeaveManagementPanels({ mode, canReview, canAdjust, canManageTyp
   const [preview, setPreview] = useState<{ userId: string; leaveTypeId: string; year: number; days: number; note?: string } | null>(null);
   const activeTypes = types.filter((type) => type.active);
   const selectedTypeId = leaveTypeId || activeTypes[0]?.id || '';
-  const adjust = useMutation({
+  const adjust = useFormMutation({
     mutationFn: (input: { userId: string; leaveTypeId: string; year: number; days: number; note?: string }) => {
       const { userId, ...body } = input;
       return adjustLeaveBalance(userId, body);
@@ -174,8 +176,8 @@ function LeaveTypeManager({ types }: { types: LeaveTypeResponse[] }) {
     setError(typeConflict(cause, t));
   };
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: leaveKeys.types }), client.invalidateQueries({ queryKey: leaveKeys.all })]);
-  const update = useMutation({ mutationFn: ({ id, body }: { id: string; body: UpdateLeaveTypeDto }) => updateLeaveType(id, body), onSuccess: async () => { setMessage(t('typeUpdated')); setError(''); setEditing(null); await refresh(); }, onError: fail });
-  const deactivate = useMutation({ mutationFn: deactivateLeaveType, onSuccess: async () => { setMessage(t('typeDeactivated')); setError(''); setConfirmId(null); await refresh(); }, onError: fail });
+  const update = useFormMutation({ mutationFn: ({ id, body }: { id: string; body: UpdateLeaveTypeDto }) => updateLeaveType(id, body), onSuccess: async () => { setMessage(t('typeUpdated')); setError(''); setEditing(null); await refresh(); }, onError: fail });
+  const deactivate = useFormMutation({ mutationFn: deactivateLeaveType, onSuccess: async () => { setMessage(t('typeDeactivated')); setError(''); setConfirmId(null); await refresh(); }, onError: fail });
 
   function submit(event: FormEvent<HTMLFormElement>, type: LeaveTypeResponse) {
     event.preventDefault();

@@ -1,10 +1,12 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { TimezoneSelect } from '../../components/timezone-select';
 
 import { Feedback, PageHeader } from '../../components/page-surface';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AdminLocalNav } from '../../components/admin-local-nav';
@@ -116,7 +118,7 @@ export function OrgAdminScreen() {
   function openCreate(kind: Kind, parentId: string | null) { setError(''); setNotice(''); setBlockers(null); setSelection({ mode: 'create', kind, parentId }); }
   function openEdit(node: OrgNode) { setError(''); setNotice(''); setBlockers(null); setHeldName(node.name); setSelection({ mode: 'edit', kind: node.kind, id: node.id }); }
 
-  const saveMutation = useMutation({
+  const saveMutation = useFormMutation({
     mutationFn: async ({ state, values }: { state: Selection; values: FormData }) => {
       const name = String(values.get('name') ?? '').trim();
       if (state.kind === 'legal-entity') {
@@ -152,7 +154,7 @@ export function OrgAdminScreen() {
     onError: (cause) => { setNotice(''); setError(explain(cause, t)); },
   });
 
-  const deactivateMutation = useMutation({
+  const deactivateMutation = useFormMutation({
     mutationFn: ({ kind, id }: { kind: Kind; id: string; parent: OrgNode | null }) => kind === 'legal-entity' ? deactivateLegalEntity(id) : kind === 'site' ? deactivateSite(id) : kind === 'department' ? deactivateDepartment(id) : deactivateTeam(id),
     onSuccess: async (_result, { parent }) => {
       setBlockers(null);

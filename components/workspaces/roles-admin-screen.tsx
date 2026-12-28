@@ -1,8 +1,10 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { Feedback, PageHeader } from '../page-surface';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { AdminLocalNav } from '../admin-local-nav';
@@ -104,7 +106,7 @@ export function RolesAdminScreen() {
     await queryClient.invalidateQueries({ queryKey: roleKeys.assignments(selectedUserId || null) });
   };
 
-  const saveRole = useMutation({
+  const saveRole = useFormMutation({
     mutationFn: async () => {
       const input = { name: roleName.trim(), description: roleDescription.trim() || null, permissions: selectedPermissions };
       if (isCreating) return createRole(input as CreateRoleDto);
@@ -120,7 +122,7 @@ export function RolesAdminScreen() {
     onError: (cause) => setNotice(displayError(cause, t)),
   });
 
-  const addAssignment = useMutation({
+  const addAssignment = useFormMutation({
     mutationFn: () => createAssignment({
       userId: selectedUserId,
       roleId: assignmentRoleId,
@@ -135,7 +137,7 @@ export function RolesAdminScreen() {
     onError: (cause) => setNotice(displayError(cause, t)),
   });
 
-  const deleteAssignment = useMutation({
+  const deleteAssignment = useFormMutation({
     mutationFn: removeAssignment,
     onSuccess: async () => {
       setNotice(t('assignmentRemoved'));

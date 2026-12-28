@@ -1,11 +1,13 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { ValidatedInput } from '../../components/validated-input';
 import { TimezoneSelect } from '../../components/timezone-select';
 
 import { Feedback, PageHeader } from '../../components/page-surface';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -68,11 +70,11 @@ export function AdminConfigScreen() {
   const sites = sitesQuery.data?.items ?? [];
   const selectedSite = sites.find((site) => site.id === siteId);
 
-  const saveSettings = useMutation({ mutationFn: (input: Parameters<typeof updateTenantSettings>[0]) => updateTenantSettings(input), onSuccess: async () => { setError(''); setNotice(t('saved')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.settings }); }, onError: (cause) => setError(problemMessage(cause, t)) });
-  const savePolicy = useMutation({ mutationFn: (input: UpdateAttendancePolicyDto) => updateTenantAttendancePolicy(input), onSuccess: async () => { setError(''); setNotice(t('saved')); setPolicy(null); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.tenantPolicy }); }, onError: (cause) => setError(problemMessage(cause, t)) });
-  const saveSitePolicy = useMutation({ mutationFn: (input: UpdateAttendancePolicyDto) => updateSiteAttendancePolicy(siteId, input), onSuccess: async () => { setError(''); setNotice(t('saved')); setSitePolicy(null); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.sitePolicy(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
-  const saveGeofence = useMutation({ mutationFn: (input: { name: string; lat: number; lng: number; radiusM: number }) => geofenceForm === 'new' ? createGeofence(siteId, { name: input.name, center: { lat: input.lat, lng: input.lng }, radiusM: input.radiusM }) : updateGeofence(siteId, geofenceForm!.id, { name: input.name, center: { lat: input.lat, lng: input.lng }, radiusM: input.radiusM }), onSuccess: async () => { setGeofenceForm(null); setNotice(t('saved')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.geofences(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
-  const removeGeofence = useMutation({ mutationFn: (id: string) => deactivateGeofence(siteId, id), onSuccess: async () => { setNotice(t('deactivated')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.geofences(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
+  const saveSettings = useFormMutation({ mutationFn: (input: Parameters<typeof updateTenantSettings>[0]) => updateTenantSettings(input), onSuccess: async () => { setError(''); setNotice(t('saved')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.settings }); }, onError: (cause) => setError(problemMessage(cause, t)) });
+  const savePolicy = useFormMutation({ mutationFn: (input: UpdateAttendancePolicyDto) => updateTenantAttendancePolicy(input), onSuccess: async () => { setError(''); setNotice(t('saved')); setPolicy(null); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.tenantPolicy }); }, onError: (cause) => setError(problemMessage(cause, t)) });
+  const saveSitePolicy = useFormMutation({ mutationFn: (input: UpdateAttendancePolicyDto) => updateSiteAttendancePolicy(siteId, input), onSuccess: async () => { setError(''); setNotice(t('saved')); setSitePolicy(null); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.sitePolicy(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
+  const saveGeofence = useFormMutation({ mutationFn: (input: { name: string; lat: number; lng: number; radiusM: number }) => geofenceForm === 'new' ? createGeofence(siteId, { name: input.name, center: { lat: input.lat, lng: input.lng }, radiusM: input.radiusM }) : updateGeofence(siteId, geofenceForm!.id, { name: input.name, center: { lat: input.lat, lng: input.lng }, radiusM: input.radiusM }), onSuccess: async () => { setGeofenceForm(null); setNotice(t('saved')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.geofences(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
+  const removeGeofence = useFormMutation({ mutationFn: (id: string) => deactivateGeofence(siteId, id), onSuccess: async () => { setNotice(t('deactivated')); await queryClient.invalidateQueries({ queryKey: adminConfigKeys.geofences(siteId) }); }, onError: (cause) => setError(problemMessage(cause, t)) });
 
   async function submitSettings(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (uploading || saveSettings.isPending) return; const form = new FormData(event.currentTarget); saveSettings.mutate({ timezone: String(form.get('timezone')), locale: String(form.get('locale')) as 'en' | 'hi', session: { idleMinutes: Number(form.get('idleMinutes')), absoluteHours: Number(form.get('absoluteHours')), maxConcurrent: Number(form.get('maxConcurrent')) }, accent: String(form.get('accent')) }); }
   function submitPolicy(event: FormEvent<HTMLFormElement>, target: 'tenant' | 'site') { event.preventDefault(); const form = new FormData(event.currentTarget); const input: UpdateAttendancePolicyDto = { outsideFencePolicy: String(form.get('outsideFencePolicy')) as PolicyForm['outsideFencePolicy'], selfieRequired: form.get('selfieRequired') === 'on' }; for (const field of policyFields) input[field.key] = Number(form.get(String(field.key))) as never; (target === 'tenant' ? savePolicy : saveSitePolicy).mutate(input); }

@@ -1,9 +1,11 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { TaskExpand } from '../../components/task-expand';
 import { WorkDialog } from '../../components/work-dialog';
 
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '../../components/button';
@@ -37,7 +39,7 @@ export function TimesheetReview() {
     queryKey: timesheetKeys.pending, initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => getPending(pageParam), getNextPageParam: (page) => page.nextCursor,
   });
-  const decision = useMutation({
+  const decision = useFormMutation({
     mutationFn: (review: Review) => decideWeek(review.userId, review.week, review.action),
     onSuccess: async ({ status }) => {
       setReview(null);

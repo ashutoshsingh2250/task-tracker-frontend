@@ -90,6 +90,7 @@ test('Today and Leave use the same personal balance and an employee can submit a
 
 test('a manager advances a pending request to HR and sees the updated stage', async ({ page, baseURL }) => {
   await login(page, baseURL!, ['leave:read', 'leave:approve'], 'MANAGER');
+  let attempts = 0;
   let pending = request;
   await page.route('**/api/v1/leave/requests/mine', (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
   await page.route('**/api/v1/leave/requests/pending', (route) => route.fulfill({ json: { items: [{
@@ -97,6 +98,7 @@ test('a manager advances a pending request to HR and sees the updated stage', as
   }], nextCursor: null } }));
   await page.route('**/api/v1/leave/requests/request-1/approve', async (route) => {
     expect(route.request().postDataJSON()).toEqual({ note: 'Coverage arranged' });
+    if (++attempts === 1) return route.fulfill({ status: 503, json: {} });
     pending = { ...request, stage: 'HR', decisionNote: 'Coverage arranged' };
     await route.fulfill({ json: { request: pending } });
   });
@@ -106,8 +108,13 @@ test('a manager advances a pending request to HR and sees the updated stage', as
   await expect(page.getByRole('heading', { name: 'Dev Singh' })).toBeVisible();
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   await page.getByLabel('Note (optional)').fill('Coverage arranged');
+  await page.locator('dialog form').evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
+  await expect(page.locator('dialog [role=alert]')).toBeVisible();
+  await expect(page.getByLabel('Note (optional)')).toHaveValue('Coverage arranged');
+  expect(attempts).toBe(1);
   await page.getByRole('button', { name: 'Confirm approval' }).click();
   await expect(page.getByText('Request approved and sent to HR.')).toBeVisible();
+  expect(attempts).toBe(2);
   await expect(page.getByText('Waiting for HR approval')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
 });

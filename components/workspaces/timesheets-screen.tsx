@@ -1,7 +1,9 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { TaskExpand } from '../task-expand';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { createEntry, getWeek, removeEntry, submitWeek, timesheetKeys, updateEntry } from '../../features/timesheets/api';
@@ -66,7 +68,7 @@ export function TimesheetsScreen() {
   const [editor, setEditor] = useState<{ date: string; mode: 'edit' | 'remove' } | null>(null);
   const [notice, setNotice] = useState('');
   const query = useQuery({ queryKey: timesheetKeys.week(week), queryFn: () => getWeek(week) });
-  const mutation = useMutation({
+  const mutation = useFormMutation({
     mutationFn: async (change: Change) => { await update(change); },
     onSuccess: async (_, change) => {
       setEditor(null);

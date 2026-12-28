@@ -1,8 +1,10 @@
 'use client';
 
+import { useFormMutation } from '../../lib/use-form-mutation';
+
 import { WorkDialog } from '../work-dialog';
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -77,7 +79,7 @@ export function LeaveScreen() {
     ]);
   }
 
-  const create = useMutation({
+  const create = useFormMutation({
     mutationFn: createLeaveRequest,
     onSuccess: async () => {
       setRequestOpen(false);
@@ -89,7 +91,7 @@ export function LeaveScreen() {
       if (error instanceof ApiError && error.status === 409) await refresh();
     },
   });
-  const decide = useMutation({
+  const decide = useFormMutation({
     mutationFn: ({ id, action, input }: SelectedDecision & { input: LeaveDecisionDto }) => decideLeaveRequest(id, action, input),
     onSuccess: async ({ request }, { action }) => {
       setSelected(null);

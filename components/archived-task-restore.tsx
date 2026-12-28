@@ -1,10 +1,12 @@
 'use client';
 
+import { useFormMutation } from '../lib/use-form-mutation';
+
 import { Feedback, PageHeader } from './page-surface';
 import { Button } from './button';
 
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '../lib/api/http';
@@ -16,7 +18,7 @@ export function ArchivedTaskRestore({ taskId }: { taskId: string }) {
   const queryClient = useQueryClient();
   const taskQuery = useQuery({ queryKey: taskKeys.detail(taskId), queryFn: () => fetchTask(taskId) });
   const [problem, setProblem] = useState('');
-  const restore = useMutation({
+  const restore = useFormMutation({
     mutationFn: () => restoreTask(taskId, taskQuery.data!.version),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: taskKeys.all }); router.push(`/tasks/${encodeURIComponent(taskId)}`); },
     onError: (error) => setProblem(error instanceof ApiError && error.status === 409 ? t('conflict') : t('requestError')),

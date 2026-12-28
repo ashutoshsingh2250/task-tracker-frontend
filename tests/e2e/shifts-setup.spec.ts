@@ -64,7 +64,18 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
 
   await page.getByRole('button', { name: 'Edit shift' }).click();
   await page.getByLabel('Flexible hours').check();
+  const hours = page.locator('input[name=hours]');
+  const minutes = page.locator('input[name=minutes]');
+  for (const [h, m] of [['0', '0'], ['16', '1']]) {
+    await hours.fill(h);
+    await minutes.fill(m);
+    await save.click();
+    await expect(hours).toBeFocused();
+    await expect(hours).toHaveAccessibleDescription(/within 16 hours/);
+  }
+  await minutes.fill('0');
   await page.getByLabel('Required hours').fill('9');
+  await expect(hours).not.toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Use a check-in window').check();
   await page.getByLabel('Preferred start').fill('07:00');
   const latest = page.getByLabel('Latest start');
