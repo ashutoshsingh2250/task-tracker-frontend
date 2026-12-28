@@ -140,13 +140,21 @@ export function ReportsScreen() {
  :       <SchedulePanel t={t} intervalDays={intervalDays} setIntervalDays={setIntervalDays} onCreate={() => scheduleMutation.mutate()} busy={scheduleMutation.isPending || !valid} />}
     </WorkDialog>}
     <div className="report-history">
-    <ExportPanel t={t} items={exports.data ?? []} />
+    <section aria-labelledby="exports-title" className="export-history">
+      <h2 id="exports-title" className="section-title">{t('exports')}</h2>
+      <HistoryFeedback query={exports} />
+      {exports.isSuccess && <ul className="mt-4 ruled-list">
+        {exports.data.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} />)}
+        {!exports.data.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}
+      </ul>}
+    </section>
     <section className="schedule-history">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="section-title">{t('scheduled')}</h2>
       </div>
 
-      <ul className="mt-4">{(schedules.data ?? []).map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>
+      <HistoryFeedback query={schedules} />
+      {schedules.isSuccess && <ul className="mt-4">{schedules.data.map((schedule) => <li key={schedule.id} className="py-3 text-sm"><div className="flex items-start justify-between gap-3"><span className="font-semibold">{t(labels[schedule.type as ReportType] ?? 'unknownReport')}</span><button type="button" className="min-h-11 px-1 text-sm font-semibold underline underline-offset-4" onClick={() => cancelMutation.mutate(schedule.id)} disabled={cancelMutation.isPending}>{t('cancel')}</button></div><p className="mt-1 text-ink-muted">{t('everyDays', { count: schedule.intervalDays })}</p></li>)}{!schedules.data?.length && <li className="py-4 text-sm text-ink-muted">{t('noSchedules')}</li>}</ul>}
     </section>
     </div>
     <BottomSheet open={narrow && filtersOpen} titleId="report-filters-title" onClose={() => setFiltersOpen(false)}>
@@ -162,8 +170,15 @@ function numericColumn(rows: Array<Array<string | number | null>>, index: number
   return values.length > 0 && values.every((value) => typeof value === 'number');
 }
 
-function ExportPanel({ t, items }: { t: ReturnType<typeof useTranslations<'Reports'>>; items: Array<{ id: string; reportType: string; format: string; status: string; createdAt: string }> }) {
-  return <section aria-labelledby="exports-title" className="export-history"><h2 id="exports-title" className="section-title">{t('exports')}</h2><ul className="mt-4 ruled-list">{items.slice(0, 10).map((item) => <ExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
+function HistoryFeedback({ query }: { query: { isPending: boolean; isError: boolean; isFetching: boolean; refetch: () => Promise<unknown> } }) {
+  const t = useTranslations('Reports');
+  const controls = useTranslations('Controls');
+  if (query.isPending) return <Feedback className="mt-4">{t('loading')}</Feedback>;
+  if (!query.isError) return null;
+  return <>
+    <Feedback tone="error" className="mt-4">{t('requestError')}</Feedback>
+    <Button className="mt-2" pending={query.isFetching} onClick={() => void query.refetch()}>{controls('retry')}</Button>
+  </>;
 }
 
 function ExportRow({ item, t }: { item: { id: string; reportType: string; format: string; status: string; createdAt: string }; t: ReturnType<typeof useTranslations<'Reports'>> }) {

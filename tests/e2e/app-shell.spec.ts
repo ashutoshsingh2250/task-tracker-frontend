@@ -571,3 +571,31 @@ test('admin navigation follows permissions, direct sections, and keyboard back',
   await page.goto('/leave?view=administration');
   await expect(page.getByRole('button', { name: 'Administration', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('report histories distinguish pending, failed and empty responses', async ({ page, baseURL }) => {
+  await mockWorkspace(page, baseURL!, ['reports:read']);
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
+  for (const path of ['exports', 'schedules']) {
+    let failed = false;
+    await page.route('**/api/v1/reports/' + path, async (route) => {
+      await waiting;
+      if (failed) return route.fulfill({ json: [] });
+      failed = true;
+      return route.fulfill({ status: 408, json: {} });
+    });
+  }
+  await page.goto('/reports');
+  const histories = page.locator('.export-history, .schedule-history');
+  await expect(histories.getByText('Loading report\u2026')).toHaveCount(2);
+  await expect(histories.getByText(/No exports yet|No scheduled reports/)).toHaveCount(0);
+  release();
+  await expect(histories.getByRole('alert')).toHaveCount(2);
+  await expect(histories.getByText(/No exports yet|No scheduled reports/)).toHaveCount(0);
+  await page.locator('.export-history').getByRole('button', { name: 'Retry' }).click();
+  await expect(histories.getByText('No exports yet.')).toBeVisible();
+  await expect(histories.getByRole('alert')).toHaveCount(1);
+  await page.locator('.schedule-history').getByRole('button', { name: 'Retry' }).click();
+  await expect(histories.getByText('No scheduled reports.')).toBeVisible();
+  await expect(histories.getByRole('alert')).toHaveCount(0);
+});
