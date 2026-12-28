@@ -1,6 +1,7 @@
 'use client';
 
-import { Button } from '../button';
+import { ActionIcon } from '../action-icon';
+import { Button, IconButton } from '../button';
 import { AdminLocalNav } from '../admin-local-nav';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 
@@ -45,7 +46,7 @@ export function AuditScreen() {
   }
 
   return <div aria-labelledby="audit-title">
-    <PageHeader id="audit-title" title={t('title')} description={t('description')} before={<AdminLocalNav current="audit" />} />
+    <PageHeader id="audit-title" title={t('title')} description={t('description')} navigation={<AdminLocalNav current="audit" />} />
     <section aria-labelledby="filters-title" className="border-b border-rule py-5"><h2 id="filters-title" className="section-title">{t('filters')}</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Filter label={t('from')} value={filters.from ?? ''} onChange={(value) => updateFilter('from', value)} type="date" />
       <Filter label={t('to')} value={filters.to ?? ''} onChange={(value) => updateFilter('to', value)} type="date" />
@@ -57,7 +58,7 @@ export function AuditScreen() {
     </div><div className="mt-4 flex flex-wrap items-center gap-3"><Button onClick={clearFilters}>{t('clear')}</Button>{!valid && <p role="alert" className="border-s-2 border-flagged ps-3 text-sm text-flagged">{t('invalidRange')}</p>}</div></section>
     {page.isPending && <Feedback className="mt-4">{t('loading')}</Feedback>}
     {page.isError && <Feedback tone="error" className="mt-5">{errorMessage(page.error, t('requestError'))}</Feedback>}
-    {page.data && <><AuditTable records={page.data.items} t={t} /><nav aria-label={t('pagination')} className="mt-4 flex justify-end">{page.data.nextCursor && <button type="button" onClick={() => setCursor(page.data?.nextCursor ?? undefined)} className="min-h-11 border border-rule px-4 text-sm font-semibold hover:bg-surface">{t('next')}</button>}</nav></>}
+    {page.data && <><AuditTable records={page.data.items} t={t} /><nav aria-label={t('pagination')} className="mt-4 flex justify-end">{page.data.nextCursor && <IconButton aria-label={t('next')} onClick={() => setCursor(page.data?.nextCursor ?? undefined)}><ActionIcon name="next" /></IconButton>}</nav></>}
     {page.data && !page.data.items.length && <Feedback tone="empty" className="mt-4">{t('empty')}</Feedback>}
     <AuditExports t={t} items={exports.data ?? []} onExport={() => exportMutation.mutate()} busy={exportMutation.isPending} />
     {(notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-6">{problem || notice}</Feedback>}
@@ -73,7 +74,7 @@ function AuditTable({ records, t }: { records: AuditRecord[]; t: ReturnType<type
 }
 
 function AuditExports({ t, items, onExport, busy }: { t: ReturnType<typeof useTranslations<'Audit'>>; items: Array<{ id: string; status: string; createdAt?: string }>; onExport: () => void; busy: boolean }) {
-  return <section aria-labelledby="audit-exports-title" className="mt-8 border-t border-rule pt-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="audit-exports-title" className="section-title">{t('exports')}</h2><p className="mt-1 text-sm text-ink-muted">{t('exportHint')}</p></div><Button onClick={onExport} disabled={busy}>{busy ? t('exporting') : t('exportCsv')}</Button></div><ul className="mt-4 ruled-list">{items.map((item) => <AuditExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
+  return <section aria-labelledby="audit-exports-title" className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 id="audit-exports-title" className="section-title">{t('exports')}</h2><p className="mt-1 text-sm text-ink-muted">{t('exportHint')}</p></div><Button onClick={onExport} disabled={busy}><ActionIcon name="download" inline />{busy ? t('exporting') : t('exportCsv')}</Button></div><ul className="mt-4 ruled-list">{items.map((item) => <AuditExportRow key={item.id} item={item} t={t} />)}{!items.length && <li className="py-4 text-sm text-ink-muted">{t('noExports')}</li>}</ul></section>;
 }
 
 function AuditExportRow({ item, t }: { item: { id: string; status: string; createdAt?: string }; t: ReturnType<typeof useTranslations<'Audit'>> }) {

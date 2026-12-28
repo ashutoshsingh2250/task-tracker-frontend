@@ -3,7 +3,8 @@
 import { TaskExpand } from '../task-expand';
 import { WorkDialog } from '../work-dialog';
 
-import { Button } from '../button';
+import { ActionIcon } from '../action-icon';
+import { Button, IconButton } from '../button';
 import { Feedback, PageHeader, TableFrame } from '../page-surface';
 import { BottomSheet } from '../overlay';
 
@@ -95,12 +96,14 @@ export function ReportsScreen() {
     <PageHeader id="reports-title" title={t('title')} description={t('description')} />
     {!action && (notice || problem) && <Feedback tone={problem ? 'error' : 'status'} className="mt-4">{problem || notice}</Feedback>}
     <div className="report-controls">
-      <div className="min-w-56 flex-1"><label htmlFor="report-type" className="text-sm font-semibold">{t('report')}</label><select id="report-type" value={type} onChange={(event) => setType(event.target.value as ReportType)} className="mt-2 form-control w-full">{reportTypes.map((item) => <option key={item} value={item}>{t(labels[item])}</option>)}</select></div>
+      <div className="report-type"><label htmlFor="report-type" className="text-sm font-semibold">{t('report')}</label><select id="report-type" value={type} onChange={(event) => setType(event.target.value as ReportType)} className="mt-2 form-control w-full">{reportTypes.map((item) => <option key={item} value={item}>{t(labels[item])}</option>)}</select></div>
       {needsFilters && (narrow
-        ? <Button onClick={() => setFiltersOpen(true)}>{t('filters')}</Button>
+        ? <IconButton aria-label={t('filters')} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
+          <ActionIcon name="filters" />
+        </IconButton>
         : filters())}
       <Button aria-haspopup="dialog" onClick={() => openAction('schedule')} disabled={!valid}>{t('scheduleTitle')}</Button>
-      <Button variant="primary" aria-haspopup="dialog" onClick={() => openAction('export')} disabled={!valid}>{t('exportReport')}</Button>
+      <Button variant="primary" aria-haspopup="dialog" onClick={() => openAction('export')} disabled={!valid}><ActionIcon name="download" inline />{t('exportReport')}</Button>
     </div>
     {!report.data && windowText && <p className="mt-2 text-sm tabular-nums text-ink-muted">{windowText}</p>}
     {!valid && <p className="mt-2 text-sm text-ink-muted">{t('invalidRange')}</p>}
@@ -184,7 +187,7 @@ function SchedulePanel({ t, intervalDays, setIntervalDays, onCreate, busy }: { t
 }
 
 function DateInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label className="text-sm font-semibold">{label}<input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 form-control" /></label>;
+  return <label className="grid min-w-0 text-sm font-semibold">{label}<input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 form-control" /></label>;
 }
 
 function errorMessage(error: unknown, fallback: string) {

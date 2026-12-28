@@ -10,7 +10,8 @@ import { TimeEntryForm, type EntryInput } from '../../features/timesheets/time-e
 import { TimesheetReview } from '../../features/timesheets/review';
 import type { TimeEntryResponse } from '../../lib/api/generated/types.gen';
 import { ApiError } from '../../lib/api/http';
-import { Button } from '../button';
+import { ActionIcon } from '../action-icon';
+import { Button, IconButton } from '../button';
 import { WorkDialog } from '../work-dialog';
 import { Feedback, PageHeader } from '../page-surface';
 import { useAuthMe } from '../use-auth-me';
@@ -108,10 +109,10 @@ export function TimesheetsScreen() {
             <h2 id="timesheet-week" className="section-title">{data ? t('weekOf', { date: dateText(data.week) }) : t('yourWeek')}</h2>
             {data && <p className="mt-1 text-secondary font-semibold tabular-nums">{t('total', { count: data.totalMinutes })}</p>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, -7))}>{t('previous')}</Button>
+          <div className="week-navigation">
+            <IconButton aria-label={t('previous')} disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, -7))}><ActionIcon name="previous" /></IconButton>
             <Button disabled={!week || mutation.isPending} onClick={() => changeWeek('')}>{t('current')}</Button>
-            <Button disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}>{t('next')}</Button>
+            <IconButton aria-label={t('next')} disabled={!data || mutation.isPending} onClick={() => data && changeWeek(addDays(data.week, 7))}><ActionIcon name="next" /></IconButton>
           </div>
         </div>
         {query.isPending && <Feedback className="mt-4">{t('loading')}</Feedback>}

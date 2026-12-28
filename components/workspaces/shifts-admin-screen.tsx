@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../validated-input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState, type FormEvent } from 'react';
@@ -90,44 +91,44 @@ export function ShiftsAdminScreen() {
   for (const person of activePeople) options.set(person.id, `${person.name}${person.employeeCode ? ` (${person.employeeCode})` : ''}`);
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="shifts" />} />
+    <PageHeader title={t('title')} navigation={<AdminLocalNav current="shifts" />} />
     {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
     {notice && <Feedback className="mt-4">{notice}</Feedback>}
-    <section className="mt-7" aria-labelledby="shift-create-title">
-      <h2 id="shift-create-title" className="mb-3 text-section font-bold">{t(editing ? 'edit' : 'create')}</h2>
-      <form key={editing?.id ?? 'new'} className="grid max-w-5xl gap-4 border-y border-rule py-4 lg:grid-cols-3" onSubmit={submitShift}>
-        <label className="grid gap-1 text-secondary font-semibold lg:col-span-3">{t('name')}<input required name="name" defaultValue={editing?.name} maxLength={100} className="form-control" /></label>
+    <section className="mt-6" aria-labelledby="shift-create-title">
+      <h2 id="shift-create-title" className="mb-4 section-title">{t(editing ? 'edit' : 'create')}</h2>
+      <form key={editing?.id ?? 'new'} className="field-grid shift-fields" onSubmit={submitShift}>
+        <label className="grid gap-1 text-secondary font-semibold col-span-full">{t('name')}<ValidatedInput required name="name" defaultValue={editing?.name} maxLength={100} className="form-control" /></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={flex} onChange={(e) => setFlex(e.target.checked)} />{t('flex')}</label>
         {flex && <>
-          <label className="grid gap-1">{t('hours')}<input className="form-control" name="hours" type="number" min={0} max={16} required defaultValue={editing ? Math.floor((editing.durationMinutes - editing.breakMinutes) / 60) : 8} /></label>
-          <label className="grid gap-1">{t('minutes')}<input className="form-control" name="minutes" type="number" min={0} max={59} required defaultValue={editing ? (editing.durationMinutes - editing.breakMinutes) % 60 : 0} /></label>
+          <label className="grid gap-1">{t('hours')}<ValidatedInput className="form-control" name="hours" type="number" min={0} max={16} required defaultValue={editing ? Math.floor((editing.durationMinutes - editing.breakMinutes) / 60) : 8} /></label>
+          <label className="grid gap-1">{t('minutes')}<ValidatedInput className="form-control" name="minutes" type="number" min={0} max={59} required defaultValue={editing ? (editing.durationMinutes - editing.breakMinutes) % 60 : 0} /></label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={bounded} onChange={(e) => setBounded(e.target.checked)} />{t('window')}</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />{t('paid')}</label>
         </>}
-        {(!flex || bounded) && <label className="grid gap-1">{t(flex ? 'earliest' : 'start')}<input required name="startTime" type="time" defaultValue={editing?.startTime} className="form-control" /></label>}
-        {!flex && <label className="grid gap-1">{t('end')}<input required name="endTime" type="time" defaultValue={editing?.endTime} className="form-control" /></label>}
-        {flex && bounded && <label className="grid gap-1">{t('latest')}<input required name="latest" type="time" className="form-control" defaultValue={editing?.flexWindowMinutes ? clockText(clockMinutes(editing.startTime) + editing.flexWindowMinutes) : undefined} /></label>}
-        <label className="grid gap-1">{t('halfDay')}<input name="halfDayPercent" required type="number" min={0} max={100} defaultValue={editing?.halfDayPercent ?? 50} className="form-control" /></label>
-        <label className="grid gap-1 text-secondary font-semibold">{t('break')}<input name="breakMinutes" disabled={flex && paid} type="number" min={0} max={959} defaultValue={editing?.breakMinutes ?? 0} className="form-control" /></label>
-        <label className="grid gap-1 text-secondary font-semibold">{t('grace')}<input name="graceMinutes" disabled={flex && !bounded} type="number" min={0} max={120} defaultValue={editing?.graceMinutes ?? 0} className="form-control" /></label>
-        <label className="grid gap-1 text-secondary font-semibold lg:col-span-2">{t('overtime')}<input name="overtimeThresholdMinutes" type="number" min={0} max={480} defaultValue={editing?.overtimeThresholdMinutes ?? 0} className="form-control" /></label>
-        <fieldset className="lg:col-span-3"><legend className="mb-2 text-secondary font-semibold">{t('workingDays')}</legend><div className="flex flex-wrap gap-x-4 gap-y-2">{days.map((day) => <label key={day} className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name={`day-${day}`} defaultChecked={editing ? editing.workingDays.includes(day) : day !== 'SAT' && day !== 'SUN'} />{t(day)}</label>)}</div></fieldset>
-        <div className="lg:col-span-3"><Button variant="primary" type="submit" disabled={create.isPending}>{create.isPending ? t('saving') : t('saveShift')}</Button>{editing && <Button type="button" onClick={() => selectEdit()}>{t('cancel')}</Button>}</div>
+        {(!flex || bounded) && <label className="grid gap-1">{t(flex ? 'earliest' : 'start')}<ValidatedInput required name="startTime" type="time" defaultValue={editing?.startTime} className="form-control" /></label>}
+        {!flex && <label className="grid gap-1">{t('end')}<ValidatedInput required name="endTime" type="time" defaultValue={editing?.endTime} className="form-control" /></label>}
+        {flex && bounded && <label className="grid gap-1">{t('latest')}<ValidatedInput required name="latest" type="time" className="form-control" defaultValue={editing?.flexWindowMinutes ? clockText(clockMinutes(editing.startTime) + editing.flexWindowMinutes) : undefined} /></label>}
+        <label className="grid gap-1">{t('halfDay')}<ValidatedInput name="halfDayPercent" required type="number" min={0} max={100} defaultValue={editing?.halfDayPercent ?? 50} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('break')}<ValidatedInput name="breakMinutes" disabled={flex && paid} type="number" min={0} max={959} defaultValue={editing?.breakMinutes ?? 0} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('grace')}<ValidatedInput name="graceMinutes" disabled={flex && !bounded} type="number" min={0} max={120} defaultValue={editing?.graceMinutes ?? 0} className="form-control" /></label>
+        <label className="grid gap-1 text-secondary font-semibold ">{t('overtime')}<ValidatedInput name="overtimeThresholdMinutes" type="number" min={0} max={480} defaultValue={editing?.overtimeThresholdMinutes ?? 0} className="form-control" /></label>
+        <fieldset className="col-span-full"><legend className="mb-2 text-secondary font-semibold">{t('workingDays')}</legend><div className="flex flex-wrap gap-x-4 gap-y-2">{days.map((day) => <label key={day} className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name={`day-${day}`} defaultChecked={editing ? editing.workingDays.includes(day) : day !== 'SAT' && day !== 'SUN'} />{t(day)}</label>)}</div></fieldset>
+        <div className="col-span-full flex flex-wrap gap-2"><Button variant="primary" type="submit" disabled={create.isPending}>{create.isPending ? t('saving') : t('saveShift')}</Button>{editing && <Button type="button" onClick={() => selectEdit()}>{t('cancel')}</Button>}</div>
       </form>
     </section>
 
-    <section className="mt-7" aria-labelledby="shift-list-title">
-      <h2 id="shift-list-title" className="mb-3 text-section font-bold">{t('shifts')}</h2>
+    <section className="mt-6" aria-labelledby="shift-list-title">
+      <h2 id="shift-list-title" className="mb-4 section-title">{t('shifts')}</h2>
       {shifts.isPending ? <Feedback>{t('loading')}</Feedback> : shifts.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : shifts.data.items.length === 0 ? <Feedback tone="empty">{t('noShifts')}</Feedback> : <ul className="ruled-list">
-        {shifts.data.items.map((shift: ShiftResponse) => <li key={shift.id} className="grid items-center gap-3 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"><div><p className="font-semibold">{shift.name}</p><p className="text-meta text-ink-muted">{shift.workingDays.map((day) => t(day)).join(', ')}</p></div><p className="text-sm tabular-nums">{shift.flexWindowMinutes != null ? t('target', { minutes: shift.durationMinutes - shift.breakMinutes }) : t('timeRangeLabel', { start: shift.startTime, end: shift.endTime })}{shift.flexWindowMinutes == null && shift.overnight ? `, ${t('overnight')}` : ''}<span className="mt-1 block text-ink-muted">{t('breakLine', { minutes: shift.breakMinutes })}</span></p><div><Button onClick={() => selectEdit(shift)}>{t('edit')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => { setError(''); setNotice(''); remove.mutate(shift.id); }}>{t('deactivate')}</Button></div></li>)}
+        {shifts.data.items.map((shift: ShiftResponse) => <li key={shift.id} className="grid items-center gap-3 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"><div><p className="font-semibold">{shift.name}</p><p className="text-meta text-ink-muted">{shift.workingDays.map((day) => t(day)).join(', ')}</p></div><p className="text-sm tabular-nums">{shift.flexWindowMinutes != null ? t('target', { minutes: shift.durationMinutes - shift.breakMinutes }) : t('timeRangeLabel', { start: shift.startTime, end: shift.endTime })}{shift.flexWindowMinutes == null && shift.overnight ? `, ${t('overnight')}` : ''}<span className="mt-1 block text-ink-muted">{t('breakLine', { minutes: shift.breakMinutes })}</span></p><div className="flex flex-wrap gap-2"><Button onClick={() => selectEdit(shift)}>{t('edit')}</Button><Button variant="danger" disabled={remove.isPending} onClick={() => { setError(''); setNotice(''); remove.mutate(shift.id); }}>{t('deactivate')}</Button></div></li>)}
       </ul>}
     </section>
 
-    <section className="mt-7" aria-labelledby="shift-assign-title">
-      <h2 id="shift-assign-title" className="mb-3 text-section font-bold">{t('assign')}</h2>
+    <section className="mt-6" aria-labelledby="shift-assign-title">
+      <h2 id="shift-assign-title" className="mb-4 section-title">{t('assign')}</h2>
       {shifts.isError || people.isError || invited.isError ? <Feedback tone="error">{t('requestError')}</Feedback> : shifts.isPending || people.isPending || invited.isPending ? <Feedback>{t('loading')}</Feedback> : shifts.data.items.length === 0 || activePeople.length === 0 ? <Feedback tone="empty">{t('peopleUnavailable')}</Feedback> : <form className="grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); if (selectedUsers.length && selectedShift) assign.mutate({ userIds: selectedUsers, shiftId: selectedShift, effectiveFrom }); }}>
         <label className="grid gap-1 text-secondary font-semibold">{t('shift')}<select required className="form-control" value={selectedShift} onChange={(event) => setSelectedShift(event.target.value)}><option value="">{t('chooseShift')}</option>{shifts.data.items.map((shift) => <option key={shift.id} value={shift.id}>{shift.name}</option>)}</select></label>
-        <label className="grid gap-1 text-secondary font-semibold">{t('effectiveFrom')}<input required className="form-control" type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} /></label>
+        <label className="grid gap-1 text-secondary font-semibold">{t('effectiveFrom')}<ValidatedInput required className="form-control" type="date" value={effectiveFrom} onChange={(event) => setEffectiveFrom(event.target.value)} /></label>
         <fieldset className="sm:col-span-2"><legend className="mb-2 text-secondary font-semibold">{t('people')}</legend><div className="grid max-h-64 gap-1 overflow-auto border-y border-rule">{activePeople.map((person) => <label key={person.id} className="flex min-h-11 items-center gap-3 px-2"><input type="checkbox" checked={selectedUsers.includes(person.id)} onChange={(event) => setSelectedUsers((current) => event.target.checked ? [...current, person.id] : current.filter((id) => id !== person.id))} /><span>{options.get(person.id)}{person.status === 'INVITED' ? `, ${t('invited')}` : ''}</span></label>)}</div></fieldset>
         <div className="sm:col-span-2"><Button variant="primary" type="submit" disabled={!selectedUsers.length || assign.isPending}>{assign.isPending ? t('saving') : t('assignSelected', { count: selectedUsers.length })}</Button></div>
       </form>}

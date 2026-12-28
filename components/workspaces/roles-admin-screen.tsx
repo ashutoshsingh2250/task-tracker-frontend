@@ -167,7 +167,7 @@ export function RolesAdminScreen() {
   return (
     <section aria-labelledby="roles-admin-title">
       <PageHeader id="roles-admin-title" title={t('title')} description={t('intro')}
-        before={<AdminLocalNav current="roles" />}
+        navigation={<AdminLocalNav current="roles" />}
         actions={canManage ? <Button variant="primary" onClick={startCreate}>{t('createRole')}</Button> : undefined} />
 
       {notice && <Feedback className="mt-4">{notice}</Feedback>}

@@ -1,4 +1,14 @@
 import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Funnel,
+  Plus,
+  Search,
+  Upload,
+  UserPlus,
+  X,
   Bell,
   Building2,
   CalendarDays,
@@ -31,6 +41,19 @@ export const navigationIcons = {
   audit: History,
   railCollapse: PanelLeftClose,
   railExpand: PanelLeftOpen,
+} as const satisfies Record<string, LucideIcon>;
+
+export const actionIcons = {
+  back: ArrowLeft,
+  previous: ChevronLeft,
+  next: ChevronRight,
+  filters: Funnel,
+  search: Search,
+  close: X,
+  create: Plus,
+  invite: UserPlus,
+  upload: Upload,
+  download: Download,
 } as const satisfies Record<string, LucideIcon>;
 
 export const iconSize = { inline: 16, navigation: 20, action: 24 } as const;

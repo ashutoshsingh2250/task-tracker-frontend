@@ -1,5 +1,7 @@
 'use client';
 
+import { ActionLink } from '../../components/button';
+import { ActionIcon } from '../../components/action-icon';
 import { TaskExpand } from '../../components/task-expand';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -157,7 +159,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
           {t(value)}
         </button>)}
       </div>
-      {profile.data?.permissions?.includes('tasks:write') && <Link className="inline-flex min-h-11 items-center bg-primary px-4 font-semibold text-on-primary" {...taskLink('new')}>＋ {taskText('newTask')}</Link>}
+      {profile.data?.permissions?.includes('tasks:write') && <ActionLink variant="primary" {...taskLink('new')}><ActionIcon name="create" inline />{taskText('newTask')}</ActionLink>}
     </div>
     {layout === 'desk' && <div className="lane-toolbar">
       <strong>{schedule?.shift && (schedule.flexible ? t('flexLabel', { name: schedule.shift.name }) : t('shiftWindow', { name: schedule.shift.name, start: schedule.shift.startTime, end: schedule.shift.endTime }))}</strong>
@@ -178,7 +180,7 @@ export function TodayWork({ owner, tasks, starting = [], timezone, schedule, asO
     {layout === 'desk' && lanes.size > 0 && <div className="work-lanes">
       {Array.from(lanes, ([id, lane]) => (
         <section key={id} tabIndex={-1} id={'lane-' + id} className="bg-primary-subtle p-4">
-          <h3 className="flex justify-between gap-2 border-b-2 border-ink pb-3 font-display text-lg font-semibold">
+          <h3 className="flex justify-between gap-2 pb-1 font-display text-lg font-semibold">
             {lane.name}<span>{lane.items.length}</span>
           </h3>
           {lane.items.map(entry)}

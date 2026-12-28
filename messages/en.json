@@ -1,4 +1,15 @@
 {
+  "Controls": {
+    "clearSearch": "Clear search",
+    "required": "Complete this field.",
+    "invalid": "Check the value and try again.",
+    "min": "Enter {min} or more.",
+    "max": "Enter {max} or less.",
+    "whole": "Enter a whole number.",
+    "email": "Enter a valid email address.",
+    "dateMin": "Choose a date on or after {min}.",
+    "dateMax": "Choose a date on or before {max}."
+  },
   "Preview": {
     "create": "Create task",
     "close": "Close",

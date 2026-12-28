@@ -186,7 +186,7 @@ export function OrgAdminScreen() {
 
   return (
     <section aria-labelledby="org-admin-title">
-      <PageHeader id="org-admin-title" title={t('title')} description={`${workspaceQuery.data?.name ?? t('workspaceFallback')}. ${t('description')}`} before={<AdminLocalNav current="organization" />} />
+      <PageHeader id="org-admin-title" title={t('title')} description={`${workspaceQuery.data?.name ?? t('workspaceFallback')}. ${t('description')}`} navigation={<AdminLocalNav current="organization" />} />
       <p className="mt-3 text-xs text-ink-muted">{t('activeOnly')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => openCreate('legal-entity', null)}>{t('addLegalEntity')}</Button>

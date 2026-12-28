@@ -37,9 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const groups = shellGroups(data?.permissions, data?.grants);
   const permitted = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
   const crumb = breadcrumbFor(pathname);
-  // Task views already provide view switching or a return action.
-  const taskView = /^\/tasks\/[^/]+$/.test(pathname);
-  const visibleCrumb = !taskView && crumb && permitted.has(crumb.parent.href) ? crumb : null;
+  // Nested admin and task pages provide their own navigation.
+  const localNavigation = /^\/(tasks|admin)\/[^/]+$/.test(pathname);
+  const visibleCrumb = !localNavigation && crumb && permitted.has(crumb.parent.href) ? crumb : null;
   const railWidth = mode === 'full' ? 'w-[248px]' : 'w-[72px]';
   const railPad = mode === 'full' ? 'min-[1024px]:ps-[248px]' : 'min-[1024px]:ps-[72px]';
 

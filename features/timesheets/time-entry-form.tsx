@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../../components/validated-input';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/button';
@@ -35,7 +36,7 @@ export function TimeEntryForm({ entry, busy, presentation = 'inline', onSave, on
       <fieldset disabled={busy} className="space-y-4">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <label className="min-w-0 text-secondary font-semibold">
-            {t('minutes')}<input type="number" name="minutes" min={1} max={1440} step={1} defaultValue={entry?.minutes} required className="form-control mt-1 block w-full" />
+            {t('minutes')}<ValidatedInput type="number" name="minutes" min={1} max={1440} step={1} defaultValue={entry?.minutes} required className="form-control mt-1 block w-full" />
           </label>
           <label className="min-w-0 text-secondary font-semibold">
             {t('searchTasks')}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className="form-control mt-1 block w-full" />

@@ -6,8 +6,10 @@ import { saveChange } from '../features/tasks/offline';
 import type { SessionResponse } from '../lib/api/generated/types.gen';
 
 import { useTaskLink } from './task-popup';
-import { ActionLink, Button } from './button';
-import { EmptyState, Feedback } from './page-surface';
+import { ActionIcon } from './action-icon';
+import { SearchField } from './search-field';
+import { ActionLink, Button, IconButton } from './button';
+import { EmptyState, Feedback, PageHeader } from './page-surface';
 import { useAuthMe } from './use-auth-me';
 
 import { useMemo, useState } from 'react';
@@ -129,6 +131,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const calendarBounds = useMemo(() => calendarRange(calendarMonth), [calendarMonth]);
   const boardFilters = useMemo(() => ({ q: query.trim() || undefined, priority: priority || undefined, limit: '50', archived: 'exclude' as const }), [priority, query]);
   const filters = { ...boardFilters, sort };
+  const filterCount = Number(Boolean(priority)) + Number(layout === 'list' && sort !== '-createdAt');
   const filtersActive = query.trim().length > 0 || priority !== '' || (layout === 'list' && sort !== '-createdAt');
   const clearFilters = () => { setSelectedDay(null); setQuery(''); setPriority(''); setSort('-createdAt'); };
   const listQuery = useInfiniteQuery({
@@ -170,7 +173,7 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   const boardColumns = (boardQuery.data?.columns ?? []).filter((column) => column.status.active);
   const columnIndex = Math.min(boardColumnOffset, Math.max(0, boardColumns.length - 1));
 
-  const viewToggle = <div role="group" aria-label={t('view')} className="view-switch flex border border-ink">
+  const viewToggle = <div role="group" aria-label={t('view')} className="view-switch">
     {(['list', 'board', 'calendar'] as const).map((value) => {
       const Icon = viewIcons[value];
       return <button key={value} type="button" aria-pressed={layout === value} onClick={() => setLayout(value)}
@@ -181,19 +184,18 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
   </div>;
   const listItems = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
   return <div className="task-browser">
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <h1>{t('title')}</h1>
-      {viewToggle}
-      {canCreate && <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink>}
-    </header>
+    <PageHeader title={t('title')} navigation={viewToggle}
+      actions={canCreate && <ActionLink {...taskLink('new')} variant="primary"><ActionIcon name="create" inline />{t('createTask')}</ActionLink>} />
     <div className="task-filters" data-open={filterOpen}>
-      <label className="grid gap-1 text-sm">{t('search')}<input placeholder={t('search')} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSelectedDay(null); }} className="form-control h-11 w-full" /></label>
-      <button type="button" className="filter-toggle" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
-        {t('filtersLabel')}{priority || (layout === 'list' && sort !== '-createdAt') ? ' ✓' : ''}
-      </button>
+      <SearchField label={t('search')} value={query} onChange={(value) => { setQuery(value); setSelectedDay(null); }} />
+      <IconButton className="filter-toggle" aria-label={filterCount ? `${t('filtersLabel')} (${filterCount})` : t('filtersLabel')}
+        aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
+        <ActionIcon name="filters" />
+        {filterCount > 0 && <span className="filter-count">{filterCount}</span>}
+      </IconButton>
       <label className="grid gap-1 text-sm">{t('priority')}<select value={priority} onChange={(event) => { setPriority(event.target.value as typeof priority); setSelectedDay(null); }} className="form-control h-11"><option value="">{t('allPriorities')}</option>{(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const).map((value) => <option key={value} value={value}>{t(`priority_${value}`)}</option>)}</select></label>
       {layout === 'list' && <label className="grid gap-1 text-sm">{t('sort')}<select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="form-control h-11"><option value="-createdAt">{t('newest')}</option><option value="dueAt">{t('dueSoonest')}</option><option value="-dueAt">{t('dueLatest')}</option><option value="priority">{t('priorityLowest')}</option><option value="-priority">{t('priorityHighest')}</option></select></label>}
-      {filtersActive && <div className="grid gap-1 text-sm"><span aria-hidden="true" className="invisible">{t('clearFilters')}</span><Button className="h-11" onClick={clearFilters}>{t('clearFilters')}</Button></div>}
+      {filtersActive && <Button onClick={clearFilters}>{t('clearFilters')}</Button>}
     </div>
     {layout === 'list' && <section aria-label={t('list')} className="task-register mt-2"><div className="task-head">
       <span>{t('dueDate')}</span><span>{t('task')}</span><span>{t('priority')}</span><span>{t('status')}</span>
@@ -201,14 +203,14 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
       items.length === 1 && !items[0].recurrenceRule && !items[0].recurrenceSourceId
         ? <TaskLink key={id} task={items[0]} />
         : <SeriesRow key={id} items={items} partial={listQuery.hasNextPage} />,
-    )}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink {...taskLink('new')} variant="primary">{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
+    )}</ul> : <div className="mt-4">{filtersActive ? <EmptyState action={<Button onClick={clearFilters}>{t('clearFilters')}</Button>}>{t('noMatches')}</EmptyState> : <EmptyState action={canCreate ? <ActionLink {...taskLink('new')} variant="primary"><ActionIcon name="create" inline />{t('createTask')}</ActionLink> : undefined}>{t('noTasks')}</EmptyState>}</div>}{listQuery.hasNextPage && <Button onClick={() => void listQuery.fetchNextPage()} disabled={listQuery.isFetchingNextPage} className="mt-4">{listQuery.isFetchingNextPage ? t('loading') : t('more')}</Button>}</section>}
     {layout === 'board' && <>
       {boardColumns.length > 1 && <div className="board-jump mt-4 flex items-center justify-between gap-2 min-[640px]:hidden">
-        <Button aria-label={t('previousColumn')} onClick={() => setBoardColumnOffset(Math.max(0, columnIndex - 1))} disabled={columnIndex === 0}>‹</Button>
+        <IconButton aria-label={t('previousColumn')} onClick={() => setBoardColumnOffset(Math.max(0, columnIndex - 1))} disabled={columnIndex === 0}><ActionIcon name="previous" /></IconButton>
         <select aria-label={t('jumpColumn')} className="form-control w-full" value={columnIndex} onChange={(event) => setBoardColumnOffset(Number(event.target.value))}>
           {boardColumns.map((column, index) => <option key={column.status.id} value={index}>{column.status.name} ({column.items.length}{column.nextCursor ? '+' : ''})</option>)}
         </select>
-        <Button aria-label={t('nextColumn')} data-testid="board-next-columns" onClick={() => setBoardColumnOffset(columnIndex + 1)} disabled={columnIndex >= boardColumns.length - 1}>›</Button>
+        <IconButton aria-label={t('nextColumn')} data-testid="board-next-columns" onClick={() => setBoardColumnOffset(columnIndex + 1)} disabled={columnIndex >= boardColumns.length - 1}><ActionIcon name="next" /></IconButton>
         <span className="sr-only" aria-live="polite">{t('columnPosition', { current: columnIndex + 1, total: boardColumns.length })}</span>
       </div>}
       {boardMoveError && <p role="alert" className="mt-3 border-s-2 border-flagged bg-surface px-4 py-3 text-sm">{t('moveFailed')}</p>}
@@ -222,9 +224,9 @@ export function TaskWorkspace({ initialView = 'list' }: { initialView?: 'list' |
     {layout === 'calendar' && <section aria-label={t('calendar')} className="task-calendar">
       <div>
         <div className="month-heading">
-          <button type="button" aria-label={t('previousMonth')} onClick={() => changeMonth(-1)}>‹</button>
+          <IconButton aria-label={t('previousMonth')} onClick={() => changeMonth(-1)}><ActionIcon name="previous" /></IconButton>
           <h2 aria-live="polite">{format.dateTime(calendarMonth, { month: 'long', year: 'numeric' })}</h2>
-          <button type="button" aria-label={t('nextMonth')} onClick={() => changeMonth(1)}>›</button>
+          <IconButton aria-label={t('nextMonth')} onClick={() => changeMonth(1)}><ActionIcon name="next" /></IconButton>
         </div>
         <div className="flex items-center justify-between">
           <button type="button" className="date-toggle" aria-expanded={datesOpen} onClick={() => setDatesOpen(!datesOpen)}>{t(datesOpen ? 'hideDates' : 'showDates')}</button>

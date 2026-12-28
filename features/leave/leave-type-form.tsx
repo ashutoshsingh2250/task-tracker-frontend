@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../../components/validated-input';
 import { WorkDialog } from '../../components/work-dialog';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -61,10 +62,10 @@ export function LeaveTypeForm() {
         <fieldset disabled={create.isPending} className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="min-w-0 text-secondary font-semibold">
-              {t('typeName')}<input name="name" required maxLength={100} className="form-control mt-2 block w-full" />
+              {t('typeName')}<ValidatedInput name="name" required maxLength={100} className="form-control mt-2 block w-full" />
             </label>
             <label className="min-w-0 text-secondary font-semibold">
-              {t('typeCode')}<input name="code" required maxLength={20} className="form-control mt-2 block w-full" />
+              {t('typeCode')}<ValidatedInput name="code" required maxLength={20} className="form-control mt-2 block w-full" />
             </label>
             <label className="min-w-0 text-secondary font-semibold">
               {t('accrual')}
@@ -75,7 +76,7 @@ export function LeaveTypeForm() {
               </select>
             </label>
             <label className="min-w-0 text-secondary font-semibold">
-              {t('accrualDays')}<input type="number" name="days" min={0} max={100} step={1} required className="form-control mt-2 block w-full" />
+              {t('accrualDays')}<ValidatedInput type="number" name="days" min={0} max={100} step={1} required className="form-control mt-2 block w-full" />
             </label>
           </div>
           <label className="flex min-h-11 items-center gap-3 text-secondary"><input type="checkbox" name="allowHalfDay" defaultChecked />{t('allowHalfDay')}</label>

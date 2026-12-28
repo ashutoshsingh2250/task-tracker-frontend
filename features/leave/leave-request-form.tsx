@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../../components/validated-input';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/button';
@@ -50,11 +51,11 @@ export function LeaveRequestForm({ types, saving, onSubmit }: {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="min-w-0 text-secondary font-semibold">
             {t('startDate')}
-            <input type="date" className="form-control mt-2 block w-full" value={start} required onChange={(event) => setStart(event.target.value)} />
+            <ValidatedInput type="date" className="form-control mt-2 block w-full" value={start} required onChange={(event) => setStart(event.target.value)} />
           </label>
           <label className="min-w-0 text-secondary font-semibold">
             {t('endDate')}
-            <input type="date" className="form-control mt-2 block w-full" value={end} min={start || undefined} onChange={(event) => setEnd(event.target.value)} />
+            <ValidatedInput type="date" className="form-control mt-2 block w-full" value={end} min={start || undefined} onChange={(event) => setEnd(event.target.value)} />
           </label>
           {type?.allowHalfDay && (
             <>

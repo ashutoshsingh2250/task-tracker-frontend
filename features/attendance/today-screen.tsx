@@ -2,7 +2,9 @@
 
 import { Button } from '../../components/button';
 import { WorkDialog } from '../../components/work-dialog';
-import { Feedback } from '../../components/page-surface';
+import { ChevronsRight } from 'lucide-react';
+import { iconSize, iconStrokeWidth } from '../../components/icons';
+import { Feedback, PageHeader } from '../../components/page-surface';
 
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -330,8 +332,7 @@ export function TodayScreen() {
 
   return (
     <div className="today-page">
-      <header className="today-mast">
-        <div><h1>{t('title')}</h1><p>{dateLabel}{context.site?.name && ' / ' + context.site.name}</p></div>
+      <PageHeader title={t('title')} description={<>{dateLabel}{context.site?.name && ' / ' + context.site.name}</>} actions={
         <div className="shift-receipt">
           <div>
             <strong><span>{openSession ? t('checkedIn') : data.punchState?.lastOut ? t('checkedOut') : t('notPunched')}</span> {sessionTime && <time>{time(sessionTime)}</time>}</strong>
@@ -343,10 +344,10 @@ export function TodayScreen() {
             <button type="button" aria-haspopup="dialog" className="underline" onClick={() => setShiftOpen(true)}>{taskText('shiftDetails')}</button>
           </div>
           <button type="button" className="punch-launch" aria-haspopup="dialog" onClick={() => setShiftOpen(true)}>
-            <span aria-hidden="true">»</span>{t(nextAction === 'IN' ? 'sliderIn' : 'sliderOut')}
+            <span><ChevronsRight aria-hidden size={iconSize.action} strokeWidth={iconStrokeWidth} /></span>{t(nextAction === 'IN' ? 'sliderIn' : 'sliderOut')}
           </button>
         </div>
-      </header>
+      } />
       <div className="grid gap-4">
         <section aria-label={t('attendance')} className="attendance-notices">
           {shiftOpen && <WorkDialog label={t('attendance')} busy={punchMutation.isPending || locating}

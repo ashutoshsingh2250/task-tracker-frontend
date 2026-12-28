@@ -5,19 +5,19 @@ type PageHeaderProps = {
   id?: string;
   title: string;
   description?: ReactNode;
-  before?: ReactNode;
+  navigation?: ReactNode;
   actions?: ReactNode;
 };
 
-export function PageHeader({ id, title, description, before, actions }: PageHeaderProps) {
+export function PageHeader({ id, title, description, navigation, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
-      <div className="min-w-0">
-        {before}
-        <h1 id={id} className="font-display text-title font-bold tracking-display [overflow-wrap:anywhere]">{title}</h1>
-        {description && <p className="mt-2 max-w-[70ch] text-secondary leading-6 text-ink-muted">{description}</p>}
+    <header className="page-header">
+      <div className="page-heading">
+        <h1 id={id}>{title}</h1>
+        {description && <p className="max-w-[70ch] text-secondary text-ink-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {navigation}
+      {actions && <div className="page-actions">{actions}</div>}
     </header>
   );
 }

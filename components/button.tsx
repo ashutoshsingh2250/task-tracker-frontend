@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 
@@ -16,7 +19,7 @@ const variants = {
   danger: 'border-flagged bg-flagged text-flagged-contrast hover:opacity-90',
 } as const;
 
-const buttonClass = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border px-4 py-2 text-secondary font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55';
+const buttonClass = 'inline-flex gap-2 min-h-11 max-w-full min-w-11 items-center justify-center rounded-control border px-4 py-2 text-secondary font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55';
 
 export function Button({ variant = 'quiet', pending = false, className = '', type = 'button', disabled, children, ...props }: ButtonProps) {
   return (
@@ -37,5 +40,41 @@ export function ActionLink({ variant = 'quiet', className = '', ...props }: Comp
 }
 
 export function IconButton({ className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { 'aria-label': string; pending?: boolean }) {
-  return <Button className={`px-0 ${className}`} {...props}>{children}</Button>;
+  const hint = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const tooltip = hint.current;
+    const button = tooltip?.parentElement;
+    if (!visible || !button || !tooltip?.showPopover) return;
+    const rect = button.getBoundingClientRect();
+    tooltip.showPopover();
+    const left = rect.left + (rect.width - tooltip.offsetWidth) / 2;
+    tooltip.style.left = Math.max(8, Math.min(left, window.innerWidth - tooltip.offsetWidth - 8)) + 'px';
+    tooltip.style.top = (rect.top > tooltip.offsetHeight + 8 ? rect.top - tooltip.offsetHeight - 6 : rect.bottom + 6) + 'px';
+    const hide = () => setVisible(false);
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        hide();
+      }
+    }
+    window.addEventListener('keydown', escape, true);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      tooltip.hidePopover();
+      window.removeEventListener('keydown', escape, true);
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [visible]);
+  return (
+    <Button className={`icon-button ${className}`} onPointerEnter={(event) => setVisible(event.pointerType === 'mouse')}
+      onPointerLeave={() => setVisible(false)} onPointerDown={() => setVisible(false)}
+      onFocus={(event) => setVisible(event.currentTarget.matches(':focus-visible'))} onBlur={() => setVisible(false)} {...props}>
+      {children}
+      <span ref={hint} popover="manual" aria-hidden className="action-hint">{props['aria-label']}</span>
+    </Button>
+  );
 }

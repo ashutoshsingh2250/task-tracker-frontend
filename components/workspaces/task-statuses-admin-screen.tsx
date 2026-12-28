@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../validated-input';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
@@ -60,13 +61,13 @@ export function TaskStatusesAdminScreen() {
   }
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="taskStatuses" />} />
+    <PageHeader title={t('title')} navigation={<AdminLocalNav current="taskStatuses" />} />
     <section className="mt-6" aria-labelledby="status-create-title">
       <h2 id="status-create-title" className="section-title">{t('create')}</h2>
-      <form ref={createForm} onSubmit={submitCreate} className="mt-3 grid max-w-3xl gap-4 border-y border-rule py-4 sm:grid-cols-2">
-        <label className="text-secondary font-semibold">{t('name')}<input name="name" required maxLength={40} className="form-control mt-2 block w-full font-normal" /></label>
+      <form ref={createForm} onSubmit={submitCreate} className="mt-3 field-grid max-w-3xl sm:grid-cols-2">
+        <label className="text-secondary font-semibold">{t('name')}<ValidatedInput name="name" required maxLength={40} className="form-control mt-2 block w-full font-normal" /></label>
         <label className="text-secondary font-semibold">{t('category')}<select name="category" defaultValue="TODO" className="form-control mt-2 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-        <label className="text-secondary font-semibold">{t('position')}<input key={statuses.data?.length ?? 0} name="position" type="number" min={1} defaultValue={(statuses.data?.length ?? 0) + 1} className="form-control mt-2 block w-full font-normal" /><span className="mt-1 block text-meta font-normal text-ink-muted">{t('positionHint')}</span></label>
+        <label className="text-secondary font-semibold">{t('position')}<ValidatedInput key={statuses.data?.length ?? 0} name="position" type="number" min={1} defaultValue={(statuses.data?.length ?? 0) + 1} className="form-control mt-2 block w-full font-normal" /><span className="mt-1 block text-meta font-normal text-ink-muted">{t('positionHint')}</span></label>
         <div className="flex items-end"><Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? t('saving') : t('save')}</Button></div>
       </form>
     </section>
@@ -78,9 +79,9 @@ export function TaskStatusesAdminScreen() {
         : statuses.isError ? <Feedback className="mt-3" tone="error">{t('requestError')}</Feedback>
         : <ul className="ruled-list mt-3">{[...statuses.data].sort((left, right) => left.position - right.position).map((status) => <li key={status.id} className="py-3">
           {editing?.id === status.id ? <form onSubmit={(event) => submitUpdate(event, status)} className="grid gap-3 sm:grid-cols-[1fr_1fr_7rem_auto_auto]">
-            <label className="text-meta font-semibold">{t('name')}<input name="name" defaultValue={status.name} required maxLength={40} className="form-control mt-1 block w-full font-normal" /></label>
+            <label className="text-meta font-semibold">{t('name')}<ValidatedInput name="name" defaultValue={status.name} required maxLength={40} className="form-control mt-1 block w-full font-normal" /></label>
             <label className="text-meta font-semibold">{t('category')}<select name="category" defaultValue={status.category} className="form-control mt-1 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-            <label className="text-meta font-semibold">{t('position')}<input name="position" type="number" min={1} defaultValue={status.position + 1} className="form-control mt-1 block w-full font-normal" /></label>
+            <label className="text-meta font-semibold">{t('position')}<ValidatedInput name="position" type="number" min={1} defaultValue={status.position + 1} className="form-control mt-1 block w-full font-normal" /></label>
             <Button type="submit" variant="primary" disabled={update.isPending}>{t('save')}</Button><Button onClick={() => setEditing(null)}>{t('cancel')}</Button>
           </form> : <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold">{status.name}{!status.active && <span className="ms-2 text-meta text-ink-muted">{t('inactiveLabel')}</span>}</p><p className="text-meta text-ink-muted">{t(`category_${status.category}`)} · {t('positionValue', { position: status.position + 1 })}</p></div>

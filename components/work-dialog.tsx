@@ -1,6 +1,8 @@
 'use client';
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { ActionIcon } from './action-icon';
+import { IconButton } from './button';
 import { useTranslations } from 'next-intl';
 
 export function WorkDialog({ label, close, children, opener, busy = false }: {
@@ -37,7 +39,7 @@ export function WorkDialog({ label, close, children, opener, busy = false }: {
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
     }}>
-    <button type="button" className="popup-close" disabled={busy} aria-label={t('closePopup')} onClick={dismiss}>×</button>
+    <IconButton className="popup-close" disabled={busy} aria-label={t('closePopup')} onClick={dismiss}><ActionIcon name="close" /></IconButton>
     {children}
   </dialog>;
 }

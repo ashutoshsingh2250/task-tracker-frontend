@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput, RecurrenceInput } from './validated-input';
 import { TaskExpand } from './task-expand';
 import { saveChange } from '../features/tasks/offline';
 import type { MyContextResponse, SessionResponse } from '../lib/api/generated/types.gen';
@@ -51,7 +52,6 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
   const [startAt, setStartAt] = useState<string | null | undefined>(undefined);
   const [dueAt, setDueAt] = useState<string | null | undefined>(undefined);
   const [recurrenceRule, setRecurrenceRule] = useState<string | null | undefined>(undefined);
-  const [recurrenceProblem, setRecurrenceProblem] = useState('');
   const [subtaskTitle, setSubtaskTitle] = useState('');
 
   const subtasksQuery = useQuery({ queryKey: taskKeys.list({ parentId: taskId, archived: 'exclude', limit: '50' }), queryFn: () => fetchTasks({ parentId: taskId, archived: 'exclude', limit: '50' }) });
@@ -111,7 +111,7 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
         <div className="record-summary">
           <details>
             <summary>{t('editTitle')}</summary>
-            <label className="block text-sm font-semibold">{t('taskTitle')}<input maxLength={200} required value={title ?? task.title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full font-display text-section" /></label>
+            <label className="block text-sm font-semibold">{t('taskTitle')}<ValidatedInput maxLength={200} required value={title ?? task.title} onChange={(event) => setTitle(event.target.value)} className="form-control mt-2 w-full font-display text-section" /></label>
           </details>
           <label className="block text-sm font-semibold">{t('description')}<textarea maxLength={5000} value={description ?? task.description ?? ''} onChange={(event) => setDescription(event.target.value)} rows={5} className="form-control mt-2 w-full py-3 text-sm leading-6" /></label>
         </div>
@@ -119,17 +119,17 @@ export function TaskDetailScreen({ taskId, onArchived }: { taskId: string; onArc
           <h2>{t('assignment')}</h2>
         <label className="block text-sm font-semibold">{t('assigneeId')}<input value={assigneeSearch || (assigneeId === undefined && task.assigneeId ? task.assigneeId : '')} onChange={(event) => { setAssigneeSearch(event.target.value); setAssigneeId(null); setAssigneeSelected(false); }} placeholder={t('assigneeSearch')} autoComplete="off" className="form-control mt-2 w-full" /></label>
         {assigneeSearch.trim() && <ul aria-label={t('assigneeSuggestions')} className="border border-rule bg-surface">{directoryQuery.isPending ? <li className="px-3 py-2 text-sm text-ink-muted">{t('loading')}</li> : directoryQuery.data?.items.length ? directoryQuery.data.items.map((person) => <li key={person.id}><button type="button" onClick={() => { setAssigneeId(person.id); setAssigneeSearch(person.name); setAssigneeSelected(true); }} className="min-h-11 w-full px-3 text-start text-sm hover:bg-paper">{person.name}</button></li>) : <li className="px-3 py-2 text-sm text-ink-muted">{t('noAssigneeMatches')}</li>}</ul>}
-        <label className="block text-sm font-semibold">{t('dueDate')}<input type="datetime-local" value={dueAt !== undefined ? dateTimeLocal(dueAt) : dateTimeLocal(task.dueAt)} onChange={(event) => setDueAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
+        <label className="block text-sm font-semibold">{t('dueDate')}<ValidatedInput type="datetime-local" value={dueAt !== undefined ? dateTimeLocal(dueAt) : dateTimeLocal(task.dueAt)} onChange={(event) => setDueAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
         </section>
         <div className="border-y border-rule py-3">
           <div className="space-y-5 pt-3">
             <label className="block text-sm font-semibold">{t('priority')}<select value={priority ?? task.priority} onChange={(event) => setPriority(event.target.value as UpdateTaskDto['priority'])} className="form-control mt-2 w-full">{(['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const).map((value) => <option key={value} value={value}>{t(`priority_${value}`)}</option>)}</select></label>
-            <label className="block text-sm font-semibold">{t('startDate')}<input type="datetime-local" value={startAt !== undefined ? dateTimeLocal(startAt) : dateTimeLocal(task.startAt)} onChange={(event) => setStartAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
+            <label className="block text-sm font-semibold">{t('startDate')}<ValidatedInput type="datetime-local" value={startAt !== undefined ? dateTimeLocal(startAt) : dateTimeLocal(task.startAt)} onChange={(event) => setStartAt(event.target.value ? new Date(event.target.value).toISOString() : null)} className="form-control mt-2 w-full" /></label>
             <div>
               <h2 className="text-sm font-semibold">{t('recurrence')}</h2>
               <p className="mt-2 text-sm text-ink-muted">{task.recurrenceRule ?? t('notRecurring')}</p>
               {task.recurrenceSourceId && <p className="mt-1 text-sm text-ink-muted">{t('occurrenceOf', { id: task.recurrenceSourceId })}</p>}
-              {!task.recurrenceSourceId && !task.parentId && <><label className="mt-3 block text-sm font-semibold">{t('recurrenceRule')}<input value={recurrenceRule !== undefined ? recurrenceRule ?? '' : task.recurrenceRule ?? ''} onChange={(event) => { setRecurrenceProblem(''); setRecurrenceRule(event.target.value || null); }} placeholder="FREQ=WEEKLY;BYDAY=MO,WE,FR" maxLength={200} aria-invalid={Boolean(recurrenceProblem)} className="form-control mt-2 w-full font-mono text-sm" /></label><p className="mt-1 text-sm text-ink-muted">{t('recurrenceHelp')}</p><Button type="button" onClick={() => { if (recurrenceRule?.trim() && !/^(?:RRULE:)?FREQ=(DAILY|WEEKLY|MONTHLY)(?:;[A-Z]+=[A-Z0-9,+-]+)*$/i.test(recurrenceRule.trim())) { setRecurrenceProblem(t('recurrenceFormatError')); return; } setRecurrenceProblem(''); update.mutate(statusChoice ? { statusId: statusChoice } : {}); }} disabled={update.isPending || recurrenceRule === undefined}>{update.isPending ? t('saving') : t('saveRecurrence')}</Button>{recurrenceProblem && <p role="alert" className="mt-2 text-sm text-flagged">{recurrenceProblem}</p>}</>}
+              {!task.recurrenceSourceId && !task.parentId && <><label className="mt-3 block text-sm font-semibold">{t('recurrenceRule')}<RecurrenceInput value={recurrenceRule !== undefined ? recurrenceRule ?? '' : task.recurrenceRule ?? ''} onChange={(value) => setRecurrenceRule(value.trim() || null)} /></label><p className="mt-1 text-sm text-ink-muted">{t('recurrenceHelp')}</p><Button type="submit" disabled={update.isPending || recurrenceRule === undefined}>{update.isPending ? t('saving') : t('saveRecurrence')}</Button></>}
             </div>
           </div>
         </div>

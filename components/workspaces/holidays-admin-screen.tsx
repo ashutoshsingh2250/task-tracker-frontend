@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../validated-input';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState, type FormEvent } from 'react';
@@ -65,20 +66,20 @@ export function HolidaysAdminScreen() {
   }
 
   return <>
-    <PageHeader title={t('title')} description={t('description')} before={<AdminLocalNav current="holidays" />} />
+    <PageHeader title={t('title')} navigation={<AdminLocalNav current="holidays" />} />
     <section className="mt-6" aria-labelledby="holiday-create-title">
       <h2 id="holiday-create-title" className="section-title">{t('add')}</h2>
-      <form ref={createForm} onSubmit={submitCreate} className="mt-3 grid max-w-5xl gap-4 border-y border-rule py-4 lg:grid-cols-3">
-        <label className="min-w-0 text-secondary font-semibold">{t('name')}<input name="name" maxLength={100} required className="form-control mt-2 block w-full font-normal" /></label>
-        <label className="min-w-0 text-secondary font-semibold">{t('date')}<input name="date" type="date" required className="form-control mt-2 block w-full font-normal" /></label>
+      <form ref={createForm} onSubmit={submitCreate} className="field-grid holiday-fields mt-4">
+        <label className="min-w-0 text-secondary font-semibold">{t('name')}<ValidatedInput name="name" maxLength={100} required className="form-control mt-2 block w-full font-normal" /></label>
+        <label className="min-w-0 text-secondary font-semibold">{t('date')}<ValidatedInput name="date" type="date" required className="form-control mt-2 block w-full font-normal" /></label>
         <label className="min-w-0 text-secondary font-semibold">{t('scope')}<select name="siteId" defaultValue="" disabled={sites.isPending || sites.isError} className="form-control mt-2 block w-full font-normal"><option value="">{t('tenantScope')}</option>{(sites.data?.items ?? []).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
-        {sites.isError && <div className="lg:col-span-3"><Feedback tone="error">{t('sitesError')}</Feedback></div>}
-        <div className="lg:col-span-3"><Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? t('saving') : t('save')}</Button></div>
+        {sites.isError && <div className="col-span-full"><Feedback tone="error">{t('sitesError')}</Feedback></div>}
+        <div className="col-span-full"><Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? t('saving') : t('save')}</Button></div>
       </form>
     </section>
     {notice && <Feedback className="mt-4">{notice}</Feedback>}
     {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
-    <section className="mt-7" aria-labelledby="holiday-list-title">
+    <section className="mt-6" aria-labelledby="holiday-list-title">
       <h2 id="holiday-list-title" className="section-title">{t('list')}</h2>
       {holidays.isPending ? <Feedback className="mt-3">{t('loading')}</Feedback>
         : holidays.isError ? <Feedback className="mt-3" tone="error">{t('requestError')}</Feedback>
@@ -87,8 +88,8 @@ export function HolidaysAdminScreen() {
           <thead><tr><th className="px-2 py-3 text-start font-semibold">{t('date')}</th><th className="px-2 py-3 text-start font-semibold">{t('name')}</th><th className="px-2 py-3 text-start font-semibold">{t('scope')}</th><th className="px-2 py-3 text-start font-semibold">{t('actions')}</th></tr></thead>
           <tbody className="divide-y divide-rule">{rows.map((holiday) => <tr key={holiday.id}>
             {editing?.id === holiday.id ? <td colSpan={4} className="px-2 py-3"><form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]" onSubmit={(event) => submitUpdate(event, holiday.id)}>
-              <label className="text-meta font-semibold">{t('name')}<input name="name" defaultValue={holiday.name} required maxLength={100} className="form-control mt-1 block w-full font-normal" /></label>
-              <label className="text-meta font-semibold">{t('date')}<input name="date" type="date" defaultValue={holiday.date} required className="form-control mt-1 block w-full font-normal" /></label>
+              <label className="text-meta font-semibold">{t('name')}<ValidatedInput name="name" defaultValue={holiday.name} required maxLength={100} className="form-control mt-1 block w-full font-normal" /></label>
+              <label className="text-meta font-semibold">{t('date')}<ValidatedInput name="date" type="date" defaultValue={holiday.date} required className="form-control mt-1 block w-full font-normal" /></label>
               <Button type="submit" variant="primary" disabled={update.isPending}>{t('save')}</Button>
               <Button onClick={() => setEditing(null)}>{t('cancel')}</Button>
             </form></td> : <>

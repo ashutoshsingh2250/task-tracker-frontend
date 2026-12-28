@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../validated-input';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
@@ -141,8 +142,8 @@ export function LeaveManagementPanels({ mode, canReview, canAdjust, canManageTyp
         </div>}
         <form onSubmit={reviewAdjustment} className="mt-4 grid max-w-3xl gap-3 border-y border-rule py-4 sm:grid-cols-2">
           <label className="grid gap-1 text-secondary font-semibold">{t('type')}<select required value={selectedTypeId} onChange={(event) => { setLeaveTypeId(event.target.value); setPreview(null); }} className="form-control font-normal">{activeTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
-          <label className="grid gap-1 text-secondary font-semibold">{t('year')}<input required type="number" min={2000} max={2100} value={year} onChange={(event) => { setYear(event.target.value); setPreview(null); }} className="form-control font-normal" /></label>
-          <label className="grid gap-1 text-secondary font-semibold">{t('adjustDays')}<input required type="number" step={1} min={-1000} max={1000} value={days} onChange={(event) => { setDays(event.target.value); setPreview(null); }} className="form-control font-normal" /></label>
+          <label className="grid gap-1 text-secondary font-semibold">{t('year')}<ValidatedInput required type="number" min={2000} max={2100} value={year} onChange={(event) => { setYear(event.target.value); setPreview(null); }} className="form-control font-normal" /></label>
+          <label className="grid gap-1 text-secondary font-semibold">{t('adjustDays')}<ValidatedInput required type="number" step={1} min={-1000} max={1000} value={days} onChange={(event) => { setDays(event.target.value); setPreview(null); }} className="form-control font-normal" /></label>
           <label className="grid gap-1 text-secondary font-semibold">{t('adjustReason')}<input maxLength={500} value={note} onChange={(event) => { setNote(event.target.value); setPreview(null); }} className="form-control font-normal" /></label>
           <div className="sm:col-span-2"><Button type="submit" variant="primary" disabled={adjust.isPending || activeTypes.length === 0}>{t('adjustBalance')}</Button></div>
         </form>
@@ -196,10 +197,10 @@ function LeaveTypeManager({ types }: { types: LeaveTypeResponse[] }) {
     {error && <Feedback tone="error" className="mt-3">{error}</Feedback>}
     {types.length === 0 ? <Feedback tone="empty" className="mt-3">{t('noTypes')}</Feedback> : <ul className="ruled-list mt-3">{types.map((type) => <li key={type.id} className="py-3">
       {editing?.id === type.id ? <form onSubmit={(event) => submit(event, type)} className="grid gap-3 sm:grid-cols-2">
-        <label className="text-meta font-semibold">{t('typeName')}<input name="name" defaultValue={type.name} required maxLength={100} className="form-control mt-1 block w-full font-normal" /></label>
-        <label className="text-meta font-semibold">{t('typeCode')}<input name="code" defaultValue={type.code} required maxLength={20} className="form-control mt-1 block w-full font-normal" /></label>
+        <label className="text-meta font-semibold">{t('typeName')}<ValidatedInput name="name" defaultValue={type.name} required maxLength={100} className="form-control mt-1 block w-full font-normal" /></label>
+        <label className="text-meta font-semibold">{t('typeCode')}<ValidatedInput name="code" defaultValue={type.code} required maxLength={20} className="form-control mt-1 block w-full font-normal" /></label>
         <label className="text-meta font-semibold">{t('accrual')}<select name="accrual" defaultValue={type.accrual} className="form-control mt-1 block w-full font-normal">{accrualKinds.map((kind) => <option key={kind} value={kind}>{t(accrualLabel[kind])}</option>)}</select></label>
-        <label className="text-meta font-semibold">{t('accrualDays')}<input name="days" type="number" min={0} max={100} step={1} defaultValue={type.accrualDays} required className="form-control mt-1 block w-full font-normal" /></label>
+        <label className="text-meta font-semibold">{t('accrualDays')}<ValidatedInput name="days" type="number" min={0} max={100} step={1} defaultValue={type.accrualDays} required className="form-control mt-1 block w-full font-normal" /></label>
         <label className="flex min-h-11 items-center gap-3 text-secondary"><input type="checkbox" name="allowHalfDay" defaultChecked={type.allowHalfDay} />{t('allowHalfDay')}</label>
         <label className="flex min-h-11 items-center gap-3 text-secondary"><input type="checkbox" name="requiresHrApproval" defaultChecked={type.requiresHrApproval} />{t('requiresHrApproval')}</label>
         <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" variant="primary" disabled={update.isPending}>{t('saveType')}</Button><Button onClick={() => setEditing(null)}>{t('cancelRequest')}</Button></div>

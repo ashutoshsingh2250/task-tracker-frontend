@@ -1,5 +1,6 @@
 'use client';
 
+import { ValidatedInput } from '../../components/validated-input';
 import { TimezoneSelect } from '../../components/timezone-select';
 
 import { Feedback, PageHeader } from '../../components/page-surface';
@@ -11,6 +12,8 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { CreateUserDto, DeactivateUserDto, OrgTreeResponse, UpdateUserDto, UserResponse } from '../../lib/api/generated/types.gen';
 import { loadOrgTree } from '../org/api/org';
 import { ApiError } from '../../lib/api/http';
+import { ActionIcon } from '../../components/action-icon';
+import { SearchField } from '../../components/search-field';
 import { Button } from '../../components/button';
 import { Drawer } from '../../components/overlay';
 import { DeactivateDialog } from './deactivate-dialog';
@@ -160,12 +163,12 @@ export function UsersAdminScreen() {
   }
 
   return <section aria-labelledby="users-title">
-    <PageHeader id="users-title" title={t('title')} description={t('description')} before={<AdminLocalNav current="people" />} />
+    <PageHeader id="users-title" title={t('title')} description={t('description')} navigation={<AdminLocalNav current="people" />} />
     {notice && <Feedback className="mt-4">{notice}</Feedback>}
-    <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-end">
-      <label className="block min-w-0 flex-1 text-sm font-semibold">{t('search')}<input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} className="form-control mt-1 w-full font-normal" /></label>
+    <div className="people-filters">
+      <SearchField label={t('search')} value={query} onChange={setQuery} maxLength={100} />
       <label className="block text-sm font-semibold">{t('status')}<select value={status} onChange={(event) => setStatus(event.target.value)} className="form-control mt-1 w-full font-normal lg:min-w-40"><option value="">{t('allStatuses')}</option><option value="INVITED">{t('invited')}</option><option value="ACTIVE">{t('active')}</option><option value="DEACTIVATED">{t('deactivatedStatus')}</option></select></label>
-      <Button variant="primary" onClick={openInvite}>{t('invite')}</Button>
+      <Button variant="primary" onClick={openInvite}><ActionIcon name="invite" inline />{t('invite')}</Button>
     </div>
     <div className="mt-5" role="table" aria-label={t('title')}>
       <div className={`hidden border-b border-rule px-1 py-2 text-xs font-semibold text-ink-muted lg:grid ${columns}`} role="row">
@@ -216,8 +219,8 @@ export function UsersAdminScreen() {
         {orgQuery.isLoading && <p role="status" className="mt-3 text-sm text-ink-muted">{t('placementLoading')}</p>}
         {orgQuery.isError && <p role="alert" className="mt-3 text-sm text-flagged">{t('placementLoadError')}</p>}
         <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('identity')}</legend><div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold">{t('name')}<input name="name" required maxLength={200} defaultValue={selected?.name ?? ''} className="mt-1 form-control w-full font-normal" /></label>
-          {fullProfile && <label className="text-sm font-semibold">{t('email')}<input name="email" type="email" required disabled={Boolean(selected)} defaultValue={selected?.email ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
+          <label className="text-sm font-semibold">{t('name')}<ValidatedInput name="name" required maxLength={200} defaultValue={selected?.name ?? ''} className="mt-1 form-control w-full font-normal" /></label>
+          {fullProfile && <label className="text-sm font-semibold">{t('email')}<ValidatedInput name="email" type="email" required disabled={Boolean(selected)} defaultValue={selected?.email ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
           {fullProfile && <label className="text-sm font-semibold">{t('phone')}<input name="phone" type="tel" defaultValue={selected?.phone ?? ''} className="mt-1 form-control w-full font-normal" /></label>}
           {fullProfile && <label className="text-sm font-semibold">{t('locale')}<select name="locale" defaultValue={selected?.locale ?? 'en'} className="mt-1 form-control w-full font-normal"><option value="en">{nav('english')}</option><option value="hi">{nav('hindi')}</option></select></label>}
         </div></fieldset>
