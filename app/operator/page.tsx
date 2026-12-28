@@ -2,7 +2,8 @@
 
 import { TimezoneSelect } from '../../components/timezone-select';
 
-import { useState, type FormEvent } from 'react';
+import { ValidatedInput } from '../../components/validated-input';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '../../components/button';
 import { Feedback, PageHeader } from '../../components/page-surface';
@@ -26,11 +27,14 @@ export default function OperatorPage() {
   const [key, setKey] = useState('');
   const [items, setItems] = useState<OperatorTenant[]>([]);
   const [created, setCreated] = useState<ProvisionedTenant>();
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     const form = event.currentTarget;
     const data = new FormData(form);
     const value = (name: string) => String(data.get(name) ?? '').trim();
@@ -56,6 +60,7 @@ export default function OperatorPage() {
       const code = cause instanceof Error ? cause.message : '';
       setError(t(code === '409' ? 'duplicate' : code === '403' ? 'denied' : code === '400' ? 'invalid' : 'failed'));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -69,16 +74,16 @@ export default function OperatorPage() {
       {key ? <>
         <h2 className="section-title sm:col-span-2">{t('create')}</h2>
         {fields.map((field) => <label key={field} className="min-w-0 font-semibold">{t(field)}
-          {field === 'timezone' ? <TimezoneSelect /> : <input name={field} type={field === 'adminEmail' ? 'email' : 'text'} required
+          {field === 'timezone' ? <TimezoneSelect /> : <ValidatedInput name={field} aria-describedby={field === 'slug' ? 'slug-hint' : undefined} type={field === 'adminEmail' ? 'email' : 'text'} required
             maxLength={field === 'slug' ? 63 : field === 'adminEmail' ? 254 : 200}
-            pattern={field === 'slug' ? '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?' : undefined}
+            pattern={field === 'slug' ? '[a-z0-9](?:[a-z0-9\\-]{0,61}[a-z0-9])?' : undefined}
             className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3 font-normal" />}
-          {field === 'slug' && <span className="text-meta font-normal text-ink-muted">{t('slugHint')}</span>}
+          {field === 'slug' && <span id="slug-hint" className="text-meta font-normal text-ink-muted">{t('slugHint')}</span>}
         </label>)}
       </> : <label className="min-w-0 font-semibold sm:col-span-2">{t('key')}
-        <input name="credential" type="password" autoComplete="off" required className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3" />
+        <ValidatedInput name="credential" pattern=".*\S.*" type="password" autoComplete="off" required className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3" />
       </label>}
-      <div className="sm:col-span-2"><Button type="submit" variant="primary" disabled={busy}>{t(key ? 'submit' : 'connect')}</Button></div>
+      <div className="sm:col-span-2"><Button type="submit" variant="primary" pending={busy}>{t(key ? 'submit' : 'connect')}</Button></div>
     </form>
     {error && <Feedback tone="error">{error}</Feedback>}
     {created && <Feedback tone={created.invitationQueued ? undefined : 'error'}>{t(created.invitationQueued ? 'queued' : 'unqueued', { slug: created.slug })}</Feedback>}

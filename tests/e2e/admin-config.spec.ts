@@ -97,3 +97,32 @@ test('a logo outside the upload rules stays on the page', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles({ name: 'logo.txt', mimeType: 'text/plain', buffer: Buffer.from('nope') });
   await expect(page.locator('p[role="alert"]')).toContainText('Choose a PNG, JPEG, or WebP logo up to 2 MiB.');
 });
+
+test('logo rejects empty and oversized files and allows same-file retry after failure', async ({ page }, info) => {
+  await mockAdminApi(page);
+  const sizes: number[] = [];
+  await page.route('**/tenant-settings/logo-upload', async (route) => {
+    sizes.push(route.request().postDataJSON().sizeBytes);
+    if (sizes.length === 1) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: { key: 'test', uploadUrl: '/test-logo', method: 'PUT', headers: {} } });
+  });
+  await page.route('**/test-logo', (route) => route.fulfill({ status: 200 }));
+  await page.goto('/admin/settings');
+  const picker = page.locator('input[type=file]');
+  const button = page.getByRole('button', { name: 'Upload logo' });
+  const select = (size: number) => picker.setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: Buffer.alloc(size) });
+  for (const size of [0, 2097153]) {
+    await select(size);
+    await expect(button).toHaveAccessibleDescription(/Choose a PNG/);
+  }
+  expect(sizes).toEqual([]);
+  await button.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('logo.png') });
+  await select(2097152);
+  await expect.poll(() => sizes.length).toBe(1);
+  await expect(button).toBeEnabled();
+  await select(2097152);
+  await expect(page.locator('#logo-error')).toHaveCount(0);
+  await expect(button).toBeEnabled();
+  expect(sizes).toEqual([2097152, 2097152]);
+});

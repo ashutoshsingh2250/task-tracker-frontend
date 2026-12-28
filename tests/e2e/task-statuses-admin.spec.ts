@@ -12,6 +12,7 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
     { id: 'todo', name: 'To do', category: 'TODO', position: 0, active: true, createdAt: '', updatedAt: '' },
     { id: 'done', name: 'Done', category: 'DONE', position: 1, active: true, createdAt: '', updatedAt: '' },
   ];
+  statuses.push({ ...statuses[0], id: 'old', name: 'Retired', active: false, position: 2 });
   await page.route('**/api/v1/task-statuses**', async (route) => {
     const request = route.request();
     if (request.method() === 'GET') return route.fulfill({ json: statuses });
@@ -34,7 +35,20 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
   });
 
   await page.goto('/admin/task-statuses');
-  await page.getByLabel('Status name').first().fill('Review');
+  const name = page.getByLabel('Status name').first();
+  const position = page.getByLabel('Board position').first();
+  await expect(page.getByText('Retired', { exact: false })).toBeVisible();
+  await expect(position).toHaveValue('3');
+  await name.fill('A'.repeat(51));
+  await expect(name).toHaveValue('A'.repeat(50));
+  for (const invalid of ['', '0', '1.5', '21']) {
+    await position.fill(invalid);
+    await page.getByRole('button', { name: 'Save status' }).click();
+    await expect(position).toBeFocused();
+    await expect(position).toHaveAttribute('aria-invalid', 'true');
+  }
+  await expect(position).toHaveAccessibleDescription(/Enter 20 or less/);
+  await name.fill('Review');
   await page.getByLabel('Category').first().selectOption('REVIEW');
   await page.getByLabel('Board position').first().fill('2');
   await page.getByRole('button', { name: 'Save status' }).click();
@@ -43,6 +57,8 @@ test('Tenant Admin can create, reorder, edit, and deactivate a task status', asy
   await expect(row).toContainText('Position 2');
   await row.getByRole('button', { name: 'Edit' }).click();
   const editRow = page.getByRole('listitem').filter({ has: page.locator('input[name="name"]') });
+  await expect(editRow.getByLabel('Status name')).toHaveAttribute('maxlength', '50');
+  await expect(editRow.getByLabel('Board position')).toHaveAttribute('max', '20');
   await editRow.getByLabel('Status name').fill('Quality review');
   await editRow.getByLabel('Board position').fill('2');
   await editRow.getByRole('button', { name: 'Save status' }).click();

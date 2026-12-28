@@ -255,6 +255,7 @@ test('task collaboration shows attachment upload failures and activity', async (
   await page.goto('/tasks/task-1');
   await expect(page.getByText('Task updated')).toBeVisible();
   await page.getByLabel('Add attachment').setInputFiles({ name: 'inspection.txt', mimeType: 'text/plain', buffer: Buffer.from('check') });
+  await expect(page.getByLabel('Add attachment')).toHaveAccessibleDescription(/could not be uploaded/);
   await expect(page.getByRole('alert').filter({ hasText: 'The attachment could not be uploaded.' })).toContainText('The attachment could not be uploaded.');
 });
 
@@ -435,4 +436,30 @@ test('Today opens the new task form over the chosen layout and returns after sav
   await expect(popup).toHaveCount(0);
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole('button', { name: 'Shift ruler' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('comment retains the draft on failure and ignores repeated submits', async ({ page }, info) => {
+  await setupTaskApi(page);
+  let posts = 0;
+  await page.route('**/tasks/task-1/comments', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    posts++;
+    return route.fulfill({ status: posts === 1 ? 503 : 201, json: {} });
+  });
+  await page.goto('/tasks/task-1');
+  const field = page.getByLabel('Write a comment');
+  const submit = () => field.evaluate((el: HTMLTextAreaElement) => el.form!.requestSubmit());
+  await field.fill('   ');
+  await submit();
+  await field.fill('Retain this draft');
+  await field.evaluate((el: HTMLTextAreaElement) => { el.form!.requestSubmit(); el.form!.requestSubmit(); });
+  await expect(page.locator('#comment-error')).toBeVisible();
+  await expect(field).toHaveValue('Retain this draft');
+  await expect(field).toHaveAccessibleDescription(/.+/);
+  expect(posts).toBe(1);
+  await field.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('comment.png') });
+  await submit();
+  await expect(field).toHaveValue('');
+  expect(posts).toBe(2);
 });

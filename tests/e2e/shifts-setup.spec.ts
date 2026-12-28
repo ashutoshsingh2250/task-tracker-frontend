@@ -50,7 +50,7 @@ test('Tenant Admin creates a shift and assigns it to an invited employee', async
     form.requestSubmit();
     form.requestSubmit();
   });
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Shift setup could not be loaded. Check your connection and try again.' })).toBeVisible();
   await expect(page.getByLabel('Shift name')).toHaveValue('Day shift');
   await expect(save).toBeEnabled();
   expect(attempts).toBe(1);

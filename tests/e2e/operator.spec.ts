@@ -4,6 +4,7 @@ test('operator can connect, provision a workspace, and lock the console', async 
   await page.goto('http://127.0.0.1:3000/operator');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Tenant operator console' })).toBeVisible();
+  let writes = 0;
   let created = false;
   let credentialSent = false;
   await page.route('http://127.0.0.1:4010/api/v1/operator/tenants', async (route) => {
@@ -19,6 +20,7 @@ test('operator can connect, provision a workspace, and lock the console', async 
     expect(route.request().headers().authorization).toBe('Bearer local-operator-key');
     credentialSent = true;
     if (method === 'GET') return route.fulfill({ status: 200, headers: cors, json: [] });
+    writes++;
     created = true;
     return route.fulfill({ status: 201, headers: cors, json: {
       id: 'tenant-new', slug: 'north-shop', name: 'North Shop', timezone: 'Asia/Kolkata', invitationQueued: true,
@@ -32,10 +34,22 @@ test('operator can connect, provision a workspace, and lock the console', async 
   await page.getByLabel('Workspace slug').fill('north-shop');
   await page.getByLabel('Tenant admin name').fill('Asha Patel');
   await page.getByLabel('Tenant admin email').fill('asha@example.test');
+  const name = page.locator('[name=name]');
+  const slug = page.locator('[name=slug]');
+  await name.fill('   ');
+  await slug.fill('bad slug');
   await page.getByRole('button', { name: 'Create workspace' }).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription('Complete this field.');
+  await expect(slug).toHaveAccessibleDescription(/Use lowercase.*Check the value/);
+  expect(writes).toBe(0);
+  await name.fill('North Shop');
+  await slug.fill('north-shop');
+  await page.locator('form').evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
   await expect(page.getByText('Workspace north-shop was created and its invitation was queued.')).toBeVisible();
   await expect(page.getByText('/t/north-shop/login')).toBeVisible();
   expect(created).toBe(true);
+  expect(writes).toBe(1);
   expect(credentialSent).toBe(true);
   await page.getByRole('button', { name: 'Lock console' }).click();
   await expect(page.getByLabel('Operator access key')).toBeVisible();

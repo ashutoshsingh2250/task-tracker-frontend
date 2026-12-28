@@ -22,6 +22,7 @@ export function TaskStatusesAdminScreen() {
   const t = useTranslations('TaskStatuses');
   const client = useQueryClient();
   const statuses = useQuery({ queryKey: taskKeys.statuses(true), queryFn: () => fetchTaskStatuses(true) });
+  const activeCount = statuses.data?.filter((status) => status.active).length ?? 0;
   const [editing, setEditing] = useState<TaskStatusResponse | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -48,6 +49,7 @@ export function TaskStatusesAdminScreen() {
     const name = String(data.get('name') ?? '').trim();
     if (!name) return;
     setMessage(''); setError('');
+    if (activeCount >= 20) return;
     create.mutate({ name, category: data.get('category') as TaskStatusResponse['category'], position: apiPosition(data.get('position')) });
   }
 
@@ -65,11 +67,12 @@ export function TaskStatusesAdminScreen() {
     <section className="mt-6" aria-labelledby="status-create-title">
       <h2 id="status-create-title" className="section-title">{t('create')}</h2>
       <form ref={createForm} onSubmit={submitCreate} className="mt-3 field-grid max-w-3xl sm:grid-cols-2">
-        <label className="text-secondary font-semibold">{t('name')}<ValidatedInput name="name" required maxLength={40} className="form-control mt-2 block w-full font-normal" /></label>
+        <label className="text-secondary font-semibold">{t('name')}<ValidatedInput name="name" required maxLength={50} className="form-control mt-2 block w-full font-normal" /></label>
         <label className="text-secondary font-semibold">{t('category')}<select name="category" defaultValue="TODO" className="form-control mt-2 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-        <label className="text-secondary font-semibold">{t('position')}<ValidatedInput key={statuses.data?.length ?? 0} name="position" type="number" min={1} defaultValue={(statuses.data?.length ?? 0) + 1} className="form-control mt-2 block w-full font-normal" /><span className="mt-1 block text-meta font-normal text-ink-muted">{t('positionHint')}</span></label>
-        <div className="flex items-end"><Button type="submit" variant="primary" disabled={create.isPending}>{create.isPending ? t('saving') : t('save')}</Button></div>
+        <label className="text-secondary font-semibold">{t('position')}<ValidatedInput key={activeCount} aria-describedby="position-hint" name="position" type="number" required min={1} max={20} defaultValue={Math.min(activeCount + 1, 20)} className="form-control mt-2 block w-full font-normal" /><span id="position-hint" className="mt-1 block text-meta font-normal text-ink-muted">{t('positionHint')}</span></label>
+        <div className="flex items-end"><Button type="submit" variant="primary" disabled={create.isPending || activeCount >= 20}>{create.isPending ? t('saving') : t('save')}</Button></div>
       </form>
+      {activeCount >= 20 && <Feedback>{t('limitReached')}</Feedback>}
     </section>
     {message && <Feedback className="mt-4">{message}</Feedback>}
     {error && <Feedback tone="error" className="mt-4">{error}</Feedback>}
@@ -79,9 +82,9 @@ export function TaskStatusesAdminScreen() {
         : statuses.isError ? <Feedback className="mt-3" tone="error">{t('requestError')}</Feedback>
         : <ul className="ruled-list mt-3">{[...statuses.data].sort((left, right) => left.position - right.position).map((status) => <li key={status.id} className="py-3">
           {editing?.id === status.id ? <form onSubmit={(event) => submitUpdate(event, status)} className="grid gap-3 sm:grid-cols-[1fr_1fr_7rem_auto_auto]">
-            <label className="text-meta font-semibold">{t('name')}<ValidatedInput name="name" defaultValue={status.name} required maxLength={40} className="form-control mt-1 block w-full font-normal" /></label>
+            <label className="text-meta font-semibold">{t('name')}<ValidatedInput name="name" defaultValue={status.name} required maxLength={50} className="form-control mt-1 block w-full font-normal" /></label>
             <label className="text-meta font-semibold">{t('category')}<select name="category" defaultValue={status.category} className="form-control mt-1 block w-full font-normal">{categories.map((category) => <option key={category} value={category}>{t(`category_${category}`)}</option>)}</select></label>
-            <label className="text-meta font-semibold">{t('position')}<ValidatedInput name="position" type="number" min={1} defaultValue={status.position + 1} className="form-control mt-1 block w-full font-normal" /></label>
+            <label className="text-meta font-semibold">{t('position')}<ValidatedInput name="position" type="number" required min={1} max={20} defaultValue={status.position + 1} className="form-control mt-1 block w-full font-normal" /></label>
             <Button type="submit" variant="primary" disabled={update.isPending}>{t('save')}</Button><Button onClick={() => setEditing(null)}>{t('cancel')}</Button>
           </form> : <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold">{status.name}{!status.active && <span className="ms-2 text-meta text-ink-muted">{t('inactiveLabel')}</span>}</p><p className="text-meta text-ink-muted">{t(`category_${status.category}`)} · {t('positionValue', { position: status.position + 1 })}</p></div>
