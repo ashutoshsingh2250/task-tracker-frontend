@@ -359,6 +359,33 @@ test('first Create task click opens a focused form without fetching more JavaScr
   await expect(page).toHaveURL(/\/tasks$/);
 });
 
+test('Escape closes one task dialog at a time and restores each opener', async ({ page }) => {
+  await setupTaskApi(page);
+  const parent = { ...task, subtaskCount: 1, openSubtaskCount: 1 };
+  const child = { ...task, id: 'child', title: 'Check the guard latch', parentId: task.id };
+  await page.route('**/api/v1/tasks?**', route => route.fulfill({ json: {
+    items: [new URL(route.request().url()).searchParams.has('parentId') ? child : parent], nextCursor: null,
+  } }));
+  await page.route('**/api/v1/tasks/task-1', route => route.fulfill({ json: parent }));
+  await page.route('**/api/v1/tasks/child/**', route => route.fulfill({ json:
+    route.request().url().endsWith('/attachments') ? [] : { items: [], nextCursor: null },
+  }));
+  await page.route('**/api/v1/tasks/child', route => route.fulfill({ json: child }));
+  await page.goto('/tasks');
+  const parentLink = page.getByRole('link', { name: task.title, exact: true });
+  const childLink = page.getByRole('link', { name: child.title, exact: true });
+  await parentLink.click();
+  await childLink.click();
+  await expect(page.getByRole('heading', { name: child.title })).toBeVisible();
+  await expect(page.locator('dialog[open]')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await expect(childLink).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(parentLink).toBeFocused();
+});
+
 test('task popups keep the source list, search and keyboard focus in place', async ({ page }) => {
   await setupTaskApi(page);
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { userId: 'user-1', permissions: ['tasks:write'], grants: [] } }));

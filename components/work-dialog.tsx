@@ -33,7 +33,12 @@ export function WorkDialog({ label, close, children, opener, busy = false }: {
     ref.current?.close();
     close();
   }
-  return <dialog ref={ref} className="work-dialog" aria-label={label} onCancel={(event) => { event.preventDefault(); dismiss(); }}
+  return <dialog ref={ref} className="work-dialog" aria-label={label} onCancel={(event) => {
+    // React propagates cancel to ancestor dialogs. Escape belongs to the innermost panel.
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss();
+  }}
     onClick={(event) => {
       if (event.target !== event.currentTarget) return;
       const rect = event.currentTarget.getBoundingClientRect();
