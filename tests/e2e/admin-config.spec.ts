@@ -39,12 +39,26 @@ test('admin setup can choose a map point on mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Choose 18.5204, 73.8567' }).click();
   await expect(page.getByLabel('Latitude')).toHaveValue('18.5204');
   await expect(page.getByLabel('Longitude')).toHaveValue('73.8567');
+  const picker = page.getByRole('application');
+  const gap = await picker.evaluate(element => {
+    const caption = element.querySelector('p')!.getBoundingClientRect();
+    return caption.top - Math.max(...Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect().bottom));
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await picker.screenshot({ path: test.info().outputPath('picker.png'), scale: 'css' });
 });
 
 test('attendance policy names the selected site and an inherited override', async ({ page }) => {
   await mockAdminApi(page);
   await page.goto('/admin/settings');
-  await page.getByRole('button', { name: 'Attendance policy' }).click();
+  const policy = page.getByRole('button', { name: 'Attendance policy' });
+  await policy.click();
+  await expect(policy).toHaveAttribute('aria-current', 'page');
+  await page.mouse.move(0, 0);
+  const selected = await policy.evaluate(el => getComputedStyle(el).backgroundColor);
+  await policy.hover();
+  await expect(policy).toHaveCSS('background-color', selected);
+  await policy.locator('..').screenshot({ path: test.info().outputPath('policy.png'), scale: 'css' });
   await expect(page.getByText('Choose a site to review its override.')).toBeVisible();
   await page.getByRole('combobox', { name: 'Site', exact: true }).selectOption('site-1');
   await expect(page.getByText('Selected site: North Site')).toBeVisible();

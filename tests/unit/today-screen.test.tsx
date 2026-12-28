@@ -394,6 +394,10 @@ describe('TodayScreen', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Take a selfie' }));
     expect(getUserMedia).not.toHaveBeenCalled();
+    getUserMedia.mockRejectedValueOnce(Object.assign(new Error(), { name: 'NotAllowedError' }));
+    await user.click(screen.getByRole('button', { name: 'Open camera' }));
+    expect(await screen.findByText(/Camera access was blocked/)).toBeVisible();
+    expect(screen.queryByLabelText('Live camera preview')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open camera' }));
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false, video: expect.any(Object) }));
     const video = screen.getByLabelText('Live camera preview');

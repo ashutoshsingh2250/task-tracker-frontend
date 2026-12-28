@@ -523,7 +523,7 @@ label.block > .form-control, label:has(> .form-control) > .form-control.mt-2 { d
   background: var(--surface);
 }
 .view-switch :is(a, button) + * { border-inline-start: 1px solid var(--ink); }
-.view-switch :is(a, button):hover { background: var(--primary-subtle); }
+.view-switch :is(a, button):where(:hover):not(:disabled, [aria-current="page"], [aria-pressed="true"]) { background: var(--primary-subtle); }
 .view-switch :is([aria-current="page"], [aria-pressed="true"]) { background: var(--ink); color: var(--paper); }
 .view-switch :is(a, button):focus-visible { outline-offset: -3px; }
 .view-switch [aria-selected="true"]:focus-visible, .view-switch [aria-current]:focus-visible,

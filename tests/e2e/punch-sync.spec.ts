@@ -29,6 +29,16 @@ test('offline punch syncs once on reconnect with the original device evidence', 
   await page.getByRole('button', { name: 'Check in', exact: true }).click();
   const slider = page.getByRole('slider', { name: 'Check in' });
   await expect(slider).toBeVisible();
+  const handle = slider.locator('.cursor-grab');
+  const box = (await handle.boundingBox())!;
+  const track = (await slider.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(track.x + track.width - 16, box.y + box.height / 2, { steps: 4 });
+  await expect(slider).toHaveAttribute('aria-valuenow', '100');
+  await handle.dispatchEvent('pointercancel', { pointerId: 1, pointerType: 'mouse', isPrimary: true });
+  await page.mouse.up();
+  await expect(slider).toHaveAttribute('aria-valuenow', '0');
   await context.setOffline(true);
   await page.waitForFunction(() => !navigator.onLine);
   for (let i = 0; i < 10; i++) await slider.press('ArrowRight');
