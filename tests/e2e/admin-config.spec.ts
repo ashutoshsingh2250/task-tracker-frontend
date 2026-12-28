@@ -4,6 +4,9 @@ const settings = { id: 'tenant-1', name: 'North Workspace', slug: 'north', timez
 const policy = { defaults: { outsideFencePolicy: 'BLOCK', accuracyThresholdM: 50, duplicatePunchWindowSeconds: 60, clockSkewLimitMinutes: 5, impossibleTravelKmh: 250, regularizationWindowDays: 7, dayCloseBufferMinutes: 180, selfieRequired: false }, overrides: {}, effective: { outsideFencePolicy: 'BLOCK', accuracyThresholdM: 50, duplicatePunchWindowSeconds: 60, clockSkewLimitMinutes: 5, impossibleTravelKmh: 250, regularizationWindowDays: 7, dayCloseBufferMinutes: 180, selfieRequired: false } };
 
 async function mockAdminApi(page: Page) {
+  await page.route('https://tile.openstreetmap.org/**', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+  }));
   await page.route('**/api/v1/auth/session', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
   await page.route('**/api/v1/auth/me', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', email: 'admin@example.test', permissions: ['settings:write', 'org:read', 'org:write', 'geofences:write', 'attendance:configure'], grants: [] }) }));
   await page.route('**/api/v1/admin/tenant-settings', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(settings) }));
@@ -27,6 +30,7 @@ test('admin setup works on desktop with keyboard geofence picker fallback', asyn
   await page.getByLabel('Longitude').fill('73.8567');
   await page.getByLabel('Radius, metres').fill('250');
   await expect(page.getByRole('status')).toContainText('Map preview is off');
+  await page.route('**/api/v1/sites/site-1/geofences', route => route.fulfill({ json: { id: 'fence-1' } }));
   await page.getByRole('button', { name: 'Save changes' }).click();
 });
 
@@ -36,16 +40,51 @@ test('admin setup can choose a map point on mobile', async ({ page }) => {
   await page.getByRole('button', { name: 'Sites and geofences' }).click();
   await page.getByLabel('Site').selectOption('site-1');
   await page.getByRole('button', { name: 'Add geofence' }).click();
-  await page.getByRole('button', { name: 'Choose 18.5204, 73.8567' }).click();
-  await expect(page.getByLabel('Latitude')).toHaveValue('18.5204');
-  await expect(page.getByLabel('Longitude')).toHaveValue('73.8567');
-  const picker = page.getByRole('application');
-  const gap = await picker.evaluate(element => {
-    const caption = element.querySelector('p')!.getBoundingClientRect();
-    return caption.top - Math.max(...Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect().bottom));
-  });
-  expect(gap).toBeGreaterThanOrEqual(0);
+  const picker = page.getByRole('region', { name: 'Geofence map preview' });
+  await expect(picker.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  await expect(page.getByLabel('Latitude')).toHaveValue('');
+  await picker.click({ position: { x: 140, y: 122 } });
+  const marker = picker.locator('.geofence-pin');
+  await expect(marker).toBeVisible();
+  const original = await page.getByLabel('Longitude').inputValue();
+  expect(Number.isFinite(parseFloat(original))).toBeTruthy();
+  const box = (await marker.boundingBox())!;
+  await page.mouse.move(box.x + 22, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 56, box.y + 20, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByLabel('Longitude')).not.toHaveValue(original);
+  await expect(picker.locator('svg path')).toBeVisible();
+  await page.getByLabel('Radius, metres').fill('250');
+  await page.getByLabel('Name', { exact: true }).fill('Main gate');
+  const lat = Number(await page.getByLabel('Latitude').inputValue());
+  const lng = Number(await page.getByLabel('Longitude').inputValue());
+  expect(await picker.evaluate(el => el.parentElement!.scrollWidth <= el.parentElement!.clientWidth)).toBe(true);
   await picker.screenshot({ path: test.info().outputPath('picker.png'), scale: 'css' });
+  await page.route('**/api/v1/sites/site-1/geofences', route => route.fulfill({ json: { id: 'fence-1' } }));
+  const saved = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/geofences'));
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  expect((await saved).postDataJSON()).toMatchObject({ name: 'Main gate', center: { lat, lng }, radiusM: 250 });
+});
+
+test('editing restores the pin and radius and location selection remains optional', async ({ page, context }) => {
+  await mockAdminApi(page);
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 19.1234567, longitude: 72.8765432 });
+  await page.route('**/api/v1/sites/site-1/geofences?limit=100', route => route.fulfill({ json: { items: [
+    { id: 'fence-1', name: 'Main gate', active: true, center: { lat: 18.52, lng: 73.85 }, radiusM: 120 },
+  ], nextCursor: null } }));
+  await page.goto('/admin/settings?section=sites');
+  await page.getByRole('combobox', { name: 'Site', exact: true }).selectOption('site-1');
+  await page.getByRole('listitem').filter({ hasText: 'Main gate' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.locator('.geofence-pin')).toBeVisible();
+  await expect(page.locator('.geofence-map svg path')).toBeVisible();
+  await expect(page.getByLabel('Latitude')).toHaveValue('18.52');
+  await expect(page.getByLabel('Radius, metres')).toHaveValue('120');
+  await page.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(page.getByLabel('Latitude')).toHaveValue('19.123457');
+  await expect(page.getByLabel('Longitude')).toHaveValue('72.876543');
+  await expect(page.locator('.geofence-pin')).toBeInViewport();
 });
 
 test('attendance policy names the selected site and an inherited override', async ({ page }) => {

@@ -1,0 +1,31 @@
+.geofence-map.leaflet-container {
+  background: var(--paper);
+  font-family: inherit;
+}
+
+.geofence-map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.geofence-map .geofence-pin::before {
+  content: '';
+  position: absolute;
+  inset: 4px 7px 10px;
+  border: 4px solid var(--surface);
+  border-radius: 50% 50% 50% 0;
+  background: var(--signal);
+  box-shadow: 0 1px 4px var(--ink);
+  transform: rotate(-45deg);
+}
+
+.geofence-map .geofence-pin::after {
+  content: '';
+  position: absolute;
+  inset: 14px 17px 20px;
+  background: var(--ink-on-signal);
+  border-radius: 50%;
+}
