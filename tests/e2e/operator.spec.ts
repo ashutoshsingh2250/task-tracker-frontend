@@ -29,6 +29,10 @@ test('operator can connect, provision a workspace, and lock the console', async 
   await page.getByLabel('Operator access key').fill('local-operator-key');
   await page.getByRole('button', { name: 'Unlock and load workspaces' }).click();
   await expect(page.getByRole('heading', { name: 'Create a workspace' })).toBeVisible();
+  const height = await page.locator('select[name=timezone]').evaluate((select) => select.getBoundingClientRect().height);
+  for (const input of await page.locator('form input').all()) {
+    expect(await input.evaluate((field) => field.getBoundingClientRect().height)).toBe(height);
+  }
   await page.getByLabel('Workspace name').fill('North Shop');
   await expect(page.locator('select[name=timezone]')).toHaveValue('Asia/Kolkata');
   await page.getByLabel('Workspace slug').fill('north-shop');
@@ -57,6 +61,23 @@ test('operator can connect, provision a workspace, and lock the console', async 
 
 test('operator console has no horizontal overflow at narrow widths', async ({ page }) => {
   await page.goto('http://127.0.0.1:3000/operator');
+  for (const theme of ['light', 'dark']) {
+    const contrast = await page.locator('[name=credential]').evaluate((input, mode) => {
+      document.documentElement.dataset.theme = mode;
+      const luminance = (color: string) => {
+        const [r, g, b] = color.match(/\d+/g)!.slice(0, 3).map(Number).map((channel) => {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const style = getComputedStyle(input);
+      const border = luminance(style.borderTopColor);
+      const surface = luminance(style.backgroundColor);
+      return (Math.max(border, surface) + 0.05) / (Math.min(border, surface) + 0.05);
+    }, theme);
+    expect(contrast).toBeGreaterThanOrEqual(3);
+  }
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

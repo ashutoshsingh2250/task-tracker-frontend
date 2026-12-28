@@ -77,11 +77,11 @@ export default function OperatorPage() {
           {field === 'timezone' ? <TimezoneSelect /> : <ValidatedInput name={field} aria-describedby={field === 'slug' ? 'slug-hint' : undefined} type={field === 'adminEmail' ? 'email' : 'text'} required
             maxLength={field === 'slug' ? 63 : field === 'adminEmail' ? 254 : 200}
             pattern={field === 'slug' ? '[a-z0-9](?:[a-z0-9\\-]{0,61}[a-z0-9])?' : undefined}
-            className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3 font-normal" />}
+            className="mt-2 block form-control w-full font-normal" />}
           {field === 'slug' && <span id="slug-hint" className="text-meta font-normal text-ink-muted">{t('slugHint')}</span>}
         </label>)}
       </> : <label className="min-w-0 font-semibold sm:col-span-2">{t('key')}
-        <ValidatedInput name="credential" pattern=".*\S.*" type="password" autoComplete="off" required className="mt-2 block min-h-12 w-full border border-rule bg-surface px-3" />
+        <ValidatedInput name="credential" pattern=".*\S.*" type="password" autoComplete="off" required className="mt-2 block form-control w-full" />
       </label>}
       <div className="sm:col-span-2"><Button type="submit" variant="primary" pending={busy}>{t(key ? 'submit' : 'connect')}</Button></div>
     </form>

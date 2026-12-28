@@ -15,15 +15,21 @@ export function LeaveRequestForm({ types, saving, onSubmit }: {
   onSubmit: (input: CreateLeaveRequestDto) => void;
 }) {
   const t = useTranslations('Leave');
+  const controls = useTranslations('Controls');
   const [typeId, setTypeId] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const type = types.find((entry) => entry.id === typeId);
-  const spansDays = Boolean(start && end && end !== start);
+  const spansDays = Boolean(start && end && end > start);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!type || !start || (end && end < start)) return;
+    if (!type || !start) return;
+    // Some native date pickers submit even when the value is below min.
+    if (end && end < start) {
+      event.currentTarget.querySelector<HTMLInputElement>('[name="endDate"]')?.focus();
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const reason = String(form.get('reason') ?? '').trim();
     onSubmit({
@@ -55,7 +61,9 @@ export function LeaveRequestForm({ types, saving, onSubmit }: {
           </label>
           <label className="min-w-0 text-secondary font-semibold">
             {t('endDate')}
-            <ValidatedInput type="date" className="form-control mt-2 block w-full" value={end} min={start || undefined} onChange={(event) => setEnd(event.target.value)} />
+            <ValidatedInput key={start} type="date" name="endDate" className="form-control mt-2 block w-full" value={end} min={start || undefined}
+              relatedError={start && end && end < start ? controls('dateMin', { min: start }) : undefined}
+              onChange={(event) => setEnd(event.target.value)} />
           </label>
           {type?.allowHalfDay && (
             <>
