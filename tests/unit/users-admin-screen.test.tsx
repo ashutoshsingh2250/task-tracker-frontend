@@ -46,6 +46,36 @@ describe('UsersAdminScreen', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Invitation sent. The person was added.');
   });
 
+  it('keeps an existing manager during pagination, excludes self and allows clearing the assignment', async () => {
+    const user = userEvent.setup();
+    let patch: Record<string, unknown> | undefined;
+    const person = { ...activeUser, manager: { id: 'lead', name: 'Team Lead' } };
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (init?.method === 'PATCH') {
+        patch = JSON.parse(String(init.body));
+        return response(activeUser);
+      }
+      if (url.pathname === '/api/v1/users') {
+        if (!url.searchParams.has('status')) return response({ items: [person], nextCursor: null });
+        if (!url.searchParams.has('cursor')) return response({ items: [activeUser], nextCursor: 'second' });
+        return response({ items: [{ ...activeUser, id: 'lead', name: 'Team Lead', employeeCode: 'M2' }], nextCursor: null });
+      }
+      return handler(input, init);
+    });
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const select = screen.getByRole('combobox', { name: 'Manager' });
+    expect(select).toHaveDisplayValue('Team Lead');
+    await user.click(await screen.findByRole('button', { name: 'Load more managers' }));
+    expect(await screen.findByRole('option', { name: 'Team Lead (M2)' })).toBeInTheDocument();
+    expect(select).toHaveValue('lead');
+    expect(screen.queryByRole('option', { name: /Asha Rao/ })).not.toBeInTheDocument();
+    await user.selectOptions(select, '');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(patch).toHaveProperty('managerId', null));
+  });
+
   it('edits profiles without clearing unchanged organization placement', async () => {
     const user = userEvent.setup();
     let updateBody: Record<string, unknown> | undefined;
@@ -65,6 +95,7 @@ describe('UsersAdminScreen', () => {
     await waitFor(() => expect(updateBody).toMatchObject({ name: 'Asha Updated' }));
     expect(updateBody).not.toHaveProperty('siteId');
     expect(updateBody).not.toHaveProperty('departmentId');
+    expect(updateBody).not.toHaveProperty('managerId');
     expect(updateBody).not.toHaveProperty('teamId');
   });
 

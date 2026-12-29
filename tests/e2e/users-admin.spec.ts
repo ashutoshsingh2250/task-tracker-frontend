@@ -3,6 +3,10 @@ import { expect, test } from '@playwright/test';
 test('employee admin rejects invalid CSV rows and downloads the error report', async ({ page }) => {
   await page.route('**/api/v1/auth/session', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', sessionId: 'session-1' }) }));
   await page.route('**/api/v1/auth/me', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ userId: 'admin-1', tenantId: 'tenant-1', name: 'Admin', email: 'admin@example.test', mfaEnabled: true, permissions: ['users:read', 'users:write'], grants: [] }) }));
+  await page.route('**/api/v1/users?**', route => route.fulfill({ json: { items: [
+    { view: 'full', id: 'lead-1', name: 'Dev Singh', employeeCode: 'E1', status: 'ACTIVE', site: null, team: null },
+    { view: 'full', id: 'lead-2', name: 'Dev Singh', employeeCode: 'E2', status: 'ACTIVE', site: null, team: null },
+  ], nextCursor: null } }));
   await page.route('**/api/v1/users', async (route) => {
     if (route.request().method() === 'POST') return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ view: 'full', id: 'new-1', name: 'New Person', email: 'new@example.test', employeeCode: null, status: 'INVITED', site: null, team: null }) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
@@ -17,7 +21,12 @@ test('employee admin rejects invalid CSV rows and downloads the error report', a
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('New Person');
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('new@example.test');
   await page.getByLabel('Site ID').selectOption('site-1');
+  const manager = page.getByRole('combobox', { name: 'Manager', exact: true });
+  await expect(manager).toHaveValue('');
+  await manager.selectOption({ label: 'Dev Singh (E2)' });
+  const invite = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/v1/users'));
   await page.getByRole('button', { name: 'Save changes' }).click();
+  expect((await invite).postDataJSON().managerId).toBe('lead-2');
   await expect(page.getByRole('status').filter({ hasText: 'Invitation sent. The person was added.' })).toBeVisible();
   await page.route('**/api/v1/users/import/error-report', async (route) => route.fulfill({ status: 200, contentType: 'text/csv', body: 'row,errors\\n2,Invalid email' }));
   await page.route('**/api/v1/users/import/dry-run', async (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ planId: null, planExpiresAt: null, fileSha256: 'abc', rowCount: 1, errors: [{ row: 2, column: 'email', message: 'Email is invalid' }], plan: [] }) }));

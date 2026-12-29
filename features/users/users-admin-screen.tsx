@@ -7,7 +7,7 @@ import { TimezoneSelect } from '../../components/timezone-select';
 
 import { Feedback, PageHeader } from '../../components/page-surface';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { AdminLocalNav } from '../../components/admin-local-nav';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -27,6 +27,43 @@ type RowNote = { id: string; tone: 'status' | 'error'; text: string };
 type UserAction = { kind: 'create'; input: CreateUserDto } | { kind: 'update'; id: string; input: UpdateUserDto } | { kind: 'deactivate'; id: string; input: DeactivateUserDto } | { kind: 'reactivate'; id: string } | { kind: 'invite'; id: string };
 
 const columns = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_8rem_auto] lg:items-center lg:gap-3';
+
+function ManagerSelect({ person }: { person?: UserResponse }) {
+  const t = useTranslations('UsersAdmin');
+  const [value, setValue] = useState(person?.manager?.id ?? '');
+  const managers = useInfiniteQuery({
+    queryKey: [...userKeys.all, 'manager-options'],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) => listUsers({ status: 'ACTIVE', ...(pageParam ? { cursor: pageParam } : {}) }),
+    getNextPageParam: page => page.nextCursor,
+    retry: false,
+  });
+  const options = new Map<string, string>();
+  // Keep the stored assignment even if it is outside the loaded pages or access scope.
+  if (person?.manager) options.set(person.manager.id, person.manager.name);
+  for (const page of managers.data?.pages ?? []) {
+    for (const candidate of page.items) {
+      if (candidate.status !== 'ACTIVE' || candidate.id === person?.id) continue;
+      const detail = candidate.employeeCode || candidate.email;
+      options.set(candidate.id, detail ? candidate.name + ' (' + detail + ')' : candidate.name);
+    }
+  }
+
+  return <fieldset className="mt-5">
+    <legend className="text-sm font-semibold">{t('reporting')}</legend>
+    <label className="mt-3 block text-sm font-semibold" htmlFor="person-manager">{t('manager')}</label>
+    <select id="person-manager" name="managerId" className="mt-1 form-control w-full" value={value} onChange={event => setValue(event.target.value)}>
+      <option value="">{t('noManager')}</option>
+      {Array.from(options, ([id, label]) => <option key={id} value={id}>{label}</option>)}
+    </select>
+    {managers.isFetching && <p role="status" className="mt-2 text-sm">{t('loadingManagers')}</p>}
+    {managers.isError && <p role="alert" className="mt-2 text-sm">{t('managerError')}</p>}
+    {(managers.isError || managers.hasNextPage) && <Button type="button" disabled={managers.isFetching}
+      onClick={() => { void (managers.hasNextPage ? managers.fetchNextPage() : managers.refetch()); }}>
+      {t(managers.isError ? 'retryManagers' : 'moreManagers')}
+    </Button>}
+  </fieldset>;
+}
 
 export function UsersAdminScreen() {
   const nav = useTranslations('Navigation');
@@ -95,7 +132,7 @@ export function UsersAdminScreen() {
         ...(common.siteId !== selected.site?.id ? { siteId: common.siteId } : {}),
         ...(common.departmentId !== selected.department?.id ? { departmentId: common.departmentId } : {}),
         ...(common.teamId !== selected.team?.id ? { teamId: common.teamId } : {}),
-        ...(common.managerId !== selected.manager?.id ? { managerId: common.managerId } : {}),
+        ...(common.managerId !== (selected.manager?.id ?? null) ? { managerId: common.managerId } : {}),
       };
       mutation.mutate({ kind: 'update', id: selected.id, input: patch as UpdateUserDto });
     } else mutation.mutate({ kind: 'create', input: { ...common, email: String(data.get('email') ?? '').trim() } as CreateUserDto });
@@ -248,7 +285,7 @@ export function UsersAdminScreen() {
             return <label key={field} className="text-sm font-semibold">{t(field)}<select key={`${field}-${orgQuery.isSuccess ? 'ready' : 'pending'}`} name={field} defaultValue={current} disabled={orgQuery.isLoading || (orgQuery.isError && !current)} className="mt-1 form-control w-full font-normal"><option value="">{t('noPlacement')}</option>{!options.some((option) => option.id === current) && current && <option value={current}>{t('currentPlacement')}</option>}{options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label>;
           })}
         </div></fieldset>
-        {fullProfile && <fieldset className="mt-5"><legend className="text-sm font-semibold">{t('reporting')}</legend><label className="mt-3 block text-sm font-semibold">{t('managerId')}<input name="managerId" defaultValue={selected?.manager?.id ?? ''} placeholder={t('managerIdHint')} className="mt-1 form-control w-full font-normal" /></label></fieldset>}
+        {fullProfile && <ManagerSelect key={selected?.id} person={selected} />}
         <div className="mt-6 flex justify-end gap-2"><Button disabled={mutation.isPending} onClick={() => { setForm(null); setBlocker(''); }}>{t('cancel')}</Button><Button type="submit" variant="primary" disabled={mutation.isPending}>{t(mutation.isPending ? 'saving' : 'save')}</Button></div>
       </form>
     </Drawer>}
